@@ -1,0 +1,107 @@
+// Shapes of the compiled case files in public/cases/. Written by scripts/cases, read by the game.
+// See docs/CASE_FORMAT.md. Bump CASE_FORMAT_VERSION when a shipped shape changes.
+
+import type { AnswerKind } from '../lib/answers.ts'
+
+export const CASE_FORMAT_VERSION = 1
+
+/** SQL concepts a case can list in `concepts:`. Add new ones here. */
+export const SQL_CONCEPTS = [
+  'select',
+  'where',
+  'order-by',
+  'limit',
+  'distinct',
+  'like',
+  'in',
+  'between',
+  'null',
+  'aggregate',
+  'group-by',
+  'having',
+  'join',
+  'left-join',
+  'self-join',
+  'subquery',
+  'cte',
+  'window',
+  'case',
+  'date-functions',
+  'string-functions',
+  'union',
+] as const
+
+export type SqlConcept = (typeof SQL_CONCEPTS)[number]
+
+export interface EvidenceItem {
+  /** From the file name without its order prefix: `01-witness-statement.md` is `witness-statement`. */
+  id: string
+  title: string
+  kind: 'text' | 'image'
+  /** Markdown, for text evidence. */
+  body?: string
+  /** Path under the site root, for image evidence, e.g. `cases/<id>/evidence/02-receipt.png`. */
+  src?: string
+}
+
+export interface CaseTable {
+  name: string
+  /** CREATE TABLE + INSERTs, run in the SQL worker when the player requests the table. */
+  sql: string
+}
+
+export interface CaseSource {
+  id: string
+  name: string
+  blurb: string
+  /** Locked until an objective that lists this source in `unlocks` is solved. */
+  requiresWarrant: boolean
+  tables: CaseTable[]
+}
+
+export interface CaseObjective {
+  id: string
+  prompt: string
+  /** How to normalise the player's answer before hashing it. */
+  accept: AnswerKind
+  /** `sha256:<hex>` of each accepted answer, see `hashAnswer`. */
+  answerHashes: string[]
+  /** Sources this objective's answer unlocks (a checkpoint). Empty for the main question. */
+  unlocks: string[]
+}
+
+/** public/cases/<id>.json */
+export interface CaseBundle {
+  formatVersion: typeof CASE_FORMAT_VERSION
+  id: string
+  number: number
+  /** `YYYY-MM-DD` the case runs, or null for a draft. */
+  date: string | null
+  title: string
+  difficulty: number
+  concepts: SqlConcept[]
+  tagline: string
+  /** Markdown. */
+  briefing: string
+  evidence: EvidenceItem[]
+  objectives: CaseObjective[]
+  sources: CaseSource[]
+  /** Shown in order, one per sip of coffee. */
+  hints: string[]
+}
+
+export interface ScheduleEntry {
+  id: string
+  number: number
+  /** `YYYY-MM-DD`, or null for a draft (dev server only). */
+  date: string | null
+  title: string
+  difficulty: number
+  tagline: string
+}
+
+/** public/cases/schedule.json: scheduled cases by date, then drafts (dev server only). */
+export interface Schedule {
+  formatVersion: typeof CASE_FORMAT_VERSION
+  cases: ScheduleEntry[]
+}

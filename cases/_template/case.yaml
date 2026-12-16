@@ -1,0 +1,36 @@
+# A case file. The format is in docs/CASE_FORMAT.md. Replace everything here with your case:
+# this template is a tiny working case so a new case passes `pnpm cases:validate` from the start.
+id: template # must match the folder name: YYYY-MM-DD-<id> or draft-<id>
+number: 1 # Case #001 (pnpm cases:new picks the next free number)
+# date: YYYY-MM-DD   (scheduled cases only: must match the folder name)
+title: The Template Case
+difficulty: 1 # 1 (Mon) .. 5 (Sun)
+concepts: [select, where, join, order-by, limit, subquery] # SQL the solution needs
+tagline: Ida Marsh made one last call before she left town. Find out who took it.
+
+objectives:
+  # A checkpoint: solving it unlocks the warrant for the sources listed in unlocks.
+  - id: phone
+    prompt: What is Ida Marsh's phone number?
+    accept: text # how answers are normalised: text | name | number | plate | date
+    unlocks: [metrotel]
+  # The main question, answered in the case report.
+  - id: main
+    prompt: Who did Ida Marsh call last?
+    accept: name
+
+sources: # organisations in the Records Request app; table names are unique across all sources
+  - id: city-records
+    name: Harrow City Records
+    blurb: Registered residents, addresses and phone numbers.
+    tables: [residents]
+  - id: metrotel
+    name: MetroTel
+    blurb: Call logs for every MetroTel line.
+    tables: [calls]
+    requires_warrant: true # locked until an objective with unlocks: [metrotel] is solved
+
+hints: # each costs one sip of coffee, shown in order
+  - Ida Marsh is in the city's residents table, phone number and all.
+  - In the calls table, caller is the number that dialled.
+  - Join calls to residents on the phone number to turn numbers into names.

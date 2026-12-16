@@ -1,0 +1,290 @@
+// @vitest-environment node
+import { existsSync } from 'node:fs'
+import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import type { CaseBundle, Schedule } from '../../src/case/types.ts'
+import { checkAnswer } from '../../src/lib/answers.ts'
+import { compileCases, splitSolutionSql, writeCases, type CompileResult } from './compile.ts'
+
+const TEMPLATE = path.resolve(import.meta.dirname, '../../cases/_template')
+
+let casesDir: string
+
+beforeEach(async () => {
+  casesDir = await mkdtemp(path.join(tmpdir(), 'cluery-cases-'))
+})
+
+afterEach(async () => {
+  await rm(casesDir, { recursive: true, force: true })
+})
+
+/** Copy the template to `cases/<folder>` with its id, number and date set to match. */
+async function addCase(folder: string, number = 1): Promise<string> {
+  const dir = path.join(casesDir, folder)
+  await cp(TEMPLATE, dir, { recursive: true })
+  const [, date, id] = /^(?:(\d{4}-\d{2}-\d{2})|draft)-(.+)$/.exec(folder)!
+  await edit(dir, 'case.yaml', (yaml) => {
+    let out = yaml.replace(/^id: \S+/m, `id: ${id}`).replace(/^number: \d+/m, `number: ${number}`)
+    if (date) out = out.replace(/^# date: .*$/m, `date: ${date}`)
+    return out
+  })
+  return dir
+}
+
+async function edit(dir: string, file: string, change: (text: string) => string) {
+  const full = path.join(dir, file)
+  await writeFile(full, change(await readFile(full, 'utf8')))
+}
+
+function errors(result: CompileResult): string[] {
+  return result.issues.filter((i) => i.level === 'error').map((i) => i.message)
+}
+
+function warnings(result: CompileResult): string[] {
+  return result.issues.filter((i) => i.level === 'warning').map((i) => i.message)
+}
+
+describe('compileCases', () => {
+  it('compiles the template without errors', async () => {
+    await addCase('2027-01-04-template-copy')
+    const result = await compileCases(casesDir)
+
+    expect(errors(result)).toEqual([])
+    expect(result.cases).toHaveLength(1)
+    const { bundle } = result.cases[0]!
+    expect(bundle.id).toBe('template-copy')
+    expect(bundle.date).toBe('2027-01-04')
+    expect(bundle.sources.map((s) => [s.id, s.requiresWarrant])).toEqual([
+      ['city-records', false],
+      ['metrotel', true],
+    ])
+    expect(bundle.sources[0]!.tables[0]!.sql).toContain('CREATE TABLE residents')
+    expect(bundle.evidence).toEqual([
+      expect.objectContaining({
+        id: 'landlords-note',
+        title: 'Note from the Landlord',
+        kind: 'text',
+      }),
+    ])
+    expect(result.schedule.cases.map((c) => c.id)).toEqual(['template-copy'])
+  })
+
+  it('ships answer hashes that the game can check, and no solution files', async () => {
+    await addCase('2027-01-04-template-copy')
+    const { bundle } = (await compileCases(casesDir)).cases[0]!
+    const main = bundle.objectives.find((o) => o.id === 'main')!
+
+    expect(main.answerHashes).toEqual([expect.stringMatching(/^sha256:[0-9a-f]{64}$/)])
+    expect(await checkAnswer(bundle.id, main, 'lena  HART')).toBe('correct')
+    expect(await checkAnswer(bundle.id, main, 'Bram Ostrowski')).toBe('wrong')
+    const json = JSON.stringify(bundle)
+    expect(json).not.toContain('enough for a warrant') // solution.md write-up
+    expect(json).not.toContain('ORDER BY c.started_at DESC') // solution.sql
+  })
+
+  it('leaves drafts out unless asked', async () => {
+    await addCase('draft-template-copy')
+    expect((await compileCases(casesDir)).cases).toHaveLength(0)
+    const withDrafts = await compileCases(casesDir, { includeDrafts: true })
+    expect(withDrafts.cases.map((c) => c.bundle.date)).toEqual([null])
+  })
+
+  it('warns about small tables and a schedule gap', async () => {
+    await addCase('2027-01-04-first', 1)
+    await addCase('2027-01-07-second', 2)
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+    expect(warnings(result)).toContain(
+      'schedule gap: no case for 2 day(s) between 2027-01-04 and 2027-01-07',
+    )
+    expect(warnings(result)).toContain('table "residents" has 5 rows (aim for 50 to 500)')
+  })
+
+  it('rejects ids, numbers and dates used twice', async () => {
+    await addCase('2027-01-04-first', 7)
+    const dir = await addCase('2027-01-05-second', 7)
+    await edit(dir, 'case.yaml', (y) => y.replace('id: second', 'id: first'))
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toContain('id "first" must match the folder name ("second")')
+
+    await rm(dir, { recursive: true })
+    await addCase('2027-01-05-second', 7)
+    expect(errors(await compileCases(casesDir))).toContain(
+      'case number 7 is also used by 2027-01-04-first',
+    )
+  })
+
+  it.each([
+    [
+      'a solution.md answer that the query does not return',
+      (dir: string) =>
+        edit(dir, 'solution.md', (t) => t.replace('main: Lena Hart', 'main: Tomas Vey')),
+      `solution.sql "main" returns "Lena Hart" but solution.md's answer is different (normalised: "lena hart")`,
+    ],
+    [
+      'a query that returns more than one row',
+      (dir: string) => edit(dir, 'solution.sql', (t) => t.replace('LIMIT 1;', ';')),
+      `solution.sql "main" must return exactly one row, got 2: the answer isn't unique`,
+    ],
+    [
+      'a query that returns two columns',
+      (dir: string) =>
+        edit(dir, 'solution.sql', (t) => t.replace('SELECT phone', 'SELECT phone, address')),
+      'solution.sql "phone" must return one column (the answer), got 2',
+    ],
+    [
+      'a checkpoint that needs the source it unlocks',
+      (dir: string) =>
+        edit(dir, 'solution.sql', (t) =>
+          t.replace(
+            "SELECT phone FROM residents WHERE full_name = 'Ida Marsh';",
+            'SELECT caller FROM calls WHERE id = 1;',
+          ),
+        ),
+      `objective "phone" can't be solved: it needs table "calls" from source "metrotel", which is never unlocked before it`,
+    ],
+    [
+      'a warrant source nothing unlocks',
+      (dir: string) =>
+        edit(dir, 'case.yaml', (t) => t.replace('unlocks: [metrotel]', 'unlocks: []')),
+      'source "metrotel" requires a warrant but no objective unlocks it',
+    ],
+    [
+      'an unknown key in case.yaml',
+      (dir: string) =>
+        edit(dir, 'case.yaml', (t) =>
+          t.replace('accept: name', 'accept: name\n    answer_hash: x'),
+        ),
+      'case.yaml: objectives.1: Unrecognized key: "answer_hash"',
+    ],
+    [
+      'an unknown SQL concept',
+      (dir: string) =>
+        edit(dir, 'case.yaml', (t) => t.replace('concepts: [select,', 'concepts: [selekt,')),
+      expect.stringContaining('case.yaml: concepts.0:'),
+    ],
+    [
+      'a missing data file',
+      (dir: string) => rm(path.join(dir, 'data', 'metrotel__calls.sql')),
+      'missing data file data/metrotel__calls.sql',
+    ],
+    [
+      'a data file that is not listed',
+      (dir: string) =>
+        writeFile(
+          path.join(dir, 'data', 'metrotel__towers.sql'),
+          'CREATE TABLE towers (id INTEGER);',
+        ),
+      'data/metrotel__towers.sql: table "towers" is not listed under source "metrotel" in case.yaml',
+    ],
+    [
+      'a data file that creates the wrong table',
+      (dir: string) =>
+        edit(dir, 'data/metrotel__calls.sql', (t) =>
+          t.replace('CREATE TABLE calls', 'CREATE TABLE call_log'),
+        ),
+      expect.stringMatching(/^data\/metrotel__calls\.sql fails to load: no such table: calls/),
+    ],
+    [
+      'a data file with broken SQL',
+      (dir: string) =>
+        edit(dir, 'data/city-records__residents.sql', (t) => t.replace('VALUES', 'VALUE')),
+      expect.stringMatching(/^data\/city-records__residents\.sql fails to load:/),
+    ],
+    [
+      'an answer that is not a valid date',
+      (dir: string) =>
+        edit(dir, 'case.yaml', (t) => t.replace('accept: text # how', 'accept: date # how')),
+      'solution.md: answer "555-0142" for "phone" is not a valid date',
+    ],
+    [
+      'a missing answer',
+      (dir: string) => edit(dir, 'solution.md', (t) => t.replace('  phone: 555-0142\n', '')),
+      'solution.md: no answer for objective "phone"',
+    ],
+    [
+      'a badly named evidence file',
+      (dir: string) => writeFile(path.join(dir, 'evidence', 'Photo.PNG'), ''),
+      expect.stringMatching(/^evidence\/Photo\.PNG: name it NN-name/),
+    ],
+  ])('reports %s', async (_, breakCase, message) => {
+    const dir = await addCase('2027-01-04-broken')
+    await breakCase(dir)
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toContainEqual(message)
+    expect(result.cases).toHaveLength(0)
+  })
+
+  it('reads Windows line endings', async () => {
+    const dir = await addCase('2027-01-04-crlf')
+    for (const file of [
+      'case.yaml',
+      'solution.md',
+      'solution.sql',
+      'evidence/01-landlords-note.md',
+    ]) {
+      await edit(dir, file, (t) => t.replace(/\n/g, '\r\n'))
+    }
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+    expect(result.cases[0]!.bundle.evidence[0]!.title).toBe('Note from the Landlord')
+  })
+})
+
+describe('splitSolutionSql', () => {
+  it('splits queries at objective markers', () => {
+    const { queries, problems } = splitSolutionSql(
+      '-- notes\n\n-- objective: car\nSELECT 1;\n--objective:main\nSELECT 2;\n',
+    )
+    expect(problems).toEqual([])
+    expect(Object.fromEntries(queries)).toEqual({ car: 'SELECT 1;', main: 'SELECT 2;' })
+  })
+
+  it('reports stray SQL and repeated objectives', () => {
+    const { problems } = splitSolutionSql(
+      'SELECT 0;\n-- objective: a\nSELECT 1;\n-- objective: a\nSELECT 2;',
+    )
+    expect(problems).toEqual([
+      'SQL before the first "-- objective: <id>" line',
+      'objective "a" has two queries',
+    ])
+  })
+})
+
+describe('writeCases', () => {
+  it('writes bundles, the schedule and evidence images', async () => {
+    const dir = await addCase('2027-01-04-with-photo')
+    await writeFile(path.join(dir, 'evidence', '02-parking-receipt.png'), 'not really a png')
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+
+    const out = path.join(casesDir, '..', `${path.basename(casesDir)}-out`)
+    try {
+      await writeCases(result, out)
+      const bundle = JSON.parse(
+        await readFile(path.join(out, 'with-photo.json'), 'utf8'),
+      ) as CaseBundle
+      const schedule = JSON.parse(
+        await readFile(path.join(out, 'schedule.json'), 'utf8'),
+      ) as Schedule
+      expect(bundle.evidence[1]).toEqual({
+        id: 'parking-receipt',
+        title: 'Parking Receipt',
+        kind: 'image',
+        src: 'cases/with-photo/evidence/02-parking-receipt.png',
+      })
+      expect(existsSync(path.join(out, 'with-photo', 'evidence', '02-parking-receipt.png'))).toBe(
+        true,
+      )
+      expect(schedule.cases).toHaveLength(1)
+
+      await writeFile(path.join(out, 'leftover.json'), '{}')
+      await writeCases(result, out)
+      expect(existsSync(path.join(out, 'leftover.json'))).toBe(false)
+    } finally {
+      await rm(out, { recursive: true, force: true })
+    }
+  })
+})

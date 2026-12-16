@@ -101,8 +101,10 @@ cluery/
     _template/
     2027-01-01-the-missing-ledger/
   scripts/
-    build-cases.ts          cases/ -> public/cases/*.json + schedule.json
-    validate-cases.ts       runs each solution query, checks answer + uniqueness
+    cases.ts                CLI: cases:build, cases:validate, cases:new
+    cases/compile.ts        cases/ -> CaseBundle + schedule, with every validator check
+    cases/schema.ts         case.yaml and solution.md schemas (zod)
+    cases/vite-plugin.ts    compiles cases on dev/build, recompiles on edit in dev
   public/
     cases/                  generated, do not edit by hand
     art/                    desk, props, textures (our own assets)
@@ -116,14 +118,16 @@ cluery/
       schema/               Schema viewer
     sql/                    sql.js worker + typed client API
     state/                  Zustand stores (progress, current case, settings)
-    lib/                    date/schedule, hashing, helpers
+    case/types.ts           shapes of the compiled case files (shared with scripts/)
+    lib/                    answer normalising + hashing, date/schedule, helpers
     styles/
   tests/                    Playwright e2e
 ```
 
 ## Requirements
 
-- **Node.js 22.12 or newer** (the project uses Node 24 LTS; see `.nvmrc`). With nvm-windows: `nvm install 24` then `nvm use 24`.
+- **Node.js 22.18 or newer** (the project uses Node 24 LTS; see `.nvmrc`). `scripts/` runs TypeScript
+  directly with Node's type stripping, so files it imports use `.ts` extensions and type-only syntax. With nvm-windows: `nvm install 24` then `nvm use 24`.
 - pnpm.
 
 ## Commands
@@ -137,12 +141,7 @@ pnpm lint             oxlint
 pnpm format           Prettier (write); format:check to check only
 pnpm test             unit tests (Vitest, jsdom); test:watch to watch
 pnpm e2e              Playwright tests (builds and serves the site itself)
-```
-
-Planned once the case pipeline exists:
-
-```
-pnpm cases:build      cases/ -> public/cases/
-pnpm cases:validate   check every case is solvable and unique
-pnpm cases:new <slug> copy the case template
+pnpm cases:build      cases/ -> public/cases/ (add --drafts to include drafts); dev and build do it too
+pnpm cases:validate   check every case, drafts included, is solvable and unique (or name folders)
+pnpm cases:new <id>   copy the template to cases/draft-<id> (--date YYYY-MM-DD to schedule it)
 ```
