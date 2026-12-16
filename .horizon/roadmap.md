@@ -20,7 +20,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Tailwind CSS, oxlint, Prettier
   - [x] Vitest and Playwright set up
   - [x] git init and first commit
-- [x] Upgrade Node to 22+ and bump Vitest and jsdom {priority:low tags:setup}
+- [x] Upgrade Node to 22+ and bump Vitest and jsdom {#t50 priority:low tags:setup}
   Node 20 is end-of-life; Vitest 4 and jsdom 29 are pinned only because of it.
 - [x] SQL engine in the browser {#t3 priority:high tags:sql}
   sql.js running inside a Web Worker, with a typed client API.
@@ -41,7 +41,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   cases/draft-canal-street-job: a checkpoint that unlocks a warrant, three text evidence files, a red herring.
 
 ## v0.2 The Desk {#m2 status:planned}
-- [x] Name the world: city, districts and recurring organisations {priority:high tags:docs,cases}
+- [x] Name the world: city, districts and recurring organisations {#t51 priority:high tags:docs,cases}
   Do this before the desk art, which shows the names (newspaper masthead, police stamps, letterheads),
   and before writing the case backlog, so the same organisations and tables recur across cases.
   - [x] Choose the states: Bellmont (in use), Candela and Harrington (reserved for later)
@@ -52,8 +52,10 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Add docs/WORLD.md to "Read before working" in CLAUDE.md
 - [x] Desk scene layout (folders left, computer right) {#t6 priority:high tags:ui}
   Fixed 1600×900 scene scaled to fit; CSS/SVG props (ashtray, pen, mug, the Evening Lantern); hover tags.
-- [/] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
-  A simple first pass is in (src/desk/Lighting.tsx); still to tune, plus dust in the light.
+- [x] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
+  Moody lamp pool from the top left over the folders, hologram glow, shadows cast away from the lamp,
+  no blind stripes or dust (both tried and dropped at the user's request (src/desk/Lighting.tsx, light.ts).
+- [ ] Improve Object Design {#t49 tags:myself,procreate}
 - [x] Daily Case folder object with hover and open animation {#t8 tags:ui}
 - [x] Story Mode folder as a sealed placeholder {#t9 tags:ui}
 - [x] Computer object with zoom-in camera move {#t10 tags:ui}

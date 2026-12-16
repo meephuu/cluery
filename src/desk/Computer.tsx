@@ -37,10 +37,7 @@ export function Computer({
       tag="Computer"
       tagAt={{ x: COMPUTER_BOX.width - 70, y: COMPUTER_BOX.height - 18 }}
       onActivate={onOpen}
-      shadow={{
-        rest: 'drop-shadow(12px 16px 12px rgba(8,4,2,0.6))',
-        lifted: 'drop-shadow(22px 30px 22px rgba(8,4,2,0.5))',
-      }}
+      height={1.4}
     >
       {/* Light cone from the emitter up to the panel. */}
       <div

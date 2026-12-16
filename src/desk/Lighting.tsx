@@ -1,53 +1,55 @@
-import { useReducedMotion } from 'motion/react'
+import { HOLO_LIGHT, POOL } from './light'
+
+/** How far the light layer reaches past the scene, so letterboxed windows are lit (and dark) too. */
+const PAD = { x: 1400, y: 1000 }
+const at = (p: { x: number; y: number }) => `${p.x + PAD.x}px ${p.y + PAD.y}px`
 
 /**
- * Simple first pass at the desk light (the full pass is roadmap #t7): a warm lamp pool from off-screen
- * top left, blind stripes across the desk, a vignette, and the hologram's soft teal spill.
- * Covers the whole window, above the props, and never takes clicks.
+ * The desk light, in scene units: one warm lamp off-screen top left throwing a pool over the case
+ * folders, the rest of the desk falling into deep brown-black, and the hologram glowing soft teal in
+ * its own light. Sits above the desk props and never takes clicks.
  */
 export function Lighting() {
-  const reduce = useReducedMotion()
+  const layer: React.CSSProperties = {
+    position: 'absolute',
+    left: -PAD.x,
+    top: -PAD.y,
+    width: 1600 + PAD.x * 2,
+    height: 900 + PAD.y * 2,
+  }
+
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 z-20">
-      {/* Lamp pool: warm, readable, falling off to the corners. */}
+    <div aria-hidden className="pointer-events-none absolute inset-0">
+      {/* Darkness: falls off from the pool. The hologram is a light, so it is darkened far less. */}
       <div
-        className="absolute inset-0 mix-blend-soft-light"
         style={{
-          background:
-            'radial-gradient(ellipse 75% 85% at 18% 8%, rgba(255,207,138,0.55), rgba(255,190,120,0.22) 40%, transparent 72%)',
+          ...layer,
+          background: `radial-gradient(ellipse 1250px 1000px at ${at(POOL)}, rgba(8,4,2,0) 0%, rgba(8,4,2,0.2) 26%, rgba(7,3,1,0.62) 52%, rgba(5,2,1,0.86) 76%, rgba(3,1,0,0.95) 100%)`,
+          maskImage: `radial-gradient(ellipse ${HOLO_LIGHT.rx}px ${HOLO_LIGHT.ry}px at ${at(HOLO_LIGHT)}, rgba(0,0,0,0.3), rgba(0,0,0,0.55) 60%, black 100%)`,
         }}
       />
+      {/* Warmth in the pool: lifts and warms what the lamp falls on. */}
       <div
-        className="absolute inset-0"
+        className="mix-blend-soft-light"
         style={{
-          background:
-            'radial-gradient(ellipse 90% 95% at 22% 12%, rgba(255,214,160,0.10), transparent 60%)',
+          ...layer,
+          background: `radial-gradient(circle at ${at(POOL)}, rgba(255,196,120,0.85) 0px, rgba(255,180,100,0.4) 320px, rgba(255,170,90,0) 680px)`,
         }}
       />
-      {/* Venetian blind stripes, slowly drifting. */}
+      {/* A faint bloom where the lamp is brightest. */}
       <div
-        className="absolute -inset-[20%] mix-blend-soft-light"
+        className="mix-blend-screen"
         style={{
-          background:
-            'repeating-linear-gradient(-28deg, rgba(255,226,180,0.09) 0 34px, rgba(0,0,0,0.08) 34px 70px)',
-          maskImage: 'radial-gradient(ellipse 70% 70% at 30% 30%, black, transparent 75%)',
-          animation: reduce ? undefined : 'blinds-drift 40s ease-in-out infinite alternate',
+          ...layer,
+          background: `radial-gradient(circle at ${at(POOL)}, rgba(255,214,160,0.10) 0px, rgba(255,214,160,0) 420px)`,
         }}
       />
-      {/* The hologram's light on the desk around the computer. */}
+      {/* The hologram's soft teal spill onto the desk around the computer. */}
       <div
-        className="absolute inset-0 mix-blend-screen"
+        className="mix-blend-screen"
         style={{
-          background:
-            'radial-gradient(ellipse 30% 30% at 75% 28%, rgba(143,227,214,0.10), transparent 70%)',
-        }}
-      />
-      {/* Vignette. */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 85% 85% at 45% 42%, transparent 50%, rgba(10,5,2,0.55) 85%, rgba(6,3,1,0.85) 100%)',
+          ...layer,
+          background: `radial-gradient(ellipse ${HOLO_LIGHT.rx * 1.15}px ${HOLO_LIGHT.ry * 1.25}px at ${at(HOLO_LIGHT)}, rgba(143,227,214,0.10), rgba(143,227,214,0) 100%)`,
         }}
       />
     </div>

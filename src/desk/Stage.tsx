@@ -8,10 +8,10 @@ function fitScale(): number {
 }
 
 /**
- * The 1600×900 scene sits in the middle of the window, scaled to fit. Three layers: the desk itself
- * (`children`, which draws a surface big enough to fill any window), the light falling on it (`light`,
- * full window), and what the player has picked up (`front`, above the light so documents read true).
- * Desk and front are in scene units.
+ * The 1600×900 scene sits in the middle of the window, scaled to fit. Layers, all in scene units: the
+ * desk itself (`children`, which draws a surface big enough to fill any window), the light falling on
+ * it (`light`, drawn over the desk in the same layer so blend modes mix with it), and what the player
+ * has picked up (`front`, above the light so documents read true).
  */
 export function Stage({
   children,
@@ -43,8 +43,9 @@ export function Stage({
     <div className="relative h-full w-full overflow-hidden" style={{ backgroundColor: '#120a05' }}>
       <div className="absolute top-1/2 left-1/2" style={scene}>
         {children}
+        {/* Same layer as the desk, so the light's blend modes mix with it. */}
+        {light}
       </div>
-      {light}
       <div
         ref={frontRef}
         className="pointer-events-none absolute top-1/2 left-1/2 z-30 [&>*]:pointer-events-auto"

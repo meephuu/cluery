@@ -2,14 +2,17 @@
 // the case report (#t21) and the newspaper gets today's teaser (#t31).
 import { useReducedMotion } from 'motion/react'
 import { LAYOUT, place } from './layout'
+import { castShadow } from './light'
 import { paperStyle } from './textures'
-
-const SHADOW = 'drop-shadow(10px 14px 10px rgba(8,4,2,0.55))'
 
 /** Coffee mug from above: cream enamel, dark coffee, a handle to the right. */
 export function Mug() {
   return (
-    <svg aria-hidden viewBox="0 0 220 190" style={{ ...place(LAYOUT.mug), filter: SHADOW }}>
+    <svg
+      aria-hidden
+      viewBox="0 0 220 190"
+      style={{ ...place(LAYOUT.mug), filter: castShadow(LAYOUT.mug, { height: 1.6 }) }}
+    >
       <defs>
         <radialGradient id="mug-rim" cx="40%" cy="35%" r="70%">
           <stop offset="0" stopColor="#f3ead8" />
@@ -66,7 +69,11 @@ export function Mug() {
 /** A black fountain pen with a gold band. */
 export function Pen() {
   return (
-    <svg aria-hidden viewBox="0 0 30 270" style={{ ...place(LAYOUT.pen), filter: SHADOW }}>
+    <svg
+      aria-hidden
+      viewBox="0 0 30 270"
+      style={{ ...place(LAYOUT.pen), filter: castShadow(LAYOUT.pen, { height: 0.6 }) }}
+    >
       <defs>
         <linearGradient id="pen-body" x1="0" x2="1">
           <stop offset="0" stopColor="#0d0d0f" />
@@ -94,7 +101,11 @@ export function Ashtray() {
   const reduce = useReducedMotion()
   return (
     <div aria-hidden style={place(LAYOUT.ashtray)}>
-      <svg viewBox="0 0 140 140" className="absolute inset-0" style={{ filter: SHADOW }}>
+      <svg
+        viewBox="0 0 140 140"
+        className="absolute inset-0"
+        style={{ filter: castShadow(LAYOUT.ashtray, { height: 1.1 }) }}
+      >
         <defs>
           <radialGradient id="glass" cx="38%" cy="32%" r="75%">
             <stop offset="0" stopColor="#9fb3b0" stopOpacity="0.75" />
@@ -150,7 +161,7 @@ export function Newspaper() {
         ...place(LAYOUT.newspaper),
         ...paperStyle(),
         backgroundColor: '#e4dcc6',
-        filter: SHADOW,
+        filter: castShadow(LAYOUT.newspaper, { height: 0.3 }),
       }}
     >
       <div className="flex items-end justify-between border-b-2 border-ink/80 pb-1 font-typed text-[11px] text-ink/70">

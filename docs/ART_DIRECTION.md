@@ -24,14 +24,16 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 
 ## Lighting (the most important part)
 
-- One **warm desk lamp**, off-screen at the top left (the lamp itself isn't drawn), makes a pool of light;
-  the corners fall off into dark brown (radial gradient + vignette). **Warm and readable** like
-  `mood/01-*`, not the near-black of `mood/06-*`.
-- **Venetian-blind stripes** fall across the desk at an angle (a soft repeating linear gradient with blend mode),
-  slowly drifting.
-- The **computer screen** is the only cool light source: a teal/cyan glow spilling onto nearby objects.
-- Objects get soft, long drop shadows away from the lamp. A hovered object lifts (bigger, softer shadow).
-- A dust-in-the-light particle layer is a nice extra.
+- One **warm desk lamp**, off-screen at the top left (the lamp itself isn't drawn), throws a warm pool
+  over the case folders; the rest of the desk falls off into deep brown-black. **Moody**: more
+  contrast than `mood/01-*`, not as dark as `mood/06-*`. Documents always stay readable, and anything
+  the player picks up sits above the light.
+- **No blind stripes** (tried, removed: they read as a pattern painted on top).
+- The **hologram** is the only cool light: it is darkened far less than the desk and spills soft teal
+  onto the desk around the computer.
+- Every shadow falls away from the lamp: further from it means longer, softer and fainter, taller
+  objects cast longer ones, and a hovered object lifts (bigger, softer shadow). See `src/desk/light.ts`.
+- **No dust in the light** (tried, removed).
 
 ## Palette (starting point, tune in code)
 

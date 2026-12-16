@@ -54,15 +54,6 @@ body {
   outline-offset: 4px;
 }
 
-@keyframes blinds-drift {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 60px 30px;
-  }
-}
-
 @keyframes holo-flicker {
   0%,
   100% {
