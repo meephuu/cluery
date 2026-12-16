@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+/* Colour tokens from docs/ART_DIRECTION.md. Tune here; use as bg-paper, text-ink, etc. */
+@theme {
+  --color-desk-lit: #3b2618;
+  --color-desk-shadow: #1a100a;
+  --color-paper: #efe6d2;
+  --color-manila: #c9a46a;
+  --color-ink: #1d1b18;
+  --color-stamp-red: #a3201c;
+  --color-lamp: #ffcf8a;
+  --color-screen-glow: #4fe3d0;
+  --color-screen-bg: #081414;
+  --color-sticky: #e9d36b;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-desk-shadow);
+  color: var(--color-paper);
+}

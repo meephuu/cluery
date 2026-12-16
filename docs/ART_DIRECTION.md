@@ -1,0 +1,75 @@
+# Cluery: Art Direction
+
+**Tech-noir desk.** A warm, lamp-lit noir desk covered in paper evidence, with one high-tech terminal glowing
+cool on the right. Old-world paper meets modern agency tech. References are in
+[references/](references/README.md); the computer's look comes from `mood/06-lamp-lit-desk-retro-terminal.jpg`.
+
+## Camera and layout
+
+- **Top-down (overhead) view** of the desk, filling the screen, like the flat-lay references.
+- Left half: the two case folders (Daily Case on top, Story Mode peeking out behind).
+  Right half: the computer, with pen, notebook and coffee mug in front of it.
+- Interaction = **camera moves**: clicking an object zooms or slides it towards the viewer. No page changes.
+- Desktop first (min ~1280 px wide). On small screens, show a simplified stacked layout (folders, then
+  computer) rather than a shrunken desk.
+
+## Lighting (the most important part)
+
+- One **warm desk lamp** (top-left) makes a pool of light; the corners fall off into dark brown/black
+  (radial gradient + vignette).
+- **Venetian-blind stripes** fall across the desk at an angle (a soft repeating linear gradient with blend mode),
+  slowly drifting.
+- The **computer screen** is the only cool light source: a teal/cyan glow spilling onto nearby objects.
+- Objects get soft, long drop shadows away from the lamp. A hovered object lifts (bigger, softer shadow).
+- A dust-in-the-light particle layer is a nice extra.
+
+## Palette (starting point, tune in code)
+
+| Token         | Use                        | Value                                |
+| ------------- | -------------------------- | ------------------------------------ |
+| `desk-wood`   | desk surface               | `#3b2618` → `#1a100a` (lit → shadow) |
+| `paper`       | documents                  | `#efe6d2`                            |
+| `manila`      | folders                    | `#c9a46a`                            |
+| `ink`         | text on paper              | `#1d1b18`                            |
+| `stamp-red`   | stamps, red string, CLOSED | `#a3201c`                            |
+| `lamp`        | warm light                 | `#ffcf8a`                            |
+| `screen-glow` | terminal light             | `#4fe3d0`                            |
+| `screen-bg`   | terminal background        | `#081414`                            |
+| `sticky`      | sticky notes               | `#e9d36b`                            |
+
+Keep saturation low everywhere except stamp red and screen glow: those two are the accents.
+
+## Typography
+
+| Role                  | Style                         | Candidates (free, self-host)               |
+| --------------------- | ----------------------------- | ------------------------------------------ |
+| Documents, case text  | Typewriter                    | Special Elite, Courier Prime               |
+| Stamps, folder titles | Condensed, distressed stencil | Black Ops One, Bebas Neue + grunge texture |
+| Handwritten notes     | Hand                          | Caveat, Reenie Beanie                      |
+| Terminal / SQL        | Monospace                     | JetBrains Mono, IBM Plex Mono              |
+| Small UI labels       | Clean sans                    | Inter                                      |
+
+## The computer
+
+- A **chunky high-tech terminal**: dark metal slab body, flip-up screen, mechanical keyboard with a few
+  accent-coloured keys, small status LEDs. Modern and sleek, not a beige 80s PC.
+- Screen UI: dark teal background, cyan/white monospace text, faint scanlines and a subtle glow.
+  Readability comes first, so effects stay subtle and can be turned off.
+- The in-game OS has its own fictional agency branding (our own logo, not a real agency).
+
+## Paper and props
+
+- Paper has texture, slight rotation (±2°), paper clips, tape, coffee rings, folds.
+- Photos are polaroid or 4x6 prints with white borders and handwritten captions.
+- Case folders: manila with a tab, a red stamp title ("CASE FILE #042"), and a "STATUS: OPEN / CLOSED" stamp.
+- Solving a case: the **CLOSED stamp** slams onto the folder (motion + sound).
+
+## Assets
+
+- **Never ship the reference images.** They are other people's work.
+- Make our own: illustrated or AI-generated desk/prop art you have the rights to, exported as layered
+  transparent **WebP/PNG** (desk, lamp light, each prop separate so it can animate and cast a shadow).
+- Where possible, build things in CSS/SVG instead of images (paper, folders, stamps, terminal UI) so they stay
+  sharp and themeable.
+- Accessibility: all text on documents must be real text (selectable, scalable), not baked into images.
+  Respect `prefers-reduced-motion`.

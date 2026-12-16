@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "16f41198-89e1-4800-8b45-d5746760c71d",
+  "name": "Cluery",
+  "color": "ember",
+  "type": "code",
+  "status": "active",
+  "createdAt": "2026-12-16T09:22:29Z",
+  "claude": {
+    "rule": true,
+    "hooks": true
+  }
+}

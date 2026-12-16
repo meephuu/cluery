@@ -1,0 +1,107 @@
+# Roadmap
+
+<!--
+Managed by Horizon. Format:
+  ## Milestone {#m1 status:active|planned|done start:YYYY-MM-DD due:YYYY-MM-DD}
+  - [ ] Task {#t1 priority:high|medium|low due:YYYY-MM-DD tags:a,b}
+    Indented plain lines under a task are its description.
+    - [ ] Indented checkboxes are subtasks.
+Task states: [ ] todo, [/] in progress, [x] done, [-] cancelled.
+New milestones and tasks can leave out the {#id}; Horizon adds one.
+-->
+
+## v0.1 Foundations {#m1 status:active start:2026-12-16}
+- [x] Plan the project and write design docs {#t1 tags:docs}
+  GAME_DESIGN, TECH_STACK, CASE_FORMAT, ART_DIRECTION, IDEAS, README, CLAUDE.md.
+  - [x] Organise mood board and layout sketch into docs/references
+  - [x] Choose tech stack
+- [x] Scaffold the app {#t2 priority:high tags:setup}
+  - [x] Vite + React + TypeScript (strict) with pnpm
+  - [x] Tailwind CSS, oxlint, Prettier
+  - [x] Vitest and Playwright set up
+  - [x] git init and first commit
+- [ ] Upgrade Node to 22+ and bump Vitest and jsdom {priority:low tags:setup}
+  Node 20 is end-of-life; Vitest 4 and jsdom 29 are pinned only because of it.
+- [ ] SQL engine in the browser {#t3 priority:high tags:sql}
+  sql.js running inside a Web Worker, with a typed client API.
+  - [ ] Load a table from a .sql file
+  - [ ] Run a query and return columns, rows and errors
+  - [ ] Reset the database
+- [ ] Case pipeline {#t4 priority:high tags:cases}
+  - [ ] Case template folder (cases/_template)
+  - [ ] case.yaml schema and types
+  - [ ] Build script: cases/ to public/cases/*.json and schedule.json, answers hashed
+  - [ ] Validator: solution queries return one row that matches the answer hash
+  - [ ] pnpm cases:new script
+- [ ] Write a sample case for development {#t5 tags:cases}
+  Small Monday-level case with 2 organisations, used to build and test every feature.
+
+## v0.2 The Desk {#m2 status:planned}
+- [ ] Desk scene layout (folders left, computer right) {#t6 priority:high tags:ui}
+- [ ] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
+- [ ] Daily Case folder object with hover and open animation {#t8 tags:ui}
+- [ ] Story Mode folder as a sealed placeholder {#t9 tags:ui}
+- [ ] Computer object with zoom-in camera move {#t10 tags:ui}
+- [ ] Props: coffee mug, pen, notebook {#t11 tags:ui,art}
+- [ ] Fonts, colour tokens and paper textures {#t12 tags:art}
+- [ ] Desk art assets (own art, layered WebP) {#t13 tags:art}
+- [ ] Small-screen fallback layout {#t14 priority:low tags:ui}
+
+## v0.3 Playable Daily Case {#m3 status:planned}
+- [ ] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
+  Falls back to a Cold Case from the archive when the schedule runs out.
+- [ ] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
+- [ ] In-game OS shell on the computer {#t17 tags:computer}
+- [ ] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
+- [ ] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
+  - [ ] Autocomplete from requested tables
+  - [ ] Query history
+- [ ] Schema Viewer app {#t20 tags:computer}
+- [ ] Case report form and answer checking {#t21 priority:high tags:ui}
+- [ ] Checkpoints and warrants that unlock protected sources {#t22 priority:high tags:cases}
+  Bank and phone records stay locked until a checkpoint question is solved.
+  - [ ] Locked source state in the Records Request app
+  - [ ] Checkpoint answers unlock sources listed in unlocks:
+  - [ ] Warrant granted moment (stamped document)
+- [ ] CLOSED stamp on solve, with a result screen {#t23 tags:ui}
+- [ ] E2E test: play the sample case start to finish {#t24 tags:test}
+
+## v0.4 Daily Habit {#m4 status:planned}
+- [ ] Save progress per case in localStorage {#t25 priority:high tags:state}
+- [ ] Stats: time, queries run, hints used, wrong answers {#t26 tags:state}
+- [ ] Streak tracking {#t27 tags:state}
+- [ ] Coffee mug hint system {#t28 priority:high tags:ui}
+  Each hint is a sip; the coffee level shows hints left; cups shown on the share card.
+- [ ] Spoiler-free share card {#t29 tags:ui}
+- [ ] Archive of past cases (filing cabinet) {#t30 tags:ui}
+- [ ] Newspaper: today's teaser, yesterday's solution {#t31 priority:high tags:ui,cases}
+  - [ ] Headline and teaser fields in the case format
+  - [ ] Show yesterday's solution write-up inside
+- [ ] Magnifying glass on photo evidence {#t32 priority:high tags:ui}
+  Drag over a photo to reveal small hidden details (plate, time, name) used as query inputs.
+  - [ ] Hidden detail regions in the case format
+- [ ] Evidence board with red string {#t33 priority:high tags:ui}
+  Either its own view (corkboard on the office wall) or the result/stats screen showing the
+  investigation path: sources requested, key rows pinned, string between them. Decide when building.
+- [ ] Notebook with pinned query results {#t34 tags:ui}
+- [ ] Sound effects and settings (sound, motion, scanlines) {#t35 priority:low tags:audio}
+
+## v0.5 Launch {#m5 status:planned}
+- [ ] Write a 30-day case backlog {#t36 priority:high tags:cases}
+  Weekday difficulty curve: Monday easy to Sunday hard.
+- [ ] CI: typecheck, lint, test, validate cases {#t37 tags:setup}
+- [ ] Deploy to Cloudflare Pages {#t38 tags:setup}
+- [ ] Onboarding for first-time players (short how-to-play) {#t39 tags:ui}
+- [ ] Performance pass: WASM and art loading {#t40 tags:perf}
+
+## v1.x Accounts and Leaderboard {#m6 status:planned}
+- [ ] Supabase auth and cloud saves {#t41 tags:online}
+- [ ] Global stats per case {#t42 tags:online}
+- [ ] Leaderboards {#t43 tags:online}
+
+## Story Mode {#m7 status:planned}
+- [ ] Story outline: the long case and its chapters {#t44 tags:story}
+- [ ] SQL curriculum mapped to chapters {#t45 tags:story,sql}
+- [ ] Detective's Manual (in-game SQL reference) {#t46 tags:story}
+- [ ] Chapter progression and saves {#t47 tags:story,state}
+- [ ] Write chapters {#t48 tags:story}

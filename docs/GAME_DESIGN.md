@@ -1,0 +1,143 @@
+# Cluery: Game Design
+
+> **Cluery** (clue + query) is a web detective game where the main investigation tool is **SQL**.
+> You sit at a detective's desk, read the case file, request database tables from organisations,
+> and query them to find the answer.
+
+## 1. Pillars
+
+1. **SQL is the magnifying glass.** Every answer is found by querying data, not by guessing from the story.
+   The story gives you leads; the data proves them.
+2. **The desk is the interface.** No menus that look like a website. Everything is a physical object
+   on a detective's desk: folders, a terminal, a coffee mug, a notebook.
+3. **One good case a day.** Short (10 to 20 minutes), handwritten, fair, with a satisfying "got you" moment.
+4. **Learn by doing.** Story Mode (later) teaches SQL from zero. Daily cases let players practise.
+
+## 2. Game modes
+
+### 2.1 Case of the Day (build first)
+
+- One new **handwritten** case every day. Everyone gets the same case on the same date.
+- Case number = days since launch (Case #001, #002…), like a daily puzzle.
+- **Difficulty follows the weekday**: Monday is easy (single table, `WHERE`), and the week ramps up to
+  Sunday (joins across 3 to 4 tables, `GROUP BY`, subqueries, date logic).
+- Past cases go into an **archive** (the filing cabinet) so new players can catch up.
+
+**Core loop**
+
+```
+Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Write SQL
+      ^                                                                         |
+      |                                                                         v
+  New lead  <-----------------  Find a name / plate / time in the results  <----+
+                                                                                |
+                                         Submit the answer on the report  <-----+
+```
+
+**What a case contains** (full format in [CASE_FORMAT.md](CASE_FORMAT.md))
+
+- **Briefing**: what happened and the objective ("Find the name of the person who…").
+- **Evidence**: documents, photos, receipts, witness statements, newspaper clippings.
+  Evidence holds the starting facts (a date, a partial plate, a street name).
+- **Data sources**: organisations you can request tables from (e.g. City Bank, MetroTel, DMV,
+  Parking Authority, Hotel Grand). Each gives one or more SQL tables.
+- **Objective(s)**: one final answer, optionally with checkpoint questions on the way.
+- **Solution**: the answer plus a reference SQL path (hidden from the player, used for validation and the
+  next-day write-up).
+
+**Answering**
+
+- The player fills in the **case report** (a form on the desk), not a raw text box.
+- Answers are normalised (trim, case-insensitive) and compared against a stored hash, so the answer is not
+  readable in the shipped files.
+- Wrong answers cost nothing but are counted in the final stats.
+
+**Scoring / stats** (no leaderboard at first, saved in the browser)
+
+- Solved or not, time taken, number of queries run, hints used, wrong submissions.
+- Streak of consecutive days solved.
+- A **shareable result card** with no spoilers, e.g.
+  `Cluery #042  CLOSED  14:02  9 queries  1 coffee`.
+
+### 2.2 Story Mode (later, design notes only)
+
+- A long investigation (for example, tracking a serial offender across a city) split into **chapters**.
+- Chapter 1 to N double as the **SQL tutorial**: `SELECT` -> `WHERE` -> `ORDER BY` / `LIMIT` -> aggregates ->
+  `GROUP BY` / `HAVING` -> `JOIN`s -> subqueries -> `CTE`s -> window functions.
+- Each chapter introduces one concept through the story, with a "Detective's Manual" page explaining it.
+- The database grows as the story goes on: new organisations become available as you earn warrants.
+- Progress saved per chapter.
+
+## 3. The desk (main screen)
+
+Top-down view of a detective's desk, lit by a lamp. Based on the owner's sketch
+([references/sketches/desk-layout-sketch.jpg](references/sketches/desk-layout-sketch.jpg)).
+
+```
++----------------------------------------------------------------------+
+|  [Story Mode folder]  +-------------+        +--------------------+  |
+|   (behind, peeking)   |  CASE FILE  |        |      COMPUTER      |  |
+|                       |  Daily Case |        |  (high-tech        |  |
+|                       |  #042  OPEN |        |   terminal)        |  |
+|                       |             |        +--------------------+  |
+|                       |             |                                |
+|                       |             |    pen     notebook    coffee  |
+|                       +-------------+                                |
++----------------------------------------------------------------------+
+     left half: the two game modes            right half: tools & props
+```
+
+- **Left half**: two case folders. The Daily Case folder lies on top; the Story Mode folder peeks out behind it
+  (shown as "Coming soon / Sealed" until Story Mode exists). Clicking a folder opens it.
+- **Right half**: the computer and tools/props. Clicking the computer zooms in to it, and the screen fills the
+  view.
+- Hover gives a slight lift and shadow; clicking brings the object closer (camera zoom, not a page change).
+
+### Desk objects and what they do
+
+| Object                     | Role                                                                    | Priority           |
+| -------------------------- | ----------------------------------------------------------------------- | ------------------ |
+| Daily Case folder          | Opens today's case: briefing, evidence, report form                     | Core               |
+| Story Mode folder          | Sealed until Story Mode ships                                           | Core (placeholder) |
+| Computer                   | SQL terminal, records requests, schema browser                          | Core               |
+| Coffee mug                 | **Hint system**: each hint is a sip; the coffee level shows hints left  | Core               |
+| Pen                        | Opens the **case report** to submit an answer                           | Core               |
+| Notebook                   | Player notes and saved query results ("pin to notebook")                | Soon               |
+| Filing cabinet / drawer    | Archive of past cases, stats, streak                                    | Soon               |
+| Newspaper                  | Today's headline teases the case; yesterday's solution is printed in it | Soon               |
+| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")            | Nice               |
+| Corkboard / evidence board | Pin people, places and results; connect them with red string            | Later              |
+| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats      | Later              |
+| Radio                      | Ambient jazz / rain sounds toggle                                       | Later              |
+
+More ideas: [IDEAS.md](IDEAS.md).
+
+## 4. The computer
+
+A high-tech terminal (see mood image `06-lamp-lit-desk-retro-terminal.jpg`) with an in-game OS.
+Apps on it:
+
+1. **Records Request**: a directory (Rolodex-style) of organisations in the case. Pick one, see what
+   tables it holds, and "request" them. Requested tables appear in your database. Some requests may need a
+   **warrant** (unlocked by answering a checkpoint), which gates the investigation.
+2. **Query Terminal**: SQL editor (syntax highlighting, autocomplete from the schema), run button,
+   results grid, error messages written in the game's voice, and query history.
+3. **Schema Viewer**: tables, columns, types, and sample rows of everything you have requested.
+4. (Later) **Mail**: messages from the chief, request confirmations, story beats.
+
+Only `SELECT` (and `WITH`) style read queries matter to the game. Writes are allowed but run on a
+throwaway copy, and there is a "reset database" button.
+
+## 5. Tone and writing
+
+- Noir voice: dry, short sentences, a little wry. Never gory: no graphic violence or blood.
+  Cases range from thefts and frauds to disappearances and the occasional murder, kept off-screen.
+- Fictional city, fictional companies, fictional people. No real brands or real people.
+- Error messages in voice: _"The records clerk squints at your request. `no such column: plate_no`."_
+
+## 6. Fairness rules for case writers
+
+- Every fact needed to solve the case is either in the evidence or in the data.
+- The answer must be **unique**: exactly one row/person fits all the clues.
+- Include red herrings (near-misses in the data), but each must be ruled out by a clue.
+- The reference solution must run on the shipped data and return the answer (checked by the validator).

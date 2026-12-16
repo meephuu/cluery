@@ -1,0 +1,8 @@
+dist
+node_modules
+pnpm-lock.yaml
+public/cases
+docs/references
+.horizon
+playwright-report
+test-results

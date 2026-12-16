@@ -1,0 +1,130 @@
+# Cluery: Tech Stack
+
+**Short version:** a static single-page web app. Vite + React + TypeScript, SQLite running in the browser via
+WebAssembly, and cases shipped as files. No server is needed to play. Accounts come later through Supabase.
+
+## Decisions
+
+| Area            | Choice                                                                                  | Why                                                                                                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language        | **TypeScript** (strict)                                                                 | Case data, SQL results and game state all have shapes worth typing.                                                                                                                      |
+| Build / dev     | **Vite**                                                                                | Fast dev server, simple static build, first-class WASM and Web Worker support.                                                                                                           |
+| UI              | **React**                                                                               | Huge ecosystem (editor, animation, state), and Claude writes it well.                                                                                                                    |
+| Package manager | **pnpm**                                                                                | Fast, strict.                                                                                                                                                                            |
+| SQL engine      | **SQLite in the browser** (`sql.js`, run inside a **Web Worker**)                       | Real SQL with no server: every player gets their own throwaway database. About 1 MB of WASM. SQLite syntax is what most tutorials teach. A worker keeps the UI smooth while queries run. |
+| SQL editor      | **CodeMirror 6** + `@codemirror/lang-sql`                                               | Light (much smaller than Monaco), easy to theme as a terminal, autocomplete fed from the case schema.                                                                                    |
+| Styling         | **Tailwind CSS** + plain CSS for textures and lighting                                  | Fast layout work. Paper textures, blend modes and lamp light are easier in plain CSS.                                                                                                    |
+| Animation       | **Motion** (`motion/react`, formerly Framer Motion)                                     | Folder opening, camera zoom to the computer, the stamp slamming down, coffee level.                                                                                                      |
+| State           | **Zustand** with the `persist` middleware                                               | Small and simple. `persist` writes progress, streaks and stats to `localStorage`.                                                                                                        |
+| Routing         | **React Router** (or none at first)                                                     | Only a few views: desk, case, archive. The desk "camera" can be state, not routes.                                                                                                       |
+| Fonts           | Typewriter face for documents, monospace for the terminal, condensed stencil for stamps | See [ART_DIRECTION.md](ART_DIRECTION.md). Self-host with `@fontsource/*`.                                                                                                                |
+| Sound (later)   | **Howler.js**                                                                           | Typing, paper, stamp, rain and jazz loops.                                                                                                                                               |
+| Unit tests      | **Vitest**                                                                              | Same config as Vite.                                                                                                                                                                     |
+| E2E tests       | **Playwright**                                                                          | Play a whole sample case in a real browser.                                                                                                                                              |
+| Lint / format   | **oxlint** + **Prettier**                                                               | oxlint ships with the Vite template and is much faster than ESLint.                                                                                                                      |
+| Hosting         | **Cloudflare Pages** (decided, see Hosting options)                                     | Free static hosting with a global CDN.                                                                                                                                                   |
+| CI              | **GitHub Actions**                                                                      | Typecheck, lint, test, and **validate every case** on each push.                                                                                                                         |
+| Later: accounts | **Supabase** (Auth + Postgres)                                                          | Cloud saves, leaderboard, and stats per case, without running our own server.                                                                                                            |
+
+## Hosting options
+
+Cluery builds to plain static files (HTML, JS, WASM, JSON, images), so any static host works.
+**Decided: Cloudflare Pages.** Setup: connect the GitHub repo, Vite preset, build `pnpm build`, output `dist`.
+The table below is kept for reference.
+
+| Host                                    | Free tier                              | Good                                                                                                                            | Watch out                                                                                                       |
+| --------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Cloudflare Pages / Workers** (chosen) | Generous; static traffic is not billed | Fast global CDN, preview URL per branch, custom domain + HTTPS free, room to add Workers (e.g. serve the case of the day) later | Dashboard is busier than the others. Cloudflare now steers new projects to Workers static assets; either works. |
+| **Vercel**                              | Hobby plan                             | Easiest setup, preview per pull request, great Vite support                                                                     | Hobby plan is **non-commercial only**: ads or paid features later means a paid plan. Bandwidth limits.          |
+| **Netlify**                             | Free plan                              | Similar to Vercel, simple, previews                                                                                             | Monthly usage limits on the free plan.                                                                          |
+| **GitHub Pages**                        | Free                                   | Simplest if the code is on GitHub; deploy with an Action                                                                        | No preview deploys; private repos need a paid GitHub plan; no server-side extras ever.                          |
+| **Firebase Hosting**                    | Spark plan                             | Fine if we chose Firebase instead of Supabase for accounts                                                                      | Ties us to Google's stack; we chose Supabase.                                                                   |
+
+All of them serve `.wasm` correctly and work with Supabase later. Switching host later is easy because the site
+is static: only the deploy step changes.
+
+## Why SQLite in the browser (and not a server database)
+
+- The game is a static site: free to host, nothing to keep running, works offline once loaded.
+- Each player can run any query, even destructive ones, on their own copy: nothing is shared or at risk.
+- Requesting a table from an organisation just runs that table's `CREATE TABLE` + `INSERT` SQL in the worker.
+
+Alternatives considered:
+
+- **PGlite** (Postgres in WASM): good if we want Postgres syntax, but about 3 MB, more than SQLite.
+  Reconsider for Story Mode if we want to teach Postgres-specific features.
+- **DuckDB-WASM**: great for analytics but large, and its dialect is less common for learners.
+- **Server-side database**: needs a backend, sandboxing and abuse protection. Not worth it for a puzzle game.
+
+## Daily case delivery
+
+Cases are **fully handwritten** and stored in the repo (see [CASE_FORMAT.md](CASE_FORMAT.md)).
+
+- A build step compiles each case folder into one JSON bundle in `public/cases/` plus a `schedule.json`
+  that maps a date to a case id.
+- The client works out today's **local** date, looks it up in the schedule, and fetches only that case.
+- Answers are stored as **SHA-256 hashes** of the normalised answer, so reading the bundle does not reveal
+  the solution. (A determined player could still read future cases' evidence from the network. For a hobby
+  game that is fine. A Supabase function could serve the case of the day later if it matters.)
+- If the schedule runs out, the game falls back to a "Cold Case" from the archive, so there is never a blank
+  day.
+
+## Proposed folder layout
+
+```
+cluery/
+  CLAUDE.md                 instructions for Claude
+  README.md
+  .horizon/roadmap.md       the roadmap (Horizon)
+  docs/                     design docs + visual references
+  cases/                    handwritten cases (source of truth)
+    _template/
+    2027-01-01-the-missing-ledger/
+  scripts/
+    build-cases.ts          cases/ -> public/cases/*.json + schedule.json
+    validate-cases.ts       runs each solution query, checks answer + uniqueness
+  public/
+    cases/                  generated, do not edit by hand
+    art/                    desk, props, textures (our own assets)
+  src/
+    app/                    app shell, routes, providers
+    desk/                   desk scene + objects (folders, mug, pen, lamp...)
+    case/                   case file viewer: briefing, evidence, report form
+    computer/               in-game OS
+      records/              Records Request app
+      terminal/             SQL editor + results grid
+      schema/               Schema viewer
+    sql/                    sql.js worker + typed client API
+    state/                  Zustand stores (progress, current case, settings)
+    lib/                    date/schedule, hashing, helpers
+    styles/
+  tests/                    Playwright e2e
+```
+
+## Requirements
+
+- **Node.js 22 or newer recommended** (Node 24 LTS ideal). Node 20 works but is end-of-life, and it forces
+  older test tools: Vitest 4 and jsdom 29 are pinned because Vitest 5 and jsdom 30+ need Node 22.
+  After upgrading Node, bump them: `pnpm add -D vitest@latest jsdom@latest`.
+- pnpm.
+
+## Commands
+
+```
+pnpm dev              start the dev server (http://localhost:5173)
+pnpm build            typecheck + production build to dist/
+pnpm preview          serve the built site
+pnpm typecheck        TypeScript only
+pnpm lint             oxlint
+pnpm format           Prettier (write); format:check to check only
+pnpm test             unit tests (Vitest, jsdom); test:watch to watch
+pnpm e2e              Playwright tests (builds and serves the site itself)
+```
+
+Planned once the case pipeline exists:
+
+```
+pnpm cases:build      cases/ -> public/cases/
+pnpm cases:validate   check every case is solvable and unique
+pnpm cases:new <slug> copy the case template
+```
