@@ -1,0 +1,220 @@
+import { motion, useAnimate, useReducedMotion } from 'motion/react'
+import { useState } from 'react'
+import { caseLabel, type CurrentCase } from '../case/load'
+import { BbiSeal } from './BbiSeal'
+import { DeskObject } from './DeskObject'
+import { LAYOUT } from './layout'
+import { PaperClip, Stamp } from './paper'
+import { manilaStyle, paperStyle } from './textures'
+
+const TAB_HEIGHT = 38
+
+/** The front of the daily case folder. Used on the desk and as the cover of the open folder. */
+export function FolderCover({ current }: { current: CurrentCase }) {
+  const bundle = current.status === 'ready' ? current.bundle : undefined
+  return (
+    <div className="absolute inset-0">
+      {/* Tab */}
+      <div
+        className="absolute top-0 left-6 flex items-center px-5 font-typewriter text-[15px] tracking-[0.2em] text-ink/80"
+        style={{
+          ...manilaStyle(),
+          height: TAB_HEIGHT + 6,
+          width: 210,
+          borderRadius: '10px 10px 0 0',
+        }}
+      >
+        DAILY CASE
+      </div>
+      {/* Body */}
+      <div
+        className="absolute inset-x-0 bottom-0 overflow-hidden rounded-[4px] text-ink"
+        style={{ ...manilaStyle(), top: TAB_HEIGHT }}
+      >
+        <div className="absolute inset-0 rounded-[4px] shadow-[inset_0_0_30px_rgba(90,60,20,0.35)]" />
+        <div className="absolute top-8 left-8">
+          <Stamp rotate={-4} size={34}>
+            Case File {bundle ? `#${String(bundle.number).padStart(3, '0')}` : ''}
+          </Stamp>
+        </div>
+        <BbiSeal
+          size={190}
+          className="absolute top-[200px] left-1/2 -translate-x-1/2 text-[#6b4a22]/45"
+        />
+
+        <div className="absolute inset-x-10 top-[430px] space-y-4 font-typed text-[19px]">
+          {current.status === 'loading' && <p className="text-ink/60">Fetching the file…</p>}
+          {current.status === 'none' && (
+            <p className="text-ink/70">No case on file today. Check back tomorrow, agent.</p>
+          )}
+          {bundle && (
+            <>
+              <FieldLine label="Title" value={bundle.title} />
+              <FieldLine label="Ref" value={caseLabel(bundle.number)} />
+              <FieldLine
+                label="Grade"
+                value={'●'.repeat(bundle.difficulty) + '○'.repeat(5 - bundle.difficulty)}
+              />
+            </>
+          )}
+        </div>
+
+        <div className="absolute right-10 bottom-10">
+          {current.status === 'none' ? (
+            <Stamp rotate={-12} size={30}>
+              No case
+            </Stamp>
+          ) : (
+            <Stamp rotate={-12} size={30}>
+              Status: Open
+            </Stamp>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FieldLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline gap-3 border-b border-ink/35 pb-1">
+      <span className="text-[13px] tracking-[0.2em] text-ink/60 uppercase">{label}</span>
+      <span className="truncate">{value}</span>
+    </div>
+  )
+}
+
+/** The daily case folder lying on the desk. */
+export function DailyFolder({
+  current,
+  onOpen,
+  hidden,
+  ref,
+}: {
+  current: CurrentCase
+  onOpen: () => void
+  hidden: boolean
+  ref?: React.Ref<HTMLButtonElement>
+}) {
+  const box = LAYOUT.dailyFolder
+  const tag =
+    current.status === 'ready' ? `Daily ${caseLabel(current.bundle.number)}` : 'Daily Case'
+  return (
+    <DeskObject
+      ref={ref}
+      box={box}
+      label={`Open the daily case folder${current.status === 'ready' ? `: ${current.bundle.title}` : ''}`}
+      tag={tag}
+      tagAt={{ x: box.width - 150, y: box.height - 24 }}
+      onActivate={onOpen}
+      className={hidden ? 'invisible' : undefined}
+    >
+      {/* A sheet sticking out of the folder, clipped on. */}
+      <div
+        aria-hidden
+        className="absolute"
+        style={{ ...paperStyle(), right: -26, top: 120, width: 120, height: 300, rotate: '4deg' }}
+      >
+        <div className="mt-8 ml-14 space-y-3 opacity-50">
+          {[40, 34, 44, 30, 38].map((w, i) => (
+            <div key={i} className="h-[2px] bg-ink/50" style={{ width: w }} />
+          ))}
+        </div>
+      </div>
+      <FolderCover current={current} />
+      <PaperClip style={{ right: 60, top: 30 }} />
+    </DeskObject>
+  )
+}
+
+/** Story Mode: sealed until it ships. Clicking it gets a jiggle and a note from the chief. */
+export function StoryFolder() {
+  const box = LAYOUT.storyFolder
+  const reduce = useReducedMotion()
+  const [scope, animate] = useAnimate()
+  const [noteOpen, setNoteOpen] = useState(false)
+
+  const knock = () => {
+    if (!reduce) void animate(scope.current, { x: [0, -8, 7, -5, 3, 0] }, { duration: 0.45 })
+    setNoteOpen(true)
+    window.setTimeout(() => setNoteOpen(false), 2800)
+  }
+
+  return (
+    <>
+      <DeskObject
+        box={box}
+        label="Story Mode folder: sealed for now"
+        tag="Story Mode · sealed"
+        tagAt={{ x: 10, y: box.height - 20 }}
+        onActivate={knock}
+      >
+        <div ref={scope} className="absolute inset-0">
+          <div
+            className="absolute top-0 right-24 flex items-center px-5 font-typewriter text-[14px] tracking-[0.2em] text-ink/70"
+            style={{
+              height: TAB_HEIGHT + 6,
+              width: 180,
+              background: '#8f9a86',
+              borderRadius: '10px 10px 0 0',
+            }}
+          >
+            STORY
+          </div>
+          <div
+            className="absolute inset-x-0 bottom-0 overflow-hidden rounded-[4px]"
+            style={{
+              top: TAB_HEIGHT,
+              ...manilaStyle(),
+              backgroundColor: '#8f9a86',
+              boxShadow: 'inset 0 0 40px rgba(20,30,20,0.4)',
+            }}
+          >
+            {/* Only the left ~200 units show past the daily folder. */}
+            <p
+              className="absolute top-[300px] left-[52px] origin-left -rotate-90 font-stamp text-[40px] tracking-[0.15em] whitespace-nowrap text-[#2b3326]/75"
+              style={{ translate: '0 0' }}
+            >
+              STORY MODE
+            </p>
+            {/* Red tape across the corner, with the seal stamp. */}
+            <div
+              className="absolute top-[110px] -left-[60px] h-[46px] w-[420px] -rotate-[32deg] bg-[#9d2a22]/90 shadow-[0_3px_6px_rgba(0,0,0,0.35)]"
+              style={{
+                backgroundImage:
+                  'repeating-linear-gradient(90deg, transparent 0 18px, rgba(0,0,0,0.08) 18px 20px)',
+              }}
+            />
+            <div className="absolute top-[470px] left-[40px]">
+              <Stamp rotate={-18} size={30}>
+                Sealed
+              </Stamp>
+            </div>
+          </div>
+        </div>
+      </DeskObject>
+      <motion.p
+        role="status"
+        className="pointer-events-none absolute z-10 w-[230px] px-4 py-3 font-hand text-[26px] leading-tight text-ink"
+        style={{
+          left: 60,
+          top: 560,
+          background: '#e9d36b',
+          boxShadow: '4px 6px 10px rgba(0,0,0,0.45)',
+          rotate: -4,
+        }}
+        initial={false}
+        animate={{ opacity: noteOpen ? 1 : 0, y: noteOpen ? 0 : 10 }}
+        transition={{ duration: reduce ? 0 : 0.25 }}
+      >
+        {noteOpen ? (
+          <>
+            Not yet, agent.
+            <br />
+            <span className="text-[20px]">— D. Vane</span>
+          </>
+        ) : null}
+      </motion.p>
+    </>
+  )
+}

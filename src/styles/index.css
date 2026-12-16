@@ -1,4 +1,11 @@
 @import 'tailwindcss';
+@import '@fontsource/courier-prime/400.css';
+@import '@fontsource/courier-prime/700.css';
+@import '@fontsource/special-elite/400.css';
+@import '@fontsource/black-ops-one/400.css';
+@import '@fontsource/caveat/500.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/jetbrains-mono/wght.css';
 
 /* Colour tokens from docs/ART_DIRECTION.md. Tune here; use as bg-paper, text-ink, etc. */
 @theme {
@@ -12,6 +19,19 @@
   --color-screen-glow: #4fe3d0;
   --color-screen-bg: #081414;
   --color-sticky: #e9d36b;
+
+  /* The hologram: soft teal plus accents, never a strong neon. */
+  --color-holo: #8fe3d6;
+  --color-holo-amber: #f2c27b;
+  --color-holo-violet: #b4a8f5;
+  --color-holo-coral: #f29a8a;
+
+  --font-typed: 'Courier Prime', 'Courier New', monospace;
+  --font-typewriter: 'Special Elite', 'Courier Prime', monospace;
+  --font-stamp: 'Black Ops One', 'Impact', sans-serif;
+  --font-hand: 'Caveat', cursive;
+  --font-ui: 'Inter Variable', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
 
 html,
@@ -22,6 +42,64 @@ body,
 
 body {
   margin: 0;
+  overflow: hidden;
   background: var(--color-desk-shadow);
   color: var(--color-paper);
+  font-family: var(--font-ui);
+}
+
+/* Visible focus for keyboard players, everywhere on the desk. */
+:focus-visible {
+  outline: 2px solid var(--color-lamp);
+  outline-offset: 4px;
+}
+
+@keyframes blinds-drift {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 60px 30px;
+  }
+}
+
+@keyframes holo-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  41% {
+    opacity: 0.93;
+  }
+  42% {
+    opacity: 1;
+  }
+  77% {
+    opacity: 0.96;
+  }
+  78% {
+    opacity: 1;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@keyframes smoke-rise {
+  0% {
+    opacity: 0;
+    translate: 0 20px;
+    scale: 0.8;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 12px -40px;
+    scale: 1.4;
+  }
 }

@@ -50,11 +50,14 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Rename the placeholders: Harrow is a real London borough, MetroTel is close to real telecom brands
   - [x] Update the sample case, cases/_template and the CASE_FORMAT.md example to match
   - [x] Add docs/WORLD.md to "Read before working" in CLAUDE.md
-- [ ] Desk scene layout (folders left, computer right) {#t6 priority:high tags:ui}
-- [ ] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
-- [ ] Daily Case folder object with hover and open animation {#t8 tags:ui}
-- [ ] Story Mode folder as a sealed placeholder {#t9 tags:ui}
-- [ ] Computer object with zoom-in camera move {#t10 tags:ui}
+- [x] Desk scene layout (folders left, computer right) {#t6 priority:high tags:ui}
+  Fixed 1600×900 scene scaled to fit; CSS/SVG props (ashtray, pen, mug, the Evening Lantern); hover tags.
+- [/] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
+  A simple first pass is in (src/desk/Lighting.tsx); still to tune, plus dust in the light.
+- [x] Daily Case folder object with hover and open animation {#t8 tags:ui}
+- [x] Story Mode folder as a sealed placeholder {#t9 tags:ui}
+- [x] Computer object with zoom-in camera move {#t10 tags:ui}
+  Keyboard base after mood/06 with a hologram screen; the camera dives in until the hologram fills the view.
 - [ ] Props: coffee mug, pen, notebook {#t11 tags:ui,art}
 - [ ] Fonts, colour tokens and paper textures {#t12 tags:art}
 - [ ] Desk art assets (own art, layered WebP) {#t13 tags:art}

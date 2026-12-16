@@ -6,17 +6,27 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 
 ## Camera and layout
 
-- **Top-down (overhead) view** of the desk, filling the screen, like the flat-lay references.
+- **Nearly top-down view**, about 80° rather than straight down: the desk plane leans away, so its far
+  edge is narrower than its near edge (`TILT` in `src/desk/layout.ts`). Style from the flat-lay
+  references (`mood/01-*` and `mood/04-*`).
+- **Desk surface**: the wood photo in `public/art/desk/wood.webp` (grain running across), darkened.
 - Left half: the two case folders (Daily Case on top, Story Mode peeking out behind).
   Right half: the computer, with pen, notebook and coffee mug in front of it.
 - Interaction = **camera moves**: clicking an object zooms or slides it towards the viewer. No page changes.
+- **2.5D, not 3D**: flat layers with CSS 3D transforms (perspective, flips) and Motion. No 3D engine.
+- The desk is a fixed **16:9 scene (1600×900 units)** scaled to fit the window; extra space is more desk.
+- **Medium clutter**: the clickable objects stand out; a few props around them (ashtray, the Evening
+  Lantern, a pen, the coffee mug, a coffee ring or two). Not the crowded pile of the flat-lay references.
+- Hover: the object lifts, its shadow softens, and a small typed paper tag names it.
+- Back to the desk: click the desk around the object, press Esc, or use the "put it down" tab.
 - Desktop first (min ~1280 px wide). On small screens, show a simplified stacked layout (folders, then
   computer) rather than a shrunken desk.
 
 ## Lighting (the most important part)
 
-- One **warm desk lamp** (top-left) makes a pool of light; the corners fall off into dark brown/black
-  (radial gradient + vignette).
+- One **warm desk lamp**, off-screen at the top left (the lamp itself isn't drawn), makes a pool of light;
+  the corners fall off into dark brown (radial gradient + vignette). **Warm and readable** like
+  `mood/01-*`, not the near-black of `mood/06-*`.
 - **Venetian-blind stripes** fall across the desk at an angle (a soft repeating linear gradient with blend mode),
   slowly drifting.
 - The **computer screen** is the only cool light source: a teal/cyan glow spilling onto nearby objects.
@@ -51,10 +61,14 @@ Keep saturation low everywhere except stamp red and screen glow: those two are t
 
 ## The computer
 
-- A **chunky high-tech terminal**: dark metal slab body, flip-up screen, mechanical keyboard with a few
-  accent-coloured keys, small status LEDs. Modern and sleek, not a beige 80s PC.
-- Screen UI: dark teal background, cyan/white monospace text, faint scanlines and a subtle glow.
-  Readability comes first, so effects stay subtle and can be turned off.
+- **Body** from `mood/06-*`: a chunky dark-metal keyboard base with a few accent keys and small status
+  lights. Modern and sleek, not a beige 80s PC.
+- **The screen is a hologram**: a flat panel of light projected up from an emitter strip on the base,
+  translucent, floating in the air. No glass or bezel. Seen from above at the desk, it shows a tiny live
+  start screen; clicking the computer dives the camera in until the hologram fills the view, flat.
+- Screen UI: high-tech, **soft teal** (never a strong neon), with more colours for accents (amber, violet,
+  coral, white), not just monochrome. Faint scanlines and a gentle glow. Readability comes first, so
+  effects stay subtle and can be turned off.
 - The in-game OS has its own fictional agency branding (our own logo, not a real agency).
 
 ## Paper and props
