@@ -1,0 +1,33 @@
+# The development sample case (roadmap #t5): Monday level, two organisations, one checkpoint
+# that unlocks a warrant. Kept as a draft so it never ships; the dev server lists it.
+id: canal-street-job
+number: 1
+title: The Canal Street Job
+difficulty: 1
+concepts: [select, where, like]
+tagline: A jeweller's trays emptied, a green van gone into the rain. Find who was behind the wheel.
+
+objectives:
+  - id: plate
+    prompt: What is the getaway van's plate number?
+    accept: plate
+    unlocks: [quickline]
+  - id: main
+    prompt: Who had the getaway van out on hire when the alarm went off?
+    accept: name
+
+sources:
+  - id: motor-registry
+    name: Harrow Motor Registry
+    blurb: Every vehicle registered in Harrow, and the ones reported stolen.
+    tables: [vehicles, stolen_reports]
+  - id: quickline
+    name: Quickline Van Hire
+    blurb: Rental records for the Quickline fleet. Customer data, so it takes a warrant.
+    tables: [rentals]
+    requires_warrant: true
+
+hints:
+  - The night porter saw a colour, a van, part of a plate and a sticker. Put every one of them in your WHERE.
+  - LIKE matches part of a value. In a pattern, % stands for any run of characters, so 'HRW-7%2' starts with HRW-7 and ends in 2.
+  - A van on hire at 23:52 went out before then and came back after. Compare out_at and returned_at with the alarm time.

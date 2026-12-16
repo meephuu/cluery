@@ -29,16 +29,26 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Reset the database
   - [x] Stop runaway queries (timeout) and recover from crashes
   - [x] Schema listing for autocomplete and the Schema Viewer
-- [ ] Case pipeline {#t4 priority:high tags:cases}
-  - [ ] Case template folder (cases/_template)
-  - [ ] case.yaml schema and types
-  - [ ] Build script: cases/ to public/cases/*.json and schedule.json, answers hashed
-  - [ ] Validator: solution queries return one row that matches the answer hash
-  - [ ] pnpm cases:new script
-- [ ] Write a sample case for development {#t5 tags:cases}
+- [x] Case pipeline {#t4 priority:high tags:cases}
+  - [x] Case template folder (cases/_template)
+  - [x] case.yaml schema and types
+  - [x] Build script: cases/ to public/cases/*.json and schedule.json, answers hashed
+  - [x] Validator: solution queries return one row that matches the answer hash
+  - [x] pnpm cases:new script
+  - [x] Vite plugin: compile cases on dev and build, recompile on edit
+- [x] Write a sample case for development {#t5 tags:cases}
   Small Monday-level case with 2 organisations, used to build and test every feature.
+  cases/draft-canal-street-job: a checkpoint that unlocks a warrant, three text evidence files, a red herring.
 
 ## v0.2 The Desk {#m2 status:planned}
+- [ ] Name the world: city, districts and recurring organisations {priority:high tags:docs,cases}
+  Do this before the desk art, which shows the names (newspaper masthead, police stamps, letterheads),
+  and before writing the case backlog, so the same organisations and tables recur across cases.
+  - [ ] Write docs/WORLD.md: city and districts, police precinct and chief, the detective, the newspaper
+  - [ ] Regular organisations with fixed names and table schemas (bank, phone company, motor registry, city records, parking, hotel)
+  - [ ] Rename the placeholders: Harrow is a real London borough, MetroTel is close to real telecom brands
+  - [ ] Update the sample case, cases/_template and the CASE_FORMAT.md example to match
+  - [ ] Add docs/WORLD.md to "Read before working" in CLAUDE.md
 - [ ] Desk scene layout (folders left, computer right) {#t6 priority:high tags:ui}
 - [ ] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
 - [ ] Daily Case folder object with hover and open animation {#t8 tags:ui}
@@ -53,6 +63,10 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
   Falls back to a Cold Case from the archive when the schedule runs out.
 - [ ] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
+  - [ ] Evidence bags: physical items (key, matchbook, phone) in a sealed bag with a printed evidence tag
+    Item is our own art; the tag (case no., item no., found where/when, bagged by) is real text, never in the image.
+    Pick up and turn over to read the tag. Works with the magnifying glass (#t32).
+  - [ ] Evidence bag in the case format: evidence/NN-bag-<name>.md with item image and tag fields in front matter, officer's note as body; update CASE_FORMAT.md, schema, validator, template
 - [ ] In-game OS shell on the computer {#t17 tags:computer}
 - [ ] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
 - [ ] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
@@ -79,6 +93,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Newspaper: today's teaser, yesterday's solution {#t31 priority:high tags:ui,cases}
   - [ ] Headline and teaser fields in the case format
   - [ ] Show yesterday's solution write-up inside
+  - [ ] Ship each solution.md write-up only once its day is over (it holds the answer)
 - [ ] Magnifying glass on photo evidence {#t32 priority:high tags:ui}
   Drag over a photo to reveal small hidden details (plate, time, name) used as query inputs.
   - [ ] Hidden detail regions in the case format
