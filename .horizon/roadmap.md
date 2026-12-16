@@ -22,11 +22,13 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] git init and first commit
 - [x] Upgrade Node to 22+ and bump Vitest and jsdom {priority:low tags:setup}
   Node 20 is end-of-life; Vitest 4 and jsdom 29 are pinned only because of it.
-- [ ] SQL engine in the browser {#t3 priority:high tags:sql}
+- [x] SQL engine in the browser {#t3 priority:high tags:sql}
   sql.js running inside a Web Worker, with a typed client API.
-  - [ ] Load a table from a .sql file
-  - [ ] Run a query and return columns, rows and errors
-  - [ ] Reset the database
+  - [x] Load a table from a .sql file
+  - [x] Run a query and return columns, rows and errors
+  - [x] Reset the database
+  - [x] Stop runaway queries (timeout) and recover from crashes
+  - [x] Schema listing for autocomplete and the Schema Viewer
 - [ ] Case pipeline {#t4 priority:high tags:cases}
   - [ ] Case template folder (cases/_template)
   - [ ] case.yaml schema and types

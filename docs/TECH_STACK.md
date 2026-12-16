@@ -5,26 +5,26 @@ WebAssembly, and cases shipped as files. No server is needed to play. Accounts c
 
 ## Decisions
 
-| Area            | Choice                                                                                  | Why                                                                                                                                                                                      |
-| --------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Language        | **TypeScript** (strict)                                                                 | Case data, SQL results and game state all have shapes worth typing.                                                                                                                      |
-| Build / dev     | **Vite**                                                                                | Fast dev server, simple static build, first-class WASM and Web Worker support.                                                                                                           |
-| UI              | **React**                                                                               | Huge ecosystem (editor, animation, state), and Claude writes it well.                                                                                                                    |
-| Package manager | **pnpm**                                                                                | Fast, strict.                                                                                                                                                                            |
-| SQL engine      | **SQLite in the browser** (`sql.js`, run inside a **Web Worker**)                       | Real SQL with no server: every player gets their own throwaway database. About 1 MB of WASM. SQLite syntax is what most tutorials teach. A worker keeps the UI smooth while queries run. |
-| SQL editor      | **CodeMirror 6** + `@codemirror/lang-sql`                                               | Light (much smaller than Monaco), easy to theme as a terminal, autocomplete fed from the case schema.                                                                                    |
-| Styling         | **Tailwind CSS** + plain CSS for textures and lighting                                  | Fast layout work. Paper textures, blend modes and lamp light are easier in plain CSS.                                                                                                    |
-| Animation       | **Motion** (`motion/react`, formerly Framer Motion)                                     | Folder opening, camera zoom to the computer, the stamp slamming down, coffee level.                                                                                                      |
-| State           | **Zustand** with the `persist` middleware                                               | Small and simple. `persist` writes progress, streaks and stats to `localStorage`.                                                                                                        |
-| Routing         | **React Router** (or none at first)                                                     | Only a few views: desk, case, archive. The desk "camera" can be state, not routes.                                                                                                       |
-| Fonts           | Typewriter face for documents, monospace for the terminal, condensed stencil for stamps | See [ART_DIRECTION.md](ART_DIRECTION.md). Self-host with `@fontsource/*`.                                                                                                                |
-| Sound (later)   | **Howler.js**                                                                           | Typing, paper, stamp, rain and jazz loops.                                                                                                                                               |
-| Unit tests      | **Vitest**                                                                              | Same config as Vite.                                                                                                                                                                     |
-| E2E tests       | **Playwright**                                                                          | Play a whole sample case in a real browser.                                                                                                                                              |
-| Lint / format   | **oxlint** + **Prettier**                                                               | oxlint ships with the Vite template and is much faster than ESLint.                                                                                                                      |
-| Hosting         | **Cloudflare Pages** (decided, see Hosting options)                                     | Free static hosting with a global CDN.                                                                                                                                                   |
-| CI              | **GitHub Actions**                                                                      | Typecheck, lint, test, and **validate every case** on each push.                                                                                                                         |
-| Later: accounts | **Supabase** (Auth + Postgres)                                                          | Cloud saves, leaderboard, and stats per case, without running our own server.                                                                                                            |
+| Area            | Choice                                                                                  | Why                                                                                                                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Language        | **TypeScript** (strict)                                                                 | Case data, SQL results and game state all have shapes worth typing.                                                                                                                                         |
+| Build / dev     | **Vite**                                                                                | Fast dev server, simple static build, first-class WASM and Web Worker support.                                                                                                                              |
+| UI              | **React**                                                                               | Huge ecosystem (editor, animation, state), and Claude writes it well.                                                                                                                                       |
+| Package manager | **pnpm**                                                                                | Fast, strict.                                                                                                                                                                                               |
+| SQL engine      | **SQLite in the browser** (`sql.js`, run inside a **Web Worker**)                       | Real SQL with no server: every player gets their own throwaway database. About 690 KB of WASM (340 KB gzipped). SQLite syntax is what most tutorials teach. A worker keeps the UI smooth while queries run. |
+| SQL editor      | **CodeMirror 6** + `@codemirror/lang-sql`                                               | Light (much smaller than Monaco), easy to theme as a terminal, autocomplete fed from the case schema.                                                                                                       |
+| Styling         | **Tailwind CSS** + plain CSS for textures and lighting                                  | Fast layout work. Paper textures, blend modes and lamp light are easier in plain CSS.                                                                                                                       |
+| Animation       | **Motion** (`motion/react`, formerly Framer Motion)                                     | Folder opening, camera zoom to the computer, the stamp slamming down, coffee level.                                                                                                                         |
+| State           | **Zustand** with the `persist` middleware                                               | Small and simple. `persist` writes progress, streaks and stats to `localStorage`.                                                                                                                           |
+| Routing         | **React Router** (or none at first)                                                     | Only a few views: desk, case, archive. The desk "camera" can be state, not routes.                                                                                                                          |
+| Fonts           | Typewriter face for documents, monospace for the terminal, condensed stencil for stamps | See [ART_DIRECTION.md](ART_DIRECTION.md). Self-host with `@fontsource/*`.                                                                                                                                   |
+| Sound (later)   | **Howler.js**                                                                           | Typing, paper, stamp, rain and jazz loops.                                                                                                                                                                  |
+| Unit tests      | **Vitest**                                                                              | Same config as Vite.                                                                                                                                                                                        |
+| E2E tests       | **Playwright**                                                                          | Play a whole sample case in a real browser.                                                                                                                                                                 |
+| Lint / format   | **oxlint** + **Prettier**                                                               | oxlint ships with the Vite template and is much faster than ESLint.                                                                                                                                         |
+| Hosting         | **Cloudflare Pages** (decided, see Hosting options)                                     | Free static hosting with a global CDN.                                                                                                                                                                      |
+| CI              | **GitHub Actions**                                                                      | Typecheck, lint, test, and **validate every case** on each push.                                                                                                                                            |
+| Later: accounts | **Supabase** (Auth + Postgres)                                                          | Cloud saves, leaderboard, and stats per case, without running our own server.                                                                                                                               |
 
 ## Hosting options
 
@@ -55,6 +55,26 @@ Alternatives considered:
   Reconsider for Story Mode if we want to teach Postgres-specific features.
 - **DuckDB-WASM**: great for analytics but large, and its dialect is less common for learners.
 - **Server-side database**: needs a backend, sandboxing and abuse protection. Not worth it for a puzzle game.
+
+## SQL engine (`src/sql/`)
+
+The game talks to SQL only through `createSqlClient()` from `src/sql`. sql.js runs in a Web Worker
+(`sql.worker.ts`); the pure logic is in `engine.ts` / `handler.ts` so it is unit-tested in Node.
+
+| Method                               | What it does                                                                                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `runScript(sql)`                     | Load a requested table (its CREATE TABLE + INSERTs). Remembered for replay.                                          |
+| `query(sql, { maxRows, timeoutMs })` | Run the player's SQL. One `ResultSet` per statement (columns, rows, total row count, truncated flag, rows modified). |
+| `schema()`                           | Tables, columns, types, row counts (for autocomplete and the Schema Viewer).                                         |
+| `restore()`                          | Undo the player's changes: wipe and replay the loaded scripts.                                                       |
+| `reset()`                            | Wipe everything, including loaded scripts (switching cases).                                                         |
+| `dispose()`                          | Stop the worker.                                                                                                     |
+
+- Errors are `SqlError` with `kind`: `sql` (player's SQL failed: show it, in noir voice), `timeout`, `engine`.
+- Queries over the time limit (default 5 s) kill the worker; the client starts a new one and replays the
+  loaded tables, so a runaway `WITH RECURSIVE` never freezes the game.
+- Results keep at most 1000 rows by default (`truncated: true` past that) but still count every row.
+- Open the site with `?debug` to get `window.__cluery.sql` in the browser console.
 
 ## Daily case delivery
 
