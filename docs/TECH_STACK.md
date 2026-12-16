@@ -103,9 +103,7 @@ cluery/
 
 ## Requirements
 
-- **Node.js 22 or newer recommended** (Node 24 LTS ideal). Node 20 works but is end-of-life, and it forces
-  older test tools: Vitest 4 and jsdom 29 are pinned because Vitest 5 and jsdom 30+ need Node 22.
-  After upgrading Node, bump them: `pnpm add -D vitest@latest jsdom@latest`.
+- **Node.js 22.12 or newer** (the project uses Node 24 LTS; see `.nvmrc`). With nvm-windows: `nvm install 24` then `nvm use 24`.
 - pnpm.
 
 ## Commands

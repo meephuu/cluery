@@ -20,7 +20,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Tailwind CSS, oxlint, Prettier
   - [x] Vitest and Playwright set up
   - [x] git init and first commit
-- [ ] Upgrade Node to 22+ and bump Vitest and jsdom {priority:low tags:setup}
+- [x] Upgrade Node to 22+ and bump Vitest and jsdom {priority:low tags:setup}
   Node 20 is end-of-life; Vitest 4 and jsdom 29 are pinned only because of it.
 - [ ] SQL engine in the browser {#t3 priority:high tags:sql}
   sql.js running inside a Web Worker, with a typed client API.
