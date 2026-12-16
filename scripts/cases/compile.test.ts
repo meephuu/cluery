@@ -57,8 +57,8 @@ describe('compileCases', () => {
     expect(bundle.id).toBe('template-copy')
     expect(bundle.date).toBe('2027-01-04')
     expect(bundle.sources.map((s) => [s.id, s.requiresWarrant])).toEqual([
-      ['city-records', false],
-      ['metrotel', true],
+      ['civic-registry', false],
+      ['lyrebird', true],
     ])
     expect(bundle.sources[0]!.tables[0]!.sql).toContain('CREATE TABLE residents')
     expect(bundle.evidence).toEqual([
@@ -143,13 +143,13 @@ describe('compileCases', () => {
             'SELECT caller FROM calls WHERE id = 1;',
           ),
         ),
-      `objective "phone" can't be solved: it needs table "calls" from source "metrotel", which is never unlocked before it`,
+      `objective "phone" can't be solved: it needs table "calls" from source "lyrebird", which is never unlocked before it`,
     ],
     [
       'a warrant source nothing unlocks',
       (dir: string) =>
-        edit(dir, 'case.yaml', (t) => t.replace('unlocks: [metrotel]', 'unlocks: []')),
-      'source "metrotel" requires a warrant but no objective unlocks it',
+        edit(dir, 'case.yaml', (t) => t.replace('unlocks: [lyrebird]', 'unlocks: []')),
+      'source "lyrebird" requires a warrant but no objective unlocks it',
     ],
     [
       'an unknown key in case.yaml',
@@ -167,31 +167,31 @@ describe('compileCases', () => {
     ],
     [
       'a missing data file',
-      (dir: string) => rm(path.join(dir, 'data', 'metrotel__calls.sql')),
-      'missing data file data/metrotel__calls.sql',
+      (dir: string) => rm(path.join(dir, 'data', 'lyrebird__calls.sql')),
+      'missing data file data/lyrebird__calls.sql',
     ],
     [
       'a data file that is not listed',
       (dir: string) =>
         writeFile(
-          path.join(dir, 'data', 'metrotel__towers.sql'),
+          path.join(dir, 'data', 'lyrebird__towers.sql'),
           'CREATE TABLE towers (id INTEGER);',
         ),
-      'data/metrotel__towers.sql: table "towers" is not listed under source "metrotel" in case.yaml',
+      'data/lyrebird__towers.sql: table "towers" is not listed under source "lyrebird" in case.yaml',
     ],
     [
       'a data file that creates the wrong table',
       (dir: string) =>
-        edit(dir, 'data/metrotel__calls.sql', (t) =>
+        edit(dir, 'data/lyrebird__calls.sql', (t) =>
           t.replace('CREATE TABLE calls', 'CREATE TABLE call_log'),
         ),
-      expect.stringMatching(/^data\/metrotel__calls\.sql fails to load: no such table: calls/),
+      expect.stringMatching(/^data\/lyrebird__calls\.sql fails to load: no such table: calls/),
     ],
     [
       'a data file with broken SQL',
       (dir: string) =>
-        edit(dir, 'data/city-records__residents.sql', (t) => t.replace('VALUES', 'VALUE')),
-      expect.stringMatching(/^data\/city-records__residents\.sql fails to load:/),
+        edit(dir, 'data/civic-registry__residents.sql', (t) => t.replace('VALUES', 'VALUE')),
+      expect.stringMatching(/^data\/civic-registry__residents\.sql fails to load:/),
     ],
     [
       'an answer that is not a valid date',

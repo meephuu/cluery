@@ -17,9 +17,9 @@ cases/
       02-parking-receipt.png          image evidence (our own art only)
       03-newspaper-clipping.md
     data/
-      citybank__accounts.sql          one file per table: CREATE TABLE + INSERTs
-      citybank__transactions.sql
-      metrotel__calls.sql
+      bellmont-national__accounts.sql          one file per table: CREATE TABLE + INSERTs
+      bellmont-national__transactions.sql
+      lyrebird__calls.sql
     solution.sql                      reference queries, one per objective (never shipped)
     solution.md                       plain answers + the write-up (never shipped)
 ```
@@ -55,18 +55,18 @@ objectives:
   - id: car
     prompt: What is the plate number of Penn's car?
     accept: plate
-    unlocks: [metrotel]
+    unlocks: [lyrebird]
 
 sources: # organisations shown in the Records Request app
-  - id: citybank
-    name: City Bank of Harrow
+  - id: bellmont-national
+    name: Bellmont National Bank
     blurb: Accounts and card transactions.
     tables: [accounts, transactions]
-  - id: metrotel
-    name: MetroTel
+  - id: lyrebird
+    name: Lyrebird Telecom
     blurb: Phone subscribers and call logs.
     tables: [subscribers, calls]
-    requires_warrant: true # locked until an objective with unlocks: [metrotel] is solved
+    requires_warrant: true # locked until an objective with unlocks: [lyrebird] is solved
 
 hints: # each costs one sip of coffee, shown in order
   - Penn paid for parking the night he vanished. The receipt has a time on it.
@@ -76,13 +76,16 @@ hints: # each costs one sip of coffee, shown in order
 
 Ids are lower-case words joined by dashes. Unknown keys are errors, so a typo never goes unnoticed.
 
+Regular organisations (the bank, the phone company, the registries…) keep the source id, name and table
+columns given in [WORLD.md](WORLD.md). Only one-off businesses are invented per case.
+
 ## solution.md
 
 ```md
 ---
 answers: # plain answers by objective id; the build hashes them
   main: Vera Lisle
-  car: [HRW-4471, HRW 4471] # a list accepts any of them
+  car: [ASH-4471, ASH 4471] # a list accepts any of them
 ---
 
 The write-up: how the case is solved, step by step.
@@ -129,6 +132,7 @@ logged and the broken case is left out. `pnpm build` leaves drafts out and fails
 - [ ] The answer is **unique**: each query in `solution.sql` returns exactly one row.
 - [ ] Red herrings are ruled out by a clue, never by luck.
 - [ ] Difficulty matches the weekday; `concepts` lists what the solution needs.
+- [ ] Regular organisations and their columns match [WORLD.md](WORLD.md); the case is set in Bellmont.
 - [ ] No real people, brands or places; no gore.
 - [ ] `pnpm cases:validate` passes.
 

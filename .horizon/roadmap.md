@@ -41,14 +41,15 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   cases/draft-canal-street-job: a checkpoint that unlocks a warrant, three text evidence files, a red herring.
 
 ## v0.2 The Desk {#m2 status:planned}
-- [ ] Name the world: city, districts and recurring organisations {priority:high tags:docs,cases}
+- [x] Name the world: city, districts and recurring organisations {priority:high tags:docs,cases}
   Do this before the desk art, which shows the names (newspaper masthead, police stamps, letterheads),
   and before writing the case backlog, so the same organisations and tables recur across cases.
-  - [ ] Write docs/WORLD.md: city and districts, police precinct and chief, the detective, the newspaper
-  - [ ] Regular organisations with fixed names and table schemas (bank, phone company, motor registry, city records, parking, hotel)
-  - [ ] Rename the placeholders: Harrow is a real London borough, MetroTel is close to real telecom brands
-  - [ ] Update the sample case, cases/_template and the CASE_FORMAT.md example to match
-  - [ ] Add docs/WORLD.md to "Read before working" in CLAUDE.md
+  - [x] Choose the states: Bellmont (in use), Candela and Harrington (reserved for later)
+  - [x] Write docs/WORLD.md: city and districts, police precinct and chief, the detective, the newspaper
+  - [x] Regular organisations with fixed names and table schemas (bank, phone company, motor registry, city records, parking, hotel)
+  - [x] Rename the placeholders: Harrow is a real London borough, MetroTel is close to real telecom brands
+  - [x] Update the sample case, cases/_template and the CASE_FORMAT.md example to match
+  - [x] Add docs/WORLD.md to "Read before working" in CLAUDE.md
 - [ ] Desk scene layout (folders left, computer right) {#t6 priority:high tags:ui}
 - [ ] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
 - [ ] Daily Case folder object with hover and open animation {#t8 tags:ui}

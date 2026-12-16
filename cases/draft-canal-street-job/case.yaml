@@ -18,8 +18,8 @@ objectives:
 
 sources:
   - id: motor-registry
-    name: Harrow Motor Registry
-    blurb: Every vehicle registered in Harrow, and the ones reported stolen.
+    name: Bellmont Motor Registry
+    blurb: Every vehicle registered in Bellmont, and the ones reported stolen.
     tables: [vehicles, stolen_reports]
   - id: quickline
     name: Quickline Van Hire
@@ -29,5 +29,5 @@ sources:
 
 hints:
   - The night porter saw a colour, a van, part of a plate and a sticker. Put every one of them in your WHERE.
-  - LIKE matches part of a value. In a pattern, % stands for any run of characters, so 'HRW-7%2' starts with HRW-7 and ends in 2.
+  - LIKE matches part of a value. In a pattern, % stands for any run of characters, so 'ASH-7%2' starts with ASH-7 and ends in 2.
   - A van on hire at 23:52 went out before then and came back after. Compare out_at and returned_at with the alarm time.

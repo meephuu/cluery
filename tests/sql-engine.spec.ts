@@ -11,7 +11,7 @@ test('SQL engine runs in the browser', async ({ page }) => {
     try {
       await client.runScript(`
         CREATE TABLE suspects (name TEXT, plate TEXT);
-        INSERT INTO suspects VALUES ('Arthur Penn', 'HRW-4471'), ('Vera Lisle', 'HRW-1180');
+        INSERT INTO suspects VALUES ('Arthur Penn', 'ASH-4471'), ('Vera Lisle', 'ASH-1180');
       `)
       const found = await client.query("SELECT name FROM suspects WHERE plate LIKE '%4471'")
       let error = ''

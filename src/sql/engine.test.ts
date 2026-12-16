@@ -6,8 +6,8 @@ import { readSchema, runQuery, runScript } from './engine'
 const SUSPECTS = `
 CREATE TABLE suspects (id INTEGER PRIMARY KEY, name TEXT NOT NULL, plate TEXT, age INTEGER);
 INSERT INTO suspects (name, plate, age) VALUES
-  ('Arthur Penn', 'HRW-4471', 52),
-  ('Vera Lisle', 'HRW-1180', 34),
+  ('Arthur Penn', 'ASH-4471', 52),
+  ('Vera Lisle', 'ASH-1180', 34),
   ('Mo Kaplan', NULL, 41);
 `
 

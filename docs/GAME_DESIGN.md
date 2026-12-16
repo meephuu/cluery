@@ -39,8 +39,9 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
 - **Briefing**: what happened and the objective ("Find the name of the person who…").
 - **Evidence**: documents, photos, receipts, witness statements, newspaper clippings.
   Evidence holds the starting facts (a date, a partial plate, a street name).
-- **Data sources**: organisations you can request tables from (e.g. City Bank, MetroTel, DMV,
-  Parking Authority, Hotel Grand). Each gives one or more SQL tables.
+- **Data sources**: organisations you can request tables from (e.g. Bellmont National Bank, Lyrebird Telecom,
+  Bellmont Motor Registry, The Halcyon). Each gives one or more SQL tables. The regulars are in
+  [WORLD.md](WORLD.md).
 - **Objective(s)**: one final answer, optionally with checkpoint questions on the way.
 - **Solution**: the answer plus a reference SQL path (hidden from the player, used for validation and the
   next-day write-up).
@@ -132,7 +133,8 @@ throwaway copy, and there is a "reset database" button.
 
 - Noir voice: dry, short sentences, a little wry. Never gory: no graphic violence or blood.
   Cases range from thefts and frauds to disappearances and the occasional murder, kept off-screen.
-- Fictional city, fictional companies, fictional people. No real brands or real people.
+- Fictional state (Bellmont), city (Ashbury), companies and people, see [WORLD.md](WORLD.md). No real
+  brands, places or people.
 - Error messages in voice: _"The records clerk squints at your request. `no such column: plate_no`."_
 
 ## 6. Fairness rules for case writers

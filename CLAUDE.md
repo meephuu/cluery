@@ -11,6 +11,8 @@ tutorial).
 - `docs/TECH_STACK.md`: stack, folder layout, how daily cases are delivered.
 - `docs/CASE_FORMAT.md`: the case folder contract. Read it before writing or changing any case,
   the case build script or the validator.
+- `docs/WORLD.md`: the states, places and recurring organisations. Read it before writing any case.
+  Only the state of Bellmont is in use for now.
 - `docs/ART_DIRECTION.md`: look and feel (tech-noir desk, lamp light, high-tech terminal).
 - `docs/IDEAS.md`: unscheduled ideas. Don't build these unless they're on the roadmap.
 - `docs/references/`: mood images. Reference only, **never ship them or copy them closely**.

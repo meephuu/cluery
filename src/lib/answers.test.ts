@@ -28,8 +28,8 @@ describe('normaliseAnswer', () => {
   })
 
   it('plate: upper-cases and drops spaces and dashes', () => {
-    expect(normaliseAnswer('hrw-4471', 'plate')).toBe('HRW4471')
-    expect(normaliseAnswer(' HRW 44 71 ', 'plate')).toBe('HRW4471')
+    expect(normaliseAnswer('ash-4471', 'plate')).toBe('ASH4471')
+    expect(normaliseAnswer(' ASH 44 71 ', 'plate')).toBe('ASH4471')
   })
 
   it('date: reads ISO, datetimes and written-out dates', () => {

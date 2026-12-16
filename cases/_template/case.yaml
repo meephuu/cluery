@@ -13,22 +13,22 @@ objectives:
   - id: phone
     prompt: What is Ida Marsh's phone number?
     accept: text # how answers are normalised: text | name | number | plate | date
-    unlocks: [metrotel]
+    unlocks: [lyrebird]
   # The main question, answered in the case report.
   - id: main
     prompt: Who did Ida Marsh call last?
     accept: name
 
 sources: # organisations in the Records Request app; table names are unique across all sources
-  - id: city-records
-    name: Harrow City Records
+  - id: civic-registry
+    name: Ashbury Civic Registry
     blurb: Registered residents, addresses and phone numbers.
     tables: [residents]
-  - id: metrotel
-    name: MetroTel
-    blurb: Call logs for every MetroTel line.
+  - id: lyrebird
+    name: Lyrebird Telecom
+    blurb: Call logs for every Lyrebird line.
     tables: [calls]
-    requires_warrant: true # locked until an objective with unlocks: [metrotel] is solved
+    requires_warrant: true # locked until an objective with unlocks: [lyrebird] is solved
 
 hints: # each costs one sip of coffee, shown in order
   - Ida Marsh is in the city's residents table, phone number and all.
