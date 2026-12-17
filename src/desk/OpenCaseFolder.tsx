@@ -6,12 +6,13 @@ import {
   type MotionValue,
   type Variants,
 } from 'motion/react'
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import { caseLabel, type CurrentCase } from '../case/load'
 import type { CaseBundle } from '../case/types'
-import { BbiSeal } from './BbiSeal'
 import { FolderCover } from './folders'
+import { ASSIGNED_BY, longDate } from './bureau'
+import { Fields, Label, Letterhead } from './forms'
 import { bounds, FOLDER_ART, LAYOUT, OCCUPIED, overlaps, SCENE, type Box } from './layout'
 import { Stamp } from './paper'
 import { manilaStyle, paperStyle } from './textures'
@@ -412,83 +413,6 @@ function PaperPile({
         )
       })}
     </div>
-  )
-}
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-
-/** `2027-01-04` as `4 January 2027`; drafts have no date yet. */
-function longDate(date: string | null): string {
-  if (!date) return 'Undated'
-  const [y, m, d] = date.split('-').map(Number)
-  return `${d} ${MONTHS[m - 1]} ${y}`
-}
-
-const ASSIGNED_BY = 'Bureau Chief D. Vane'
-
-/** The bureau's letterhead: seal, name and office over a double rule. */
-function Letterhead() {
-  return (
-    <div className="flex items-center gap-3 border-b-[3px] border-double border-ink/60 pb-3">
-      <BbiSeal size={42} className="shrink-0 text-ink/75" />
-      <div className="leading-tight">
-        <p className="text-[11.5px] font-semibold tracking-[0.16em] uppercase">
-          Bellmont Bureau of Investigation
-        </p>
-        <p className="mt-0.5 text-[10.5px] tracking-[0.06em] text-ink/60">
-          Ashbury Office · Major Crimes Division
-        </p>
-      </div>
-    </div>
-  )
-}
-
-/** Small caps label, as on a printed form. */
-function Label({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return (
-    <span
-      className={`text-[10px] font-semibold tracking-[0.16em] text-ink/55 uppercase ${className}`}
-    >
-      {children}
-    </span>
-  )
-}
-
-/** A form's field block: labels in one column, values aligned in the next. */
-function Fields({
-  rows,
-  className = '',
-  gap = 'gap-y-1',
-}: {
-  rows: [string, ReactNode][]
-  className?: string
-  /** Row spacing; the index card sets none so rows sit on its ruling. */
-  gap?: string
-}) {
-  return (
-    <dl className={`grid grid-cols-[124px_1fr] items-baseline ${gap} ${className}`}>
-      {rows.map(([label, value]) => (
-        <Fragment key={label}>
-          <dt>
-            <Label>{label}</Label>
-          </dt>
-          <dd>{value}</dd>
-        </Fragment>
-      ))}
-    </dl>
   )
 }
 

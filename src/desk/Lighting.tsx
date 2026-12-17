@@ -5,6 +5,17 @@ import { HOLO_LIGHT, POOL } from './light'
 const MARGIN = 24
 
 /**
+ * Safari (and every iPad and iPhone browser, which all run WebKit) can't blend a layer with the tilted 3D
+ * desk under it: the soft-light warmth lands only on the flat papers and leaves hard edges round them. So
+ * WebKit gets the same light with plain see-through layers instead. `?light=flat` shows it anywhere.
+ */
+const FLAT_LIGHT =
+  typeof navigator !== 'undefined' &&
+  ((/AppleWebKit/.test(navigator.userAgent) &&
+    !/Chrome\/|Chromium|Edg\//.test(navigator.userAgent)) ||
+    new URLSearchParams(window.location.search).get('light') === 'flat')
+
+/**
  * The desk light, in scene units: one warm lamp off-screen top left throwing a pool over the case
  * folders, the rest of the desk falling into deep brown-black, and the hologram glowing soft white in
  * its own light. Sits above the desk props and never takes clicks.
@@ -54,26 +65,28 @@ export function Lighting({
       />
       {/* Warmth in the pool: lifts and warms what the lamp falls on. */}
       <div
-        className="mix-blend-soft-light"
+        className={FLAT_LIGHT ? undefined : 'mix-blend-soft-light'}
         style={{
           ...layer,
-          background: `radial-gradient(circle at ${at(POOL)}, rgba(255,196,120,0.85) 0px, rgba(255,180,100,0.4) 320px, rgba(255,170,90,0) 680px)`,
+          background: FLAT_LIGHT
+            ? `radial-gradient(circle at ${at(POOL)}, rgba(255,200,130,0.2) 0px, rgba(255,185,105,0.1) 320px, rgba(255,170,90,0) 680px)`
+            : `radial-gradient(circle at ${at(POOL)}, rgba(255,196,120,0.85) 0px, rgba(255,180,100,0.4) 320px, rgba(255,170,90,0) 680px)`,
         }}
       />
       {/* A faint bloom where the lamp is brightest. */}
       <div
-        className="mix-blend-screen"
+        className={FLAT_LIGHT ? undefined : 'mix-blend-screen'}
         style={{
           ...layer,
-          background: `radial-gradient(circle at ${at(POOL)}, rgba(255,214,160,0.10) 0px, rgba(255,214,160,0) 420px)`,
+          background: `radial-gradient(circle at ${at(POOL)}, rgba(255,214,160,${FLAT_LIGHT ? 0.06 : 0.1}) 0px, rgba(255,214,160,0) 420px)`,
         }}
       />
       {/* The hologram's soft white spill onto the desk around the computer. */}
       <div
-        className="mix-blend-screen"
+        className={FLAT_LIGHT ? undefined : 'mix-blend-screen'}
         style={{
           ...layer,
-          background: `radial-gradient(ellipse ${HOLO_LIGHT.rx * 1.15}px ${HOLO_LIGHT.ry * 1.25}px at ${at(HOLO_LIGHT)}, rgba(235,240,245,0.10), rgba(235,240,245,0) 100%)`,
+          background: `radial-gradient(ellipse ${HOLO_LIGHT.rx * 1.15}px ${HOLO_LIGHT.ry * 1.25}px at ${at(HOLO_LIGHT)}, rgba(235,240,245,${FLAT_LIGHT ? 0.05 : 0.1}), rgba(235,240,245,0) 100%)`,
         }}
       />
     </div>

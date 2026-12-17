@@ -112,7 +112,9 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Build and validator: bureau source, checks, solutions see the bureau
   - [x] Load on first use of the computer; granted warrants become rows
   - [x] "On file" in Records Request
-- [ ] Case report form and answer checking {#t21 priority:high tags:ui}
+- [x] Case report form and answer checking {#t21 priority:high tags:ui}
+  The pen picks up Form BBI-7 (src/desk/CaseReport.tsx): the main question, a handwritten answer, a signature,
+  filed with the chief, stamped RETURNED (counted) or ACCEPTED. Checkpoint questions go on the warrant form (#t22).
 - [ ] Checkpoints and warrants that unlock protected sources {#t22 priority:high tags:cases}
   Bank and phone records stay locked until a checkpoint question is solved.
   - [x] Locked source state in the Records Request app

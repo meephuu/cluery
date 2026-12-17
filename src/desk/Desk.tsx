@@ -3,7 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCurrentCase } from '../case/load'
 import { FILING_MS } from '../investigation/investigation'
 import { InvestigationProvider } from '../investigation/InvestigationProvider'
+import { CaseReport } from './CaseReport'
 import { Computer } from './Computer'
+import { DeskObject } from './DeskObject'
 import { Desktop } from './Desktop'
 import { useDesktop } from './desktopState'
 import { DailyFolder, StoryFolder } from './folders'
@@ -14,11 +16,12 @@ import { Notebook } from './Notebook'
 import { OpenCaseFolder } from './OpenCaseFolder'
 import { Ashtray, CoffeeRings, Mug, Newspaper, Pen } from './props'
 import { PutDownHandle } from './PutDownHandle'
+import { useCaseReport } from './reportState'
 import { useFit } from './fit'
 import { Stage } from './Stage'
 
-/** What the player is looking at: the desk, or the computer screen up close. */
-type View = 'desk' | 'computer'
+/** What the player is looking at: the desk, the computer screen up close, or the case report held up. */
+type View = 'desk' | 'computer' | 'report'
 
 const DIVE = { duration: 0.8, ease: [0.5, 0, 0.2, 1] as const }
 
@@ -40,8 +43,10 @@ function measureInScene(el: HTMLElement | null, scene: HTMLElement | null): Box 
 /** The detective's desk: the whole game's main screen. */
 export function Desk() {
   const current = useCurrentCase()
+  const bundle = current.status === 'ready' ? current.bundle : undefined
   const desktop = useDesktop()
   const reduce = useReducedMotion()
+  const report = useCaseReport(bundle, reduce ? 0 : undefined)
   const fit = useFit()
   /** The part of the scene the window shows, in scene units: wider or taller than 16:9 shows more desk. */
   const seen = { width: fit.width / fit.scale, height: fit.height / fit.scale }
@@ -68,6 +73,10 @@ export function Desk() {
     returnFocus.current = document.activeElement as HTMLElement | null
     setView('computer')
   }
+  const pickUpReport = () => {
+    returnFocus.current = document.activeElement as HTMLElement | null
+    setView('report')
+  }
   const putDown = useCallback(() => {
     setScreenOn(false)
     setView('desk')
@@ -88,13 +97,22 @@ export function Desk() {
 
   return (
     <InvestigationProvider
-      bundle={current.status === 'ready' ? current.bundle : undefined}
+      bundle={bundle}
       active={view === 'computer'}
       filingMs={reduce ? 0 : FILING_MS}
     >
       <main className="h-full">
         <h1 className="sr-only">Cluery</h1>
-        <Stage frontRef={frontRef}>
+        <Stage
+          frontRef={frontRef}
+          front={
+            <AnimatePresence>
+              {view === 'report' && bundle && (
+                <CaseReport key="report" bundle={bundle} state={report} seen={seen} />
+              )}
+            </AnimatePresence>
+          }
+        >
           {/* The camera: everything on the desk moves together when it dives in. */}
           <motion.div
             className="absolute inset-0"
@@ -131,7 +149,21 @@ export function Desk() {
               <CoffeeRings />
               <Newspaper />
               <Mug />
-              <Pen />
+              {/* Once the case is open, the pen writes its report. */}
+              {caseOpen && bundle ? (
+                <DeskObject
+                  box={LAYOUT.pen}
+                  label="Write the case report"
+                  tag="Case report"
+                  tagAt={{ x: -150, y: 40 }}
+                  height={0.6}
+                  onActivate={pickUpReport}
+                >
+                  <Pen fill />
+                </DeskObject>
+              ) : (
+                <Pen />
+              )}
               <Ashtray />
               <Notebook at={notebookAt} onMove={setNotebookAt} />
               <StoryFolder />
@@ -182,8 +214,24 @@ export function Desk() {
           )}
         </AnimatePresence>
 
+        {/* Held up, the report dims the desk behind it; clicking the desk puts it down. */}
         <AnimatePresence>
-          {view === 'computer' && <PutDownHandle key="handle" onClick={putDown} />}
+          {view === 'report' && (
+            <motion.div
+              key="dim"
+              aria-hidden
+              className="fixed inset-0 z-20 bg-black/45"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
+              onClick={putDown}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {view !== 'desk' && <PutDownHandle key="handle" onClick={putDown} />}
         </AnimatePresence>
       </main>
     </InvestigationProvider>

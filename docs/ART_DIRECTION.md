@@ -63,7 +63,7 @@ and coral accents for the apps (`holo-amber`, `holo-violet`, `holo-coral`).
 | Bureau paperwork      | Plain government sans         | IBM Plex Sans (`font-doc`)                 |
 | Folder covers, tags   | Typewriter                    | Special Elite, Courier Prime               |
 | Stamps, folder titles | Condensed, distressed stencil | Black Ops One, Bebas Neue + grunge texture |
-| Handwritten notes     | Hand                          | Caveat, Reenie Beanie                      |
+| Handwritten notes     | Hand                          | Reenie Beanie (`font-hand`)                |
 | Terminal / SQL        | Monospace                     | JetBrains Mono, IBM Plex Mono              |
 | Small UI labels       | Clean sans                    | Inter                                      |
 

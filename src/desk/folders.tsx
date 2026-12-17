@@ -210,7 +210,7 @@ export function StoryFolder() {
       </DeskObject>
       <motion.p
         role="status"
-        className="pointer-events-none absolute z-10 w-[230px] px-4 py-3 font-hand text-[26px] leading-tight text-ink"
+        className="pointer-events-none absolute z-10 w-[230px] px-4 py-3 font-hand text-[30px] leading-tight text-ink"
         style={{
           left: 60,
           top: 560,

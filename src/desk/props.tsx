@@ -1,5 +1,5 @@
-// Decorative props on the desk. Not clickable yet: the mug becomes the hint system (#t28), the pen opens
-// the case report (#t21) and the newspaper gets today's teaser (#t31).
+// Props on the desk. The pen opens the case report once a case is open (Desk.tsx). Not clickable yet:
+// the mug becomes the hint system (#t28) and the newspaper gets today's teaser (#t31).
 import { useReducedMotion } from 'motion/react'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
@@ -138,13 +138,19 @@ export function Mug() {
   )
 }
 
-/** A capped black-lacquer fountain pen with a gold clip, bands and finial. */
-export function Pen() {
+/**
+ * A capped black-lacquer fountain pen with a gold clip, bands and finial. `fill`: drawn to fill its parent
+ * (a DeskObject that places it and casts its shadow) instead of lying in its own spot.
+ */
+export function Pen({ fill = false }: { fill?: boolean }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 30 270"
-      style={{ ...place(LAYOUT.pen), filter: castShadow(LAYOUT.pen, { height: 0.6 }) }}
+      className={fill ? 'block h-full w-full' : undefined}
+      style={
+        fill ? undefined : { ...place(LAYOUT.pen), filter: castShadow(LAYOUT.pen, { height: 0.6 }) }
+      }
     >
       <defs>
         {/* A round barrel: dark edges, a soft sheen towards the lamp and a sharp glint on it. */}
