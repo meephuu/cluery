@@ -10,7 +10,7 @@ Task states: [ ] todo, [/] in progress, [x] done, [-] cancelled.
 New milestones and tasks can leave out the {#id}; Horizon adds one.
 -->
 
-## v0.1 Foundations {#m1 status:active start:2026-12-16}
+## v0.1 Foundations {#m1 status:done start:2026-12-16}
 - [x] Plan the project and write design docs {#t1 tags:docs}
   GAME_DESIGN, TECH_STACK, CASE_FORMAT, ART_DIRECTION, IDEAS, README, CLAUDE.md.
   - [x] Organise mood board and layout sketch into docs/references
@@ -40,7 +40,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   Small Monday-level case with 2 organisations, used to build and test every feature.
   cases/draft-canal-street-job: a checkpoint that unlocks a warrant, three text evidence files, a red herring.
 
-## v0.2 The Desk {#m2 status:planned}
+## v0.2 The Desk {#m2 status:done}
 - [x] Name the world: city, districts and recurring organisations {#t51 priority:high tags:docs,cases}
   Do this before the desk art, which shows the names (newspaper masthead, police stamps, letterheads),
   and before writing the case backlog, so the same organisations and tables recur across cases.
@@ -60,16 +60,17 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Story Mode folder as a sealed placeholder {#t9 tags:ui}
 - [x] Computer object with zoom-in camera move {#t10 tags:ui}
   Keyboard base after mood/06 with a hologram screen; the camera dives in until the hologram fills the view.
-- [/] Props: coffee mug, pen, notebook {#t11 tags:ui,art}
+- [x] Props: coffee mug, pen, notebook {#t11 tags:ui,art}
   - [x] Coffee mug: chipped cream enamel, straight top-view handle
   - [x] Pen: capped black-lacquer fountain pen with gold clip and bands
   - [x] Cut-glass ashtray, moved to the right of the computer
-  - [ ] Notebook
-- [ ] Fonts, colour tokens and paper textures {#t12 tags:art}
-- [ ] Desk art assets (own art, layered WebP) {#t13 tags:art}
-- [ ] Small-screen fallback layout {#t14 priority:low tags:ui}
+  - [x] Notebook: open reporter's spiral pad, blank ruled pages; drag it about on free desk
+- [x] Fonts, colour tokens and paper textures {#t12 tags:art}
+  Fonts and colour tokens in src/styles/index.css, paper and stamp textures in src/desk/textures.ts.
+- [x] Desk art assets (own art, layered WebP) {#t13 tags:art}
+  Own art for the computer and the wood (public/art/desk); the other props are drawn in code.
 
-## v0.3 Playable Daily Case {#m3 status:planned}
+## v0.3 Playable Daily Case {#m3 status:active start:2026-12-17}
 - [ ] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
   Falls back to a Cold Case from the archive when the schedule runs out.
 - [/] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
@@ -124,6 +125,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] CI: typecheck, lint, test, validate cases {#t37 tags:setup}
 - [ ] Deploy to Cloudflare Pages {#t38 tags:setup}
 - [ ] Onboarding for first-time players (short how-to-play) {#t39 tags:ui}
+- [ ] Small-screen fallback layout {#t14 priority:low tags:ui}
 - [ ] Performance pass: WASM and art loading {#t40 tags:perf}
 
 ## v1.x Accounts and Leaderboard {#m6 status:planned}

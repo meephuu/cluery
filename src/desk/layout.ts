@@ -24,6 +24,8 @@ export const LAYOUT = {
   newspaper: { x: 1200, y: 660, width: 430, height: 330, rotate: -6 },
   /** Right of the computer. */
   ashtray: { x: 1466, y: 380, width: 128, height: 128 },
+  /** A pocket reporter's pad, lying open under the computer. The player can move it about. */
+  notebook: { x: 905, y: 578, width: 200, height: 300, rotate: -7 },
 } satisfies Record<string, Box>
 
 /** The size the case folders are drawn at; on the desk they are scaled up to their LAYOUT boxes. */
@@ -116,6 +118,16 @@ export const OCCUPIED: Box[] = [
   bounds(LAYOUT.newspaper),
   bounds(LAYOUT.pen),
   LAYOUT.mug,
+]
+
+/**
+ * Where the notebook may not lie: the occupied desk, and the case folders (the open case file lies above
+ * the desk, so a notebook pushed under it would vanish).
+ */
+export const NOTEBOOK_BLOCKED: Box[] = [
+  ...OCCUPIED,
+  bounds(LAYOUT.storyFolder),
+  bounds(LAYOUT.dailyFolder),
 ]
 
 /**

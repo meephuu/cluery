@@ -29,7 +29,7 @@ export function Stage({
   // shifted sideways after the camera dived in and came back.
   return (
     <div className="relative h-full w-full overflow-clip" style={{ backgroundColor: '#120a05' }}>
-      <div className="absolute top-1/2 left-1/2" style={scene}>
+      <div data-scene className="absolute top-1/2 left-1/2" style={scene}>
         {children}
       </div>
       <div

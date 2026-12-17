@@ -11,7 +11,8 @@ cool on the right. Old-world paper meets modern agency tech. References are in
   references (`mood/01-*` and `mood/04-*`).
 - **Desk surface**: the wood photo in `public/art/desk/wood.webp` (grain running across), darkened.
 - Left half: the two case folders (Daily Case on top, Story Mode peeking out behind).
-  Right half: the computer, with pen, notebook and coffee mug in front of it.
+  Right half: the computer, with the notebook (an open reporter's spiral pad the player can move about
+  on free desk), pen and coffee mug in front of it.
 - Interaction = **camera moves**: clicking an object zooms or slides it towards the viewer. No page changes.
 - **2.5D, not 3D**: flat layers with CSS 3D transforms (perspective, flips) and Motion. No 3D engine.
 - The desk is a fixed **16:9 scene (1600×900 units)** scaled to fit the window; extra space is more desk.
@@ -41,19 +42,19 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 
 ## Palette (starting point, tune in code)
 
-| Token         | Use                        | Value                                |
-| ------------- | -------------------------- | ------------------------------------ |
-| `desk-wood`   | desk surface               | `#3b2618` → `#1a100a` (lit → shadow) |
-| `paper`       | documents                  | `#efe6d2`                            |
-| `manila`      | folders                    | `#c9a46a`                            |
-| `ink`         | text on paper              | `#1d1b18`                            |
-| `stamp-red`   | stamps, red string, CLOSED | `#a3201c`                            |
-| `lamp`        | warm light                 | `#ffcf8a`                            |
-| `screen-glow` | terminal light             | `#4fe3d0`                            |
-| `screen-bg`   | terminal background        | `#081414`                            |
-| `sticky`      | sticky notes               | `#e9d36b`                            |
+| Token       | Use                        | Value                                |
+| ----------- | -------------------------- | ------------------------------------ |
+| `desk-wood` | desk surface               | `#3b2618` → `#1a100a` (lit → shadow) |
+| `paper`     | documents                  | `#efe6d2`                            |
+| `manila`    | folders                    | `#c9a46a`                            |
+| `ink`       | text on paper              | `#1d1b18`                            |
+| `stamp-red` | stamps, red string, CLOSED | `#a3201c`                            |
+| `lamp`      | warm light                 | `#ffcf8a`                            |
+| `holo`      | hologram screen, its light | `#f3f5f7` (soft white)               |
+| `sticky`    | sticky notes               | `#e9d36b`                            |
 
-Keep saturation low everywhere except stamp red and screen glow: those two are the accents.
+Keep saturation low everywhere except stamp red: the hologram is soft white, with small amber, violet
+and coral accents for the apps (`holo-amber`, `holo-violet`, `holo-coral`).
 
 ## Typography
 

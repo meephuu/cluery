@@ -9,6 +9,7 @@ import {
   HOLOGRAM,
   HOLOGRAM_PANEL,
   LAYOUT,
+  NOTEBOOK_BLOCKED,
   overlaps,
   SCENE,
 } from './layout'
@@ -100,5 +101,16 @@ describe('cameraCover', () => {
         ),
       ).toBeCloseTo(1)
     }
+  })
+})
+
+describe('the notebook', () => {
+  it('starts on free desk, wholly on the scene', () => {
+    const b = bounds(LAYOUT.notebook)
+    expect(NOTEBOOK_BLOCKED.some((z) => overlaps(b, z))).toBe(false)
+    expect(b.x).toBeGreaterThanOrEqual(0)
+    expect(b.y).toBeGreaterThanOrEqual(0)
+    expect(b.x + b.width).toBeLessThanOrEqual(SCENE.width)
+    expect(b.y + b.height).toBeLessThanOrEqual(SCENE.height)
   })
 })

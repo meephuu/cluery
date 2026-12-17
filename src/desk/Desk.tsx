@@ -8,6 +8,7 @@ import { DailyFolder, StoryFolder } from './folders'
 import { DeskSurface } from './DeskSurface'
 import { CAMERA_HOME, cameraCover, HOLOGRAM_PANEL, LAYOUT, SCENE, TILT, type Box } from './layout'
 import { Lighting } from './Lighting'
+import { Notebook } from './Notebook'
 import { OpenCaseFolder } from './OpenCaseFolder'
 import { Ashtray, CoffeeRings, Mug, Newspaper, Pen } from './props'
 import { PutDownHandle } from './PutDownHandle'
@@ -53,6 +54,8 @@ export function Desk() {
   const frontRef = useRef<HTMLDivElement>(null)
   /** Where the folder lay on screen when picked up, in scene units: the open one slides from there. */
   const [folderFrom, setFolderFrom] = useState<Box>(LAYOUT.dailyFolder)
+  /** Where the notebook lies now: the player can move it, and the case papers can't be dropped on it. */
+  const [notebookAt, setNotebookAt] = useState<Box>(LAYOUT.notebook)
 
   const openCase = () => {
     setFolderFrom(measureInScene(folderRef.current, frontRef.current) ?? LAYOUT.dailyFolder)
@@ -118,6 +121,7 @@ export function Desk() {
             <Mug />
             <Pen />
             <Ashtray />
+            <Notebook at={notebookAt} onMove={setNotebookAt} />
             <StoryFolder />
             <DailyFolder ref={folderRef} current={current} onOpen={openCase} hidden={caseOpen} />
             <Computer
@@ -131,7 +135,7 @@ export function Desk() {
           </motion.div>
           {/* The open case file lies flat on the desk, inside the camera (it moves with the desk when
               the camera dives into the computer) and under the lamp like everything else. */}
-          {caseOpen && <OpenCaseFolder current={current} from={folderFrom} />}
+          {caseOpen && <OpenCaseFolder current={current} from={folderFrom} taken={[notebookAt]} />}
           {/* The lamp light belongs to the desk, so it moves with the camera. Up close the screen is all
               you see and it is its own light, so the lamp's shading fades out on the way in. */}
           <Lighting off={view === 'computer'} seen={seen} />

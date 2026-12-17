@@ -12,7 +12,7 @@ import { caseLabel, type CurrentCase } from '../case/load'
 import type { CaseBundle } from '../case/types'
 import { BbiSeal } from './BbiSeal'
 import { FolderCover } from './folders'
-import { FOLDER_ART, LAYOUT, OCCUPIED, overlaps, SCENE, type Box } from './layout'
+import { bounds, FOLDER_ART, LAYOUT, OCCUPIED, overlaps, SCENE, type Box } from './layout'
 import { Stamp } from './paper'
 import { manilaStyle, paperStyle } from './textures'
 
@@ -59,7 +59,16 @@ const flip: Variants = {
  * and drag them to free desk. Once opened it stays open: opening it is how a case starts. (The
  * closing animation, papers sliding home before the cover shuts, still runs if it is ever unmounted.)
  */
-export function OpenCaseFolder({ current, from }: { current: CurrentCase; from: Box }) {
+export function OpenCaseFolder({
+  current,
+  from,
+  taken = [],
+}: {
+  current: CurrentCase
+  from: Box
+  /** More of the desk the papers may not be dropped on, such as wherever the notebook lies now. */
+  taken?: Box[]
+}) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const present = useIsPresent()
   /** The cover has finished opening: the papers may now be dragged over it. */
@@ -101,7 +110,7 @@ export function OpenCaseFolder({ current, from }: { current: CurrentCase; from: 
         className="absolute inset-x-0 bottom-0"
         style={{ top: TAB_HEIGHT, zIndex: coverOpen && !homed ? 5 : 0 }}
       >
-        <PaperPile current={current} home={!present} />
+        <PaperPile current={current} home={!present} taken={taken} />
       </div>
 
       {/* The cover, hinged on its left edge. Front: the folder cover. Back: plain manila. */}
@@ -196,11 +205,19 @@ function clampMove(v: number, min: number, max: number): number {
 
 /**
  * Three loose papers on the right half of the folder. Pressing one brings it to the front; dragging it
- * moves it to any free part of the desk (not onto the computer, ashtray, newspaper, pen or mug: dropped
+ * moves it to any free part of the desk (not onto the computer, ashtray, newspaper, pen, mug or notebook: dropped
  * there, it goes back to where it last lay free). By keyboard: Enter brings a paper up, the arrow keys move it.
  * With `home`, every paper slides back to where it started.
  */
-function PaperPile({ current, home }: { current: CurrentCase; home: boolean }) {
+function PaperPile({
+  current,
+  home,
+  taken,
+}: {
+  current: CurrentCase
+  home: boolean
+  taken: Box[]
+}) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const papers = papersFor(current, bundle)
   const layer = useRef<HTMLDivElement>(null)
@@ -260,7 +277,7 @@ function PaperPile({ current, home }: { current: CurrentCase; home: boolean }) {
           width: box.width / perUnit,
           height: box.height / perUnit,
         }
-        return !OCCUPIED.some((z) => overlaps(r, z))
+        return ![...OCCUPIED, ...taken.map(bounds)].some((z) => overlaps(r, z))
       },
     }
   }

@@ -52,3 +52,32 @@ test('the camera dives into the computer and back out with Escape', async ({ pag
     })
     .toBe(true)
 })
+
+test('the notebook moves about on free desk and slides back off the computer', async ({ page }) => {
+  await page.goto('/')
+  const notebook = page.getByRole('button', { name: 'Notebook' })
+  const start = (await notebook.boundingBox())!
+  const centre = { x: start.x + start.width / 2, y: start.y + start.height / 2 }
+
+  // Onto the computer: taken, so it slides back.
+  await page.mouse.move(centre.x, centre.y)
+  await page.mouse.down()
+  await page.mouse.move(centre.x + 120, centre.y - 260, { steps: 8 })
+  await page.mouse.up()
+  await expect
+    .poll(async () => Math.round((await notebook.boundingBox())!.y))
+    .toBe(Math.round(start.y))
+
+  // A little to the right, still on free desk: it stays there.
+  await page.mouse.move(centre.x, centre.y)
+  await page.mouse.down()
+  await page.mouse.move(centre.x + 30, centre.y, { steps: 5 })
+  await page.mouse.up()
+  expect((await notebook.boundingBox())!.x).toBeGreaterThan(start.x + 15)
+
+  // By keyboard: the arrow keys move it too.
+  await notebook.focus()
+  const before = (await notebook.boundingBox())!.x
+  await page.keyboard.press('ArrowLeft')
+  expect((await notebook.boundingBox())!.x).toBeLessThan(before)
+})
