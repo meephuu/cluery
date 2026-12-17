@@ -114,12 +114,14 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] "On file" in Records Request
 - [x] Case report form and answer checking {#t21 priority:high tags:ui}
   The pen picks up Form BBI-7 (src/desk/CaseReport.tsx): the main question, a handwritten answer, a signature,
-  filed with the chief, stamped RETURNED (counted) or ACCEPTED. Checkpoint questions go on the warrant form (#t22).
-- [ ] Checkpoints and warrants that unlock protected sources {#t22 priority:high tags:cases}
-  Bank and phone records stay locked until a checkpoint question is solved.
+  signing files it with the chief, stamped RETURNED (counted) or ACCEPTED. Checkpoint questions go on the warrant form (#t22).
+- [x] Checkpoints and warrants that unlock protected sources {#t22 priority:high tags:cases}
+  Bank and phone records stay locked until a checkpoint question is solved. "Apply for a warrant" in
+  Records Request opens a court application (src/desk/WarrantApplication.tsx) with the checkpoint as grounds:
+  DENIED (counted) or GRANTED; the signed warrant shows on screen, then lies in the case file.
   - [x] Locked source state in the Records Request app
-  - [ ] Checkpoint answers unlock sources listed in unlocks:
-  - [ ] Warrant granted moment (stamped document)
+  - [x] Checkpoint answers unlock sources listed in unlocks:
+  - [x] Warrant granted moment (stamped document)
 - [ ] CLOSED stamp on solve, with a result screen {#t23 tags:ui}
 - [ ] E2E test: play the sample case start to finish {#t24 tags:test}
 

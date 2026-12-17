@@ -122,8 +122,10 @@ Apps on it:
 1. **Records Request**: a directory of every organisation in Bellmont, each with its emblem. Pick one,
    see what tables it holds, and "request" them. Organisations the case doesn't involve hand over
    stand-in records, so working out who to ask is part of the case. Requested tables appear in your
-   database. Some requests may need a **warrant** (unlocked by answering a checkpoint), which gates the
-   investigation. The BBI, your own agency, comes first: its files (persons of interest, evidence log,
+   database. Some requests may need a **warrant**, which gates the investigation: the player applies to
+   the Bellmont Superior Court from the sealed organisation, and the case's checkpoint question is the
+   grounds. A wrong answer is DENIED (counted, like a wrong report); the right one brings up the warrant
+   signed by Judge Honora Steele, which then lies in the case file on the desk. The BBI, your own agency, comes first: its files (persons of interest, evidence log,
    known offenders, agents, warrants) are already on file, no request needed. Each warrant granted
    becomes a row in `warrants`.
 2. **Query Terminal**: SQL editor above (syntax highlighting, autocomplete from the tables you hold,

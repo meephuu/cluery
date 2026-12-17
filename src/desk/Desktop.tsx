@@ -1,10 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { caseLabel, type CurrentCase } from '../case/load'
+import { useInvestigation } from '../investigation/investigation'
 import { BbiSeal } from './BbiSeal'
 import { QueryTerminal } from './QueryTerminal'
 import { RecordsRequest } from './RecordsRequest'
 import { SchemaViewer } from './SchemaViewer'
+import { WarrantGranted } from './Warrant'
 import type { AppId, AppWindow, DesktopState } from './desktopState'
 
 /**
@@ -74,6 +76,11 @@ export function Desktop({
   const reduce = useReducedMotion()
   const iconRefs = useRef<Partial<Record<AppId, HTMLButtonElement | null>>>({})
   const { selected, setSelected, windows, open, close } = state
+  const { checkpoints } = useInvestigation()
+  const shownWarrant =
+    current.status === 'ready'
+      ? current.bundle.objectives.find((o) => o.id === state.warrantShown)
+      : undefined
 
   // Coming up to the screen puts the keyboard on the desktop.
   useEffect(() => {
@@ -179,6 +186,19 @@ export function Desktop({
       </AnimatePresence>
 
       <Taskbar current={current} state={state} live={live} solid={live || solid} />
+
+      {/* A warrant just granted, over everything until it's filed with the case. */}
+      <AnimatePresence>
+        {live && shownWarrant && current.status === 'ready' && (
+          <WarrantGranted
+            key={shownWarrant.id}
+            bundle={current.bundle}
+            objective={shownWarrant}
+            checkpoint={checkpoints[shownWarrant.id]}
+            onFile={() => state.setWarrantShown(null)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }

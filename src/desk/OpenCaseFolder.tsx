@@ -10,12 +10,14 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import Markdown from 'react-markdown'
 import { caseLabel, type CurrentCase } from '../case/load'
 import type { CaseBundle } from '../case/types'
+import { useInvestigation, type Investigation } from '../investigation/investigation'
 import { FolderCover } from './folders'
 import { ASSIGNED_BY, longDate } from './bureau'
 import { Fields, Label, Letterhead } from './forms'
 import { bounds, FOLDER_ART, LAYOUT, OCCUPIED, overlaps, SCENE, type Box } from './layout'
 import { Stamp } from './paper'
 import { manilaStyle, paperStyle } from './textures'
+import { WarrantPaper } from './Warrant'
 
 const TAB_HEIGHT = 38
 const ART = FOLDER_ART.daily
@@ -146,7 +148,8 @@ export function OpenCaseFolder({
   )
 }
 
-type PaperId = 'briefing' | 'card' | 'evidence'
+/** 'briefing', 'card', 'evidence', or 'warrant-<objective id>' for each warrant granted. */
+type PaperId = string
 type Offset = { x: number; y: number }
 
 interface Paper {
@@ -158,7 +161,11 @@ interface Paper {
   content: ReactNode
 }
 
-function papersFor(current: CurrentCase, bundle: CaseBundle | undefined): Paper[] {
+function papersFor(
+  current: CurrentCase,
+  bundle: CaseBundle | undefined,
+  checkpoints: Investigation['checkpoints'],
+): Paper[] {
   const papers: Paper[] = [
     {
       id: 'briefing',
@@ -185,13 +192,23 @@ function papersFor(current: CurrentCase, bundle: CaseBundle | undefined): Paper[
         content: <EvidenceList bundle={bundle} />,
       })
     }
+    // Each warrant granted is filed in the case, on top of the pile.
+    for (const objective of bundle.objectives) {
+      const checkpoint = checkpoints[objective.id]
+      if (checkpoint?.status !== 'granted') continue
+      papers.push({
+        id: `warrant-${objective.id}`,
+        label: 'Search warrant',
+        at: { x: 40, y: 64, width: 440, height: 590, rotate: -2.2 },
+        style: paperStyle(),
+        content: <WarrantPaper bundle={bundle} objective={objective} checkpoint={checkpoint} />,
+      })
+    }
   }
   return papers
 }
 
 type Position = { x: MotionValue<number>; y: MotionValue<number> }
-
-const PAPER_IDS: PaperId[] = ['briefing', 'card', 'evidence']
 
 /** Slide a paper to an offset from its starting spot, in folder units. */
 function slideTo(pos: Position, to: Offset) {
@@ -205,7 +222,7 @@ function clampMove(v: number, min: number, max: number): number {
 }
 
 /**
- * Three loose papers on the right half of the folder. Pressing one brings it to the front; dragging it
+ * The case's loose papers on the right half of the folder, and any warrant granted on top of them. Pressing one brings it to the front; dragging it
  * moves it to any free part of the desk (not onto the computer, ashtray, newspaper, pen, mug or notebook: dropped
  * there, it goes back to where it last lay free). By keyboard: Enter brings a paper up, the arrow keys move it.
  * With `home`, every paper slides back to where it started.
@@ -220,26 +237,38 @@ function PaperPile({
   taken: Box[]
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
-  const papers = papersFor(current, bundle)
+  const { checkpoints } = useInvestigation()
+  const papers = papersFor(current, bundle, checkpoints)
   const layer = useRef<HTMLDivElement>(null)
-  /** Bottom of the pile first: the briefing starts on top. */
-  const [order, setOrder] = useState<PaperId[]>(['evidence', 'card', 'briefing'])
+  /** Bottom of the pile first: the briefing starts on top. Papers that arrive later go on top. */
+  const [placed, setOrder] = useState<PaperId[]>(['evidence', 'card', 'briefing'])
+  const onTopOf = (o: PaperId[]) => [
+    ...o,
+    ...papers.map((p) => p.id).filter((id) => !o.includes(id)),
+  ]
+  const order = onTopOf(placed)
   /** Each paper's offset from its starting spot, in folder units. Set directly while dragging. */
-  const [positions] = useState(
-    () =>
-      Object.fromEntries(
-        PAPER_IDS.map((id) => [id, { x: motionValue(0), y: motionValue(0) }]),
-      ) as Record<PaperId, Position>,
-  )
+  const [positions] = useState(() => new Map<PaperId, Position>())
+  const positionOf = (id: PaperId): Position => {
+    let pos = positions.get(id)
+    if (!pos) {
+      pos = { x: motionValue(0), y: motionValue(0) }
+      positions.set(id, pos)
+    }
+    return pos
+  }
   const [dragging, setDragging] = useState<PaperId | null>(null)
   /** The paper being dragged is over a taken part of the desk: dropping it there sends it back. */
   const [blocked, setBlocked] = useState(false)
   const top = order.at(-1)
   const bringUp = (id: PaperId) =>
-    setOrder((o) => (o.at(-1) === id ? o : [...o.filter((p) => p !== id), id]))
+    setOrder((o) => {
+      const all = onTopOf(o)
+      return all.at(-1) === id ? all : [...all.filter((p) => p !== id), id]
+    })
 
   useEffect(() => {
-    if (home) for (const id of PAPER_IDS) slideTo(positions[id], { x: 0, y: 0 })
+    if (home) for (const pos of positions.values()) slideTo(pos, { x: 0, y: 0 })
   }, [home, positions])
 
   /**
@@ -297,7 +326,7 @@ function PaperPile({
     if (!g) return
     const { box } = g
     const start = { x: e.clientX, y: e.clientY }
-    const pos = positions[id]
+    const pos = positionOf(id)
     pos.x.stop()
     pos.y.stop()
     const from = { x: pos.x.get(), y: pos.y.get() }
@@ -365,7 +394,7 @@ function PaperPile({
         g.box.right + d.x <= window.innerWidth &&
         g.box.bottom + d.y <= window.innerHeight
       if (!inside || !g.isFree(d.x, d.y)) return
-      const pos = positions[id]
+      const pos = positionOf(id)
       slideTo(pos, { x: pos.x.get() + m.x, y: pos.y.get() + m.y })
     }
   }
@@ -388,8 +417,8 @@ function PaperPile({
               top: paper.at.y,
               width: paper.at.width,
               height: paper.at.height,
-              x: positions[paper.id].x,
-              y: positions[paper.id].y,
+              x: positionOf(paper.id).x,
+              y: positionOf(paper.id).y,
               rotate: `${paper.at.rotate}deg`,
               zIndex: order.indexOf(paper.id) + 1,
               boxShadow: lifted

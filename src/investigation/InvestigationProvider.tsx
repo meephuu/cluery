@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { caseLabel } from '../case/load'
 import type { CaseBundle, CaseSource } from '../case/types'
+import { checkAnswer } from '../lib/answers'
 import { createSqlClient, type SqlClient } from '../sql'
 import { WARRANT_JUDGE } from '../world/organisations'
 import {
   FILING_MS,
   InvestigationContext,
   SAMPLE_ROWS,
+  type Checkpoint,
   type Investigation,
   type ReceivedTable,
   type TableRequest,
@@ -16,9 +18,15 @@ interface State {
   caseId: string | undefined
   requests: Partial<Record<string, TableRequest>>
   warrants: string[]
+  checkpoints: Partial<Record<string, Checkpoint>>
 }
 
-const fresh = (caseId: string | undefined): State => ({ caseId, requests: {}, warrants: [] })
+const fresh = (caseId: string | undefined): State => ({
+  caseId,
+  requests: {},
+  warrants: [],
+  checkpoints: {},
+})
 
 const sqlText = (text: string) => `'${text.replace(/'/g, "''")}'`
 
@@ -142,7 +150,7 @@ export function InvestigationProvider({
     if (active && bundle) void openBureau()
   }, [active, bundle, openBureau])
 
-  const { warrants, requests } = state
+  const { warrants, requests, checkpoints } = state
   const isLocked = useCallback(
     (source: CaseSource) => source.requiresWarrant && !warrants.includes(source.id),
     [warrants],
@@ -217,9 +225,73 @@ export function InvestigationProvider({
     [bundle, openBureau, settle, sql],
   )
 
+  /** Applications with the court, by case: guards double submits before the state catches up. */
+  const applying = useRef(new Set<string>())
+
+  const answerCheckpoint = useCallback(
+    (objectiveId: string, answer: string) => {
+      const objective = bundle?.objectives.find((o) => o.id === objectiveId)
+      if (!bundle || !objective || objective.unlocks.length === 0 || !answer.trim()) return
+      const forCase = bundle.id
+      const key = `${forCase}\n${objectiveId}`
+      if (applying.current.has(key)) return
+      applying.current.add(key)
+
+      const setCheckpoint = (change: (c: Checkpoint | undefined) => Checkpoint) =>
+        setStored((s) => {
+          if (currentCase.current !== forCase) return s
+          const base = s.caseId === forCase ? s : fresh(forCase)
+          const next = change(base.checkpoints[objectiveId])
+          return { ...base, checkpoints: { ...base.checkpoints, [objectiveId]: next } }
+        })
+      setCheckpoint((c) => ({ status: 'filing', wrong: c?.wrong ?? 0 }))
+
+      const delay = new Promise((resolve) => setTimeout(resolve, filingMs))
+      void Promise.all([checkAnswer(forCase, objective, answer), delay]).then(([verdict]) => {
+        if (verdict === 'correct') {
+          // Stays in `applying`: a granted warrant is never applied for again.
+          setCheckpoint((c) => ({
+            status: 'granted',
+            wrong: c?.wrong ?? 0,
+            grantedAt: timestamp(),
+          }))
+          for (const sourceId of objective.unlocks) grantWarrant(sourceId)
+          return
+        }
+        applying.current.delete(key)
+        setCheckpoint((c) =>
+          verdict === 'unreadable'
+            ? { status: 'unreadable', wrong: c?.wrong ?? 0 }
+            : { status: 'denied', wrong: (c?.wrong ?? 0) + 1 },
+        )
+      })
+    },
+    [bundle, filingMs, grantWarrant],
+  )
+
   const value = useMemo<Investigation>(
-    () => ({ bundle, requests, isLocked, request, grantWarrant, sql, filingMs }),
-    [bundle, requests, isLocked, request, grantWarrant, sql, filingMs],
+    () => ({
+      bundle,
+      requests,
+      isLocked,
+      request,
+      grantWarrant,
+      checkpoints,
+      answerCheckpoint,
+      sql,
+      filingMs,
+    }),
+    [
+      bundle,
+      requests,
+      isLocked,
+      request,
+      grantWarrant,
+      checkpoints,
+      answerCheckpoint,
+      sql,
+      filingMs,
+    ],
   )
   return <InvestigationContext value={value}>{children}</InvestigationContext>
 }

@@ -1,14 +1,16 @@
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useRef, type ReactNode } from 'react'
 import type { CaseSource } from '../case/types'
-import { useInvestigation, type TableRequest } from '../investigation/investigation'
+import { checkpointFor, useInvestigation, type TableRequest } from '../investigation/investigation'
 import type { DesktopState } from './desktopState'
 import { OrgEmblem } from './OrgEmblem'
+import { WarrantApplication } from './WarrantApplication'
 
 /**
  * Records Request: the bureau's directory of the organisations in the case. Pick one on the left, see
  * its tables on the right and request them one at a time. Received tables go into the case database.
- * Sources that need a warrant are listed but sealed until a checkpoint grants it.
+ * Sources that need a warrant are listed but sealed: the player applies to the court for the warrant,
+ * answering the case's checkpoint question (WarrantApplication).
  * On the desk hologram it is only a picture (`live` false): same layout, no controls.
  */
 export function RecordsRequest({ live, state }: { live: boolean; state: DesktopState }) {
@@ -28,6 +30,9 @@ export function RecordsRequest({ live, state }: { live: boolean; state: DesktopS
 
   const sources = bundle.sources
   const selected = sources.find((s) => s.id === state.recordsSource) ?? sources[0]
+  const applying = live
+    ? bundle.objectives.find((o) => o.id === state.warrantOpen && o.unlocks.length > 0)
+    : undefined
 
   const onListKey = (index: number, e: React.KeyboardEvent) => {
     const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0
@@ -39,7 +44,7 @@ export function RecordsRequest({ live, state }: { live: boolean; state: DesktopS
   }
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[268px_1fr]">
+    <div className="relative grid min-h-0 flex-1 grid-cols-[268px_1fr]">
       {/* The directory. */}
       <div className="flex min-h-0 flex-col border-r border-[#f3f5f7]/12 bg-[#0a0b0d]">
         <p className="px-4 pt-4 pb-2 font-mono text-[10.5px] tracking-[0.22em] text-[#f3f5f7]/45">
@@ -107,7 +112,18 @@ export function RecordsRequest({ live, state }: { live: boolean; state: DesktopS
       </div>
 
       {/* The chosen organisation. */}
-      <SourcePanel source={selected} live={live} />
+      <SourcePanel source={selected} live={live} state={state} />
+
+      <AnimatePresence>
+        {applying && (
+          <WarrantApplication
+            key={applying.id}
+            bundle={bundle}
+            objective={applying}
+            state={state}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }
@@ -150,9 +166,19 @@ function SourceLine({
   )
 }
 
-function SourcePanel({ source, live }: { source: CaseSource; live: boolean }) {
-  const { requests, isLocked, request, filingMs } = useInvestigation()
+function SourcePanel({
+  source,
+  live,
+  state,
+}: {
+  source: CaseSource
+  live: boolean
+  state: DesktopState
+}) {
+  const { bundle, requests, isLocked, request, filingMs, checkpoints } = useInvestigation()
   const locked = isLocked(source)
+  const checkpoint = checkpointFor(bundle, source)
+  const granted = checkpoint && checkpoints[checkpoint.id]?.status === 'granted'
 
   return (
     <div
@@ -181,11 +207,29 @@ function SourcePanel({ source, live }: { source: CaseSource; live: boolean }) {
               WARRANT REQUIRED
             </p>
             <p className="m-0 mt-1 text-[13px] leading-[1.5] text-[#f3f5f7]/75">
-              These records are protected. Answer the case’s checkpoint question and the warrant
+              These records are protected. Apply to the court with your grounds, and the warrant
               comes through.
             </p>
+            {checkpoint && (
+              <span className="mt-2.5 inline-block">
+                <Control
+                  live={live}
+                  label={`Apply for a warrant for ${source.name}`}
+                  onClick={() => state.setWarrantOpen(checkpoint.id)}
+                >
+                  Apply for a warrant
+                </Control>
+              </span>
+            )}
           </div>
         </div>
+      )}
+
+      {granted && (
+        <p className="mt-4 flex items-center gap-2 font-mono text-[11.5px] text-[#f2c27b]">
+          <CheckGlyph />
+          WARRANT GRANTED · Judge’s order on file
+        </p>
       )}
 
       <table className="mt-5 w-full border-collapse text-left">

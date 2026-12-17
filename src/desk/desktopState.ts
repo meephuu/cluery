@@ -32,6 +32,16 @@ export function useDesktop() {
   /** The Query Terminal's text and its last run: kept when its window closes. */
   const [queryText, setQueryText] = useState(STARTING_QUERY)
   const [queryRun, setQueryRun] = useState<QueryRun | null>(null)
+  /** The warrant application open in Records Request, by checkpoint objective id. */
+  const [warrantOpen, setWarrantOpen] = useState<string | null>(null)
+  /** What the player has typed on each warrant application: kept when it closes. */
+  const [warrantDrafts, setWarrantDrafts] = useState<Record<string, string>>({})
+  /** A warrant just granted, shown over the desktop until the player files it. */
+  const [warrantShown, setWarrantShown] = useState<string | null>(null)
+  const setWarrantDraft = useCallback(
+    (id: string, text: string) => setWarrantDrafts((d) => ({ ...d, [id]: text })),
+    [],
+  )
 
   const focus = useCallback((id: AppId) => {
     setWindows((ws) => {
@@ -69,6 +79,12 @@ export function useDesktop() {
     setQueryText,
     queryRun,
     setQueryRun,
+    warrantOpen,
+    setWarrantOpen,
+    warrantDrafts,
+    setWarrantDraft,
+    warrantShown,
+    setWarrantShown,
   }
 }
 
