@@ -1,27 +1,53 @@
-import { useReducedMotion } from 'motion/react'
-import { caseLabel, type CurrentCase } from '../case/load'
-import { BbiSeal } from './BbiSeal'
+import { motion, type Transition } from 'motion/react'
+import type { CurrentCase } from '../case/load'
+import { Desktop, SCREEN_BACKGROUND } from './Desktop'
+import type { DesktopState } from './desktopState'
 import { DeskObject } from './DeskObject'
-import { COMPUTER_BOX, LAYOUT, type Box } from './layout'
+import {
+  COMPUTER_BOX,
+  COMPUTER_SLOT,
+  HOLOGRAM_PANEL,
+  HOLOGRAM_SQUASH,
+  LAYOUT,
+  type Box,
+} from './layout'
 
-const ACCENT_KEYS = new Set([0, 13, 41, 55])
+const COMPUTER_URL = `${import.meta.env.BASE_URL}art/desk/computer.webp`
+
+/** The desk hologram is the full desktop, scaled down to fit the panel. */
 
 /**
- * The agent's computer: a chunky dark-metal keyboard base (after mood/06) with an emitter strip that
- * projects the screen as a hologram, floating above it.
+ * The agent's computer: a dark terminal with a mechanical keyboard (the art in public/art/desk), and a
+ * hologram screen rising out of the projector slot across its top, leaning back so its desktop looks
+ * short and wide from above. When the camera dives in, the hologram straightens up to face it.
  */
 export function Computer({
   current,
+  desktop,
   onOpen,
-  screenOff = false,
+  straight = false,
+  transition,
+  screen,
 }: {
   current: CurrentCase
+  /** What is open on the computer, so the desk hologram shows the same desktop. */
+  desktop: DesktopState
   onOpen: () => void
-  /** Hide the desk hologram while the full-size one is showing in its place. */
-  screenOff?: boolean
+  /** Straighten the hologram up to face the viewer (the camera is diving in). */
+  straight?: boolean
+  /** How long the straightening takes: the camera's dive. */
+  transition?: Transition
+  /**
+   * The full-screen desktop's size, in scene units (the window's shape). The hologram lays its desktop
+   * out at the same size, fitted inside the panel, so the dive lands exactly on the full screen.
+   */
+  screen: { width: number; height: number }
 }) {
-  const base = LAYOUT.computerBase
-  const holo = LAYOUT.hologram
+  /** The desktop, laid out at the full screen's size, fitted inside the panel. */
+  const holoScale = Math.min(
+    HOLOGRAM_PANEL.width / screen.width,
+    HOLOGRAM_PANEL.height / screen.height,
+  )
   const local = (b: Box): React.CSSProperties => ({
     position: 'absolute',
     left: b.x - COMPUTER_BOX.x,
@@ -39,203 +65,89 @@ export function Computer({
       onActivate={onOpen}
       height={1.4}
     >
-      {/* Light cone from the emitter up to the panel. */}
+      <img
+        src={COMPUTER_URL}
+        alt=""
+        draggable={false}
+        className="pointer-events-none select-none"
+        style={local(LAYOUT.computer)}
+      />
+      {/* The emitter glowing in the slot. */}
       <div
         aria-hidden
+        className="rounded-full"
         style={{
-          ...local({
-            x: holo.x + 40,
-            y: holo.y + holo.height - 6,
-            width: holo.width - 80,
-            height: base.y - holo.y - holo.height + 14,
-          }),
-          background: 'linear-gradient(to top, rgba(143,227,214,0.28), rgba(143,227,214,0.04))',
-          clipPath: 'polygon(14% 100%, 86% 100%, 100% 0, 0 0)',
-          filter: 'blur(2px)',
-        }}
-      />
-      <div style={{ ...local(holo), opacity: screenOff ? 0 : 1, transition: 'opacity 0.2s' }}>
-        <Hologram current={current} compact />
-      </div>
-      <div style={local(base)}>
-        <KeyboardBase />
-      </div>
-    </DeskObject>
-  )
-}
-
-/** The dark metal base: emitter strip, status lights and a mechanical keyboard. */
-function KeyboardBase() {
-  return (
-    <div
-      className="absolute inset-0 rounded-[18px]"
-      style={{
-        background: 'linear-gradient(170deg, #2c3136 0%, #191c20 45%, #0e1012 100%)',
-        boxShadow: 'inset 0 2px 0 rgba(255,255,255,0.08), inset 0 -6px 12px rgba(0,0,0,0.6)',
-      }}
-    >
-      {/* Emitter strip */}
-      <div
-        className="absolute top-[10px] left-[70px] h-[7px] w-[440px] rounded-full"
-        style={{
-          background: 'linear-gradient(90deg, transparent, #8fe3d6, transparent)',
-          boxShadow: '0 0 14px rgba(143,227,214,0.6)',
-        }}
-      />
-      {/* Status lights */}
-      <div className="absolute top-[28px] right-[26px] flex gap-[7px]">
-        <span className="h-[7px] w-[7px] rounded-full bg-[#8fe3d6] shadow-[0_0_6px_#8fe3d6]" />
-        <span className="h-[7px] w-[7px] rounded-full bg-[#f2c27b] shadow-[0_0_6px_#f2c27b]" />
-        <span className="h-[7px] w-[7px] rounded-full bg-[#3a3f44]" />
-      </div>
-      <p className="absolute top-[24px] left-[26px] font-mono text-[9px] tracking-[0.3em] text-[#8fe3d6]/70">
-        BBI · FIELD UNIT
-      </p>
-      {/* Keys */}
-      <div className="absolute inset-x-[22px] top-[44px] bottom-[16px] grid grid-cols-14 grid-rows-4 gap-[5px]">
-        {Array.from({ length: 56 }, (_, i) => (
-          <span
-            key={i}
-            className="rounded-[4px]"
-            style={{
-              background: ACCENT_KEYS.has(i)
-                ? 'linear-gradient(180deg, #4b8c84, #2c5f58)'
-                : 'linear-gradient(180deg, #3a3f45, #23272b)',
-              boxShadow: '0 2px 0 #0a0b0c, inset 0 1px 0 rgba(255,255,255,0.1)',
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/**
- * The hologram: a translucent panel of light with the agent's start screen. `compact` is the tiny live
- * version seen from the desk; the full version fills the view after the camera dives in.
- */
-export function Hologram({
-  current,
-  compact = false,
-}: {
-  current: CurrentCase
-  compact?: boolean
-}) {
-  const reduce = useReducedMotion()
-  const bundle = current.status === 'ready' ? current.bundle : undefined
-  return (
-    <div
-      className="absolute inset-0 overflow-hidden rounded-[10px] font-ui text-[#dff7f2]"
-      style={{
-        // Up close the panel gets a darker, blurred backing so text reads clearly over the desk.
-        background: compact
-          ? 'linear-gradient(160deg, rgba(143,227,214,0.16), rgba(143,227,214,0.05) 55%, rgba(180,168,245,0.08))'
-          : 'linear-gradient(160deg, rgba(14,38,38,0.86), rgba(8,22,24,0.82) 55%, rgba(22,20,40,0.84))',
-        border: '1px solid rgba(143,227,214,0.38)',
-        boxShadow: '0 0 28px rgba(143,227,214,0.18), inset 0 0 40px rgba(143,227,214,0.08)',
-        backdropFilter: compact ? 'blur(1.5px)' : 'blur(8px)',
-        animation: reduce ? undefined : 'holo-flicker 7s steps(1) infinite',
-      }}
-    >
-      {/* Scanlines */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
+          ...local(COMPUTER_SLOT),
           background:
-            'repeating-linear-gradient(0deg, rgba(223,247,242,0.05) 0 1px, transparent 1px 4px)',
+            'linear-gradient(90deg, rgba(240,244,248,0.1), #e4e9ee 12%, #ffffff 50%, #e4e9ee 88%, rgba(240,244,248,0.1))',
+          boxShadow: '0 0 10px rgba(240,244,248,0.7), 0 0 26px rgba(240,244,248,0.35)',
         }}
       />
-      <div className={`relative flex h-full flex-col ${compact ? 'p-5' : 'p-12'}`}>
-        <header className="flex items-center gap-4">
-          <BbiSeal size={compact ? 46 : 96} className="text-[#8fe3d6]" />
-          <div>
-            <p
-              className={`font-mono tracking-[0.3em] text-[#8fe3d6] ${compact ? 'text-[10px]' : 'text-[15px]'}`}
-            >
-              BELLMONT BUREAU OF INVESTIGATION
-            </p>
-            <p className={`font-semibold ${compact ? 'text-[20px]' : 'text-[40px]'}`}>
-              Good evening, Agent.
-            </p>
-          </div>
-          <p
-            className={`ml-auto font-mono text-[#f2c27b] ${compact ? 'text-[11px]' : 'text-[16px]'}`}
-          >
-            ASHBURY OFFICE
-          </p>
-        </header>
-
-        <div className={`grid grid-cols-3 ${compact ? 'mt-5 gap-3' : 'mt-14 gap-8'}`}>
-          <AppTile
-            compact={compact}
-            color="#f2c27b"
-            name="Records Request"
-            note="Ask organisations for their tables"
-          />
-          <AppTile
-            compact={compact}
-            color="#8fe3d6"
-            name="Query Terminal"
-            note="Question the data in SQL"
-          />
-          <AppTile
-            compact={compact}
-            color="#b4a8f5"
-            name="Schema Viewer"
-            note="What each table holds"
-          />
-        </div>
-
-        <div
-          className={`mt-auto flex items-center gap-3 font-mono ${compact ? 'text-[11px]' : 'text-[17px]'}`}
-        >
-          <span
-            className="h-2 w-2 rounded-full bg-[#f29a8a] shadow-[0_0_6px_#f29a8a]"
-            style={{ animation: reduce ? undefined : 'blink 1.4s steps(1) infinite' }}
-          />
-          <span className="text-[#f29a8a]">
-            {bundle ? `1 new case · ${caseLabel(bundle.number)} · ${bundle.title}` : 'No new cases'}
-          </span>
-          <span className="ml-auto text-[#dff7f2]/50">&gt; _</span>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function AppTile({
-  name,
-  note,
-  color,
-  compact,
-}: {
-  name: string
-  note: string
-  color: string
-  compact: boolean
-}) {
-  return (
-    <div
-      className={`rounded-[8px] ${compact ? 'p-3' : 'p-7'}`}
-      style={{ border: `1px solid ${color}55`, background: `${color}14` }}
-    >
-      <span
-        className="block h-[3px] w-10 rounded-full"
-        style={{ background: color, boxShadow: `0 0 8px ${color}` }}
-      />
-      <p
-        className={`mt-2 font-semibold ${compact ? 'text-[13px]' : 'text-[24px]'}`}
-        style={{ color }}
+      <motion.div
+        style={{
+          ...local(HOLOGRAM_PANEL),
+          originX: 0.5,
+          originY: 1,
+        }}
+        initial={false}
+        // Leaning back without perspective is a squash of its height: a plain 2D scale, which also
+        // keeps it sharper than a 3D turn.
+        animate={{ scaleY: straight ? 1 : HOLOGRAM_SQUASH }}
+        transition={transition}
       >
-        {name}
-      </p>
-      {!compact && <p className="mt-2 text-[16px] text-[#dff7f2]/70">{note}</p>}
-      {!compact && (
-        <p className="mt-5 font-mono text-[13px] tracking-[0.2em] text-[#dff7f2]/40">
-          COMING ONLINE SOON
-        </p>
-      )}
-    </div>
+        {/* The screen glass: see-through on the desk, turning solid as the camera dives in. */}
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 70% 80% at 50% 44%, rgba(21,23,26,0.42) 0%, rgba(11,12,14,0.36) 55%, rgba(6,7,8,0.48) 100%)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0"
+          style={{
+            background: SCREEN_BACKGROUND,
+            opacity: straight ? 1 : 0,
+            transition: 'opacity 0.8s cubic-bezier(0.5, 0, 0.2, 1)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="absolute origin-top-left"
+          style={{
+            left: (HOLOGRAM_PANEL.width - screen.width * holoScale) / 2,
+            top: (HOLOGRAM_PANEL.height - screen.height * holoScale) / 2,
+            width: screen.width,
+            height: screen.height,
+            scale: holoScale,
+          }}
+        >
+          <Desktop current={current} state={desktop} live={false} solid={straight} />
+        </div>
+        {/* The panel's edge catches the light; it fades as the panel fills the view. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            boxShadow: 'inset 0 0 0 2px rgba(243,245,247,0.3)',
+            opacity: straight ? 0 : 1,
+            transition: 'opacity 0.8s',
+          }}
+        />
+        {/* Where the panel leaves the slot it is brightest. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[38%]"
+          style={{
+            background: 'linear-gradient(to top, rgba(240,244,248,0.2), rgba(240,244,248,0))',
+            // Gone by the time the camera arrives, so the screen meets the full-screen desktop exactly.
+            opacity: straight ? 0 : 1,
+            transition: 'opacity 0.8s',
+          }}
+        />
+      </motion.div>
+    </DeskObject>
   )
 }

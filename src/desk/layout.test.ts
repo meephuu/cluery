@@ -1,10 +1,21 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { cameraOn, LAYOUT, SCENE } from './layout'
+import {
+  bounds,
+  cameraCover,
+  cameraOn,
+  COMPUTER_BOX,
+  DESKTOP_ART,
+  HOLOGRAM,
+  HOLOGRAM_PANEL,
+  LAYOUT,
+  overlaps,
+  SCENE,
+} from './layout'
 
 describe('cameraOn', () => {
   it('brings the box to the middle of the scene, filling it', () => {
-    const box = LAYOUT.hologram
+    const box = HOLOGRAM
     const { x, y, scale } = cameraOn(box, 1)
     // Motion applies translate, then scale, around the scene centre.
     const centre = { x: SCENE.width / 2, y: SCENE.height / 2 }
@@ -19,5 +30,75 @@ describe('cameraOn', () => {
     expect(
       Math.max((box.width * scale) / SCENE.width, (box.height * scale) / SCENE.height),
     ).toBeCloseTo(1)
+  })
+})
+
+describe('bounds', () => {
+  it('is the box itself when not turned', () => {
+    expect(bounds({ x: 10, y: 20, width: 30, height: 40 })).toEqual({
+      x: 10,
+      y: 20,
+      width: 30,
+      height: 40,
+    })
+  })
+
+  it('covers a turned box, around the same centre', () => {
+    const b = bounds({ x: 0, y: 0, width: 100, height: 50, rotate: 90 })
+    expect(b.width).toBeCloseTo(50)
+    expect(b.height).toBeCloseTo(100)
+    expect(b.x + b.width / 2).toBeCloseTo(50)
+    expect(b.y + b.height / 2).toBeCloseTo(25)
+  })
+})
+
+describe('overlaps', () => {
+  it('tells overlapping boxes from boxes that only touch', () => {
+    const a = { x: 0, y: 0, width: 10, height: 10 }
+    expect(overlaps(a, { x: 5, y: 5, width: 10, height: 10 })).toBe(true)
+    expect(overlaps(a, { x: 10, y: 0, width: 10, height: 10 })).toBe(false)
+  })
+
+  it('keeps the daily folder clear of the occupied desk', () => {
+    expect(overlaps(bounds(LAYOUT.dailyFolder), COMPUTER_BOX)).toBe(false)
+  })
+
+  it('keeps the computer clear of the props around it, and its hologram on the stage', () => {
+    for (const prop of [LAYOUT.ashtray, LAYOUT.mug, bounds(LAYOUT.newspaper)]) {
+      expect(overlaps(LAYOUT.computer, prop)).toBe(false)
+    }
+    expect(HOLOGRAM.y).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe('the hologram', () => {
+  it('stands up as a 16:9 panel and leans back to look shorter from above', () => {
+    expect(HOLOGRAM_PANEL.width / HOLOGRAM_PANEL.height).toBeCloseTo(
+      DESKTOP_ART.width / DESKTOP_ART.height,
+    )
+    expect(HOLOGRAM.height).toBeLessThan(HOLOGRAM_PANEL.height * 0.7)
+    // Both rest on the slot.
+    expect(HOLOGRAM.y + HOLOGRAM.height).toBeCloseTo(HOLOGRAM_PANEL.y + HOLOGRAM_PANEL.height)
+  })
+})
+
+describe('cameraCover', () => {
+  it('grows the box until it covers the whole view, whatever its shape', () => {
+    for (const view of [
+      { width: 1600, height: 900 },
+      { width: 1600, height: 1100 },
+      { width: 2100, height: 900 },
+    ]) {
+      const { scale } = cameraCover(HOLOGRAM_PANEL, view)
+      expect(HOLOGRAM_PANEL.width * scale).toBeGreaterThanOrEqual(view.width - 0.001)
+      expect(HOLOGRAM_PANEL.height * scale).toBeGreaterThanOrEqual(view.height - 0.001)
+      // ...and no more than that: one side fits exactly.
+      expect(
+        Math.min(
+          (HOLOGRAM_PANEL.width * scale) / view.width,
+          (HOLOGRAM_PANEL.height * scale) / view.height,
+        ),
+      ).toBeCloseTo(1)
+    }
   })
 })

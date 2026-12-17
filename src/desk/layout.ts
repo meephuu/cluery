@@ -13,34 +13,116 @@ export interface Box {
 }
 
 export const LAYOUT = {
-  storyFolder: { x: 40, y: 120, width: 470, height: 680, rotate: -5 },
-  dailyFolder: { x: 250, y: 80, width: 520, height: 730, rotate: 1.5 },
-  /** The keyboard base of the computer. */
-  computerBase: { x: 910, y: 352, width: 580, height: 178 },
-  /** The hologram floating above the base. */
-  hologram: { x: 880, y: 44, width: 640, height: 280 },
-  pen: { x: 940, y: 600, width: 30, height: 270, rotate: 24 },
-  mug: { x: 1040, y: 650, width: 220, height: 190 },
-  newspaper: { x: 1200, y: 590, width: 430, height: 330, rotate: -6 },
-  ashtray: { x: 795, y: 560, width: 140, height: 140 },
+  /** The case folders are drawn at FOLDER_ART size and scaled up to these boxes (see folders.tsx). */
+  storyFolder: { x: 5, y: 95, width: 517, height: 748, rotate: -5 },
+  dailyFolder: { x: 200, y: 50, width: 572, height: 803, rotate: 1.5 },
+  /** The computer itself (public/art/desk/computer.webp); its hologram rises from the slot. */
+  computer: { x: 840, y: 144, width: 620, height: 404 },
+  /** The pen and mug lie on the newspaper. */
+  pen: { x: 1265, y: 625, width: 30, height: 270, rotate: 12 },
+  mug: { x: 1320, y: 550, width: 220, height: 190 },
+  newspaper: { x: 1200, y: 660, width: 430, height: 330, rotate: -6 },
+  /** Right of the computer. */
+  ashtray: { x: 1466, y: 380, width: 128, height: 128 },
 } satisfies Record<string, Box>
 
-/** The box the whole computer occupies: hologram plus base. */
+/** The size the case folders are drawn at; on the desk they are scaled up to their LAYOUT boxes. */
+export const FOLDER_ART = {
+  story: { width: 470, height: 680 },
+  daily: { width: 520, height: 730 },
+} as const
+
+/**
+ * Where the projector slot sits in the computer art, as fractions of the art (1922×1252).
+ */
+export const COMPUTER_ART = {
+  slot: { left: 0.0484, right: 0.9547, top: 0.266, bottom: 0.279 },
+} as const
+
+/** The slot's box on the desk: the hologram rises from it and its emitter glows inside it. */
+export const COMPUTER_SLOT: Box = {
+  x: LAYOUT.computer.x + LAYOUT.computer.width * COMPUTER_ART.slot.left,
+  y: LAYOUT.computer.y + LAYOUT.computer.height * COMPUTER_ART.slot.top,
+  width: LAYOUT.computer.width * (COMPUTER_ART.slot.right - COMPUTER_ART.slot.left),
+  height: LAYOUT.computer.height * (COMPUTER_ART.slot.bottom - COMPUTER_ART.slot.top),
+}
+
+/** The computer's desktop is designed at the scene's own 16:9; full screen fills the window with it. */
+export const DESKTOP_ART = { width: 1600, height: 900 } as const
+
+/**
+ * The hologram leans back from the slot, away from the viewer, so from above its desktop looks short
+ * and wide. Degrees. Drawn without perspective: the far edge stays as wide as the near one.
+ */
+export const HOLOGRAM_TILT = { rotateX: 52.5 } as const
+
+/** How much the lean squashes the hologram's height, seen from straight above. */
+export const HOLOGRAM_SQUASH = Math.cos((HOLOGRAM_TILT.rotateX * Math.PI) / 180)
+
+const SLOT_MID = COMPUTER_SLOT.y + COMPUTER_SLOT.height / 2
+
+/** The hologram panel standing straight up out of the slot, before it leans back: 16:9, as wide as it. */
+export const HOLOGRAM_PANEL: Box = {
+  x: COMPUTER_SLOT.x,
+  y: SLOT_MID - (COMPUTER_SLOT.width * DESKTOP_ART.height) / DESKTOP_ART.width,
+  width: COMPUTER_SLOT.width,
+  height: (COMPUTER_SLOT.width * DESKTOP_ART.height) / DESKTOP_ART.width,
+}
+
+/** How tall the leaning panel looks from above. */
+const leanedHeight = HOLOGRAM_PANEL.height * HOLOGRAM_SQUASH
+
+/** What the leaning hologram covers on the desk, seen from above. */
+export const HOLOGRAM: Box = {
+  x: HOLOGRAM_PANEL.x,
+  y: SLOT_MID - leanedHeight,
+  width: HOLOGRAM_PANEL.width,
+  height: leanedHeight,
+}
+
+/** The box the whole computer occupies: the computer plus the hologram rising above it. */
 export const COMPUTER_BOX: Box = {
-  x: LAYOUT.hologram.x,
-  y: LAYOUT.hologram.y,
-  width: LAYOUT.hologram.width,
-  height: LAYOUT.computerBase.y + LAYOUT.computerBase.height - LAYOUT.hologram.y,
+  x: LAYOUT.computer.x,
+  y: Math.min(HOLOGRAM.y, LAYOUT.computer.y),
+  width: LAYOUT.computer.width,
+  height: LAYOUT.computer.y + LAYOUT.computer.height - Math.min(HOLOGRAM.y, LAYOUT.computer.y),
+}
+
+/** The axis-aligned box a turned box covers. */
+export function bounds(box: Box): Box {
+  const a = ((box.rotate ?? 0) * Math.PI) / 180
+  const width = Math.abs(box.width * Math.cos(a)) + Math.abs(box.height * Math.sin(a))
+  const height = Math.abs(box.width * Math.sin(a)) + Math.abs(box.height * Math.cos(a))
+  return {
+    x: box.x + box.width / 2 - width / 2,
+    y: box.y + box.height / 2 - height / 2,
+    width,
+    height,
+  }
+}
+
+/** Whether two boxes overlap (touching edges don't count). */
+export function overlaps(a: Box, b: Box): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 }
 
 /**
- * The desk is seen from about 80° rather than straight down: the desk plane leans away from the viewer,
+ * The parts of the desk that are taken: case papers can't be put down on them. Everything else (the
+ * folders, the left side, below the computer, left of the pen and mug) is free.
+ */
+export const OCCUPIED: Box[] = [
+  COMPUTER_BOX,
+  LAYOUT.ashtray,
+  bounds(LAYOUT.newspaper),
+  bounds(LAYOUT.pen),
+  LAYOUT.mug,
+]
+
+/**
+ * The desk is seen from 87° rather than straight down: the desk plane leans away from the viewer,
  * so its far edge is narrower than its near edge. Perspective and origin are in scene units / fractions.
  */
-export const TILT = { rotateX: 10, perspective: 1100, originY: 0.62 } as const
-
-/** Where the open case folder lies: centred, the right half of an open book. */
-export const OPEN_FOLDER = { x: 800, y: 50, width: 600, height: 800 } as const
+export const TILT = { rotateX: 3, perspective: 1100, originY: 0.62 } as const
 
 /**
  * The camera transform that brings a box to the middle of the scene, filling `fill` of it.
@@ -58,6 +140,24 @@ export function cameraOn(box: Box, fill = 0.92): { x: number; y: number; scale: 
 }
 
 export const CAMERA_HOME = { x: 0, y: 0, scale: 1 }
+
+/**
+ * The camera transform that brings a box to the middle and grows it to cover `view` (the part of the
+ * scene the window shows, in scene units), cropping it on one side if the shapes differ.
+ */
+export function cameraCover(
+  box: Box,
+  view: { width: number; height: number },
+): { x: number; y: number; scale: number } {
+  const scale = Math.max(view.width / box.width, view.height / box.height)
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
+  return {
+    scale,
+    x: (SCENE.width / 2 - cx) * scale,
+    y: (SCENE.height / 2 - cy) * scale,
+  }
+}
 
 /** CSS for absolutely placing a box on the stage. */
 export function place(box: Box): React.CSSProperties {

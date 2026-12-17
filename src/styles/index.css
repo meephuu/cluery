@@ -4,6 +4,10 @@
 @import '@fontsource/special-elite/400.css';
 @import '@fontsource/black-ops-one/400.css';
 @import '@fontsource/caveat/500.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/400-italic.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
 @import '@fontsource-variable/inter/wght.css';
 @import '@fontsource-variable/jetbrains-mono/wght.css';
 
@@ -20,8 +24,8 @@
   --color-screen-bg: #081414;
   --color-sticky: #e9d36b;
 
-  /* The hologram: soft teal plus accents, never a strong neon. */
-  --color-holo: #8fe3d6;
+  /* The hologram: soft white plus accents, never a strong neon. */
+  --color-holo: #f3f5f7;
   --color-holo-amber: #f2c27b;
   --color-holo-violet: #b4a8f5;
   --color-holo-coral: #f29a8a;
@@ -30,6 +34,8 @@
   --font-typewriter: 'Special Elite', 'Courier Prime', monospace;
   --font-stamp: 'Black Ops One', 'Impact', sans-serif;
   --font-hand: 'Caveat', cursive;
+  /* Bureau paperwork: a plain, orderly government sans. */
+  --font-doc: 'IBM Plex Sans', system-ui, sans-serif;
   --font-ui: 'Inter Variable', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }
@@ -48,10 +54,13 @@ body {
   font-family: var(--font-ui);
 }
 
-/* Visible focus for keyboard players, everywhere on the desk. */
-:focus-visible {
-  outline: 2px solid var(--color-lamp);
-  outline-offset: 4px;
+/* Visible focus for keyboard players, everywhere on the desk. In the base layer, so a component's own
+   focus style (the computer's desktop has a white one) can replace it. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-lamp);
+    outline-offset: 4px;
+  }
 }
 
 @keyframes holo-flicker {

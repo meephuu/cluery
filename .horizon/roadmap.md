@@ -55,12 +55,16 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Lighting: lamp pool, vignette, blind stripes, screen glow {#t7 tags:ui,art}
   Moody lamp pool from the top left over the folders, hologram glow, shadows cast away from the lamp,
   no blind stripes or dust (both tried and dropped at the user's request (src/desk/Lighting.tsx, light.ts).
-- [ ] Improve Object Design {#t49 tags:myself,procreate}
+- [x] Improve Object Design {#t49 tags:myself,procreate}
 - [x] Daily Case folder object with hover and open animation {#t8 tags:ui}
 - [x] Story Mode folder as a sealed placeholder {#t9 tags:ui}
 - [x] Computer object with zoom-in camera move {#t10 tags:ui}
   Keyboard base after mood/06 with a hologram screen; the camera dives in until the hologram fills the view.
-- [ ] Props: coffee mug, pen, notebook {#t11 tags:ui,art}
+- [/] Props: coffee mug, pen, notebook {#t11 tags:ui,art}
+  - [x] Coffee mug: chipped cream enamel, straight top-view handle
+  - [x] Pen: capped black-lacquer fountain pen with gold clip and bands
+  - [x] Cut-glass ashtray, moved to the right of the computer
+  - [ ] Notebook
 - [ ] Fonts, colour tokens and paper textures {#t12 tags:art}
 - [ ] Desk art assets (own art, layered WebP) {#t13 tags:art}
 - [ ] Small-screen fallback layout {#t14 priority:low tags:ui}
@@ -68,12 +72,17 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 ## v0.3 Playable Daily Case {#m3 status:planned}
 - [ ] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
   Falls back to a Cold Case from the archive when the schedule runs out.
-- [ ] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
+- [/] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
+  - [x] Open the Daily Case folder in place on the desk; it stays open (opening it starts the case)
+  - [x] Bureau paperwork: briefing, case card and schedule of enclosures as formal letterhead forms
   - [ ] Evidence bags: physical items (key, matchbook, phone) in a sealed bag with a printed evidence tag
     Item is our own art; the tag (case no., item no., found where/when, bagged by) is real text, never in the image.
     Pick up and turn over to read the tag. Works with the magnifying glass (#t32).
   - [ ] Evidence bag in the case format: evidence/NN-bag-<name>.md with item image and tag fields in front matter, officer's note as body; update CASE_FORMAT.md, schema, validator, template
-- [ ] In-game OS shell on the computer {#t17 tags:computer}
+- [/] In-game OS shell on the computer {#t17 tags:computer}
+  - [x] Bureau desktop: BBI seal, three app icons, taskbar with case and clock, draggable app windows
+  - [x] Full-screen dive: the hologram straightens and grows to fill the window, then hands over
+  - [ ] Real app contents in the windows (#t18, #t19, #t20)
 - [ ] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
 - [ ] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
   - [ ] Autocomplete from requested tables

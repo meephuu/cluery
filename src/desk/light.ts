@@ -1,5 +1,5 @@
 // The desk's one light source and the shadows it casts. All positions are in scene units.
-import { COMPUTER_BOX, LAYOUT, type Box } from './layout'
+import { COMPUTER_BOX, HOLOGRAM, type Box } from './layout'
 
 /** The desk lamp: off-screen, above and left of the scene. */
 export const LAMP = { x: 140, y: -320 } as const
@@ -7,11 +7,11 @@ export const LAMP = { x: 140, y: -320 } as const
 /** Centre of the warm pool the lamp throws on the desk: over the case folders. */
 export const POOL = { x: 470, y: 360 } as const
 
-/** The hologram, the only other light: it must not be darkened, and it spills soft teal around it. */
+/** The hologram, the only other light: it must not be darkened, and it spills soft white around it. */
 export const HOLO_LIGHT = {
-  x: LAYOUT.hologram.x + LAYOUT.hologram.width / 2,
-  y: LAYOUT.hologram.y + LAYOUT.hologram.height / 2,
-  rx: LAYOUT.hologram.width * 0.62,
+  x: HOLOGRAM.x + HOLOGRAM.width / 2,
+  y: HOLOGRAM.y + HOLOGRAM.height / 2,
+  rx: HOLOGRAM.width * 0.62,
   ry: (COMPUTER_BOX.height * 0.75) | 0,
 } as const
 

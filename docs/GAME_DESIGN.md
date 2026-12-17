@@ -89,7 +89,8 @@ Top-down view of a detective's desk, lit by a lamp. Based on the owner's sketch
 ```
 
 - **Left half**: two case folders. The Daily Case folder lies on top; the Story Mode folder peeks out behind it
-  (shown as "Coming soon / Sealed" until Story Mode exists). Clicking a folder opens it.
+  (shown as "Coming soon / Sealed" until Story Mode exists). Clicking a folder opens it. Opening the
+  Daily Case folder starts the case: it stays open on the desk while the player works, computer included.
 - **Right half**: the computer and tools/props. Clicking the computer zooms in to it, and the screen fills the
   view.
 - Hover gives a slight lift and shadow; clicking brings the object closer (camera zoom, not a page change).

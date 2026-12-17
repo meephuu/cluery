@@ -3,11 +3,34 @@ import { useState } from 'react'
 import { caseLabel, type CurrentCase } from '../case/load'
 import { BbiSeal } from './BbiSeal'
 import { DeskObject } from './DeskObject'
-import { LAYOUT } from './layout'
+import { FOLDER_ART, LAYOUT } from './layout'
 import { PaperClip, Stamp } from './paper'
-import { manilaStyle, paperStyle } from './textures'
+import { manilaStyle } from './textures'
 
 const TAB_HEIGHT = 38
+
+/**
+ * Draws a folder at its art size and scales it up to fill its desk box, so the whole folder (text,
+ * stamps, seal) grows together.
+ */
+function ScaledArt({
+  art,
+  box,
+  children,
+}: {
+  art: { width: number; height: number }
+  box: { width: number }
+  children: React.ReactNode
+}) {
+  return (
+    <div
+      className="absolute top-0 left-0 origin-top-left"
+      style={{ width: art.width, height: art.height, scale: box.width / art.width }}
+    >
+      {children}
+    </div>
+  )
+}
 
 /** The front of the daily case folder. Used on the desk and as the cover of the open folder. */
 export function FolderCover({ current }: { current: CurrentCase }) {
@@ -109,20 +132,10 @@ export function DailyFolder({
       onActivate={onOpen}
       className={hidden ? 'invisible' : undefined}
     >
-      {/* A sheet sticking out of the folder, clipped on. */}
-      <div
-        aria-hidden
-        className="absolute"
-        style={{ ...paperStyle(), right: -26, top: 120, width: 120, height: 300, rotate: '4deg' }}
-      >
-        <div className="mt-8 ml-14 space-y-3 opacity-50">
-          {[40, 34, 44, 30, 38].map((w, i) => (
-            <div key={i} className="h-[2px] bg-ink/50" style={{ width: w }} />
-          ))}
-        </div>
-      </div>
-      <FolderCover current={current} />
-      <PaperClip style={{ right: 60, top: 30 }} />
+      <ScaledArt art={FOLDER_ART.daily} box={box}>
+        <FolderCover current={current} />
+        <PaperClip style={{ right: 60, top: 30 }} />
+      </ScaledArt>
     </DeskObject>
   )
 }
@@ -150,47 +163,49 @@ export function StoryFolder() {
         onActivate={knock}
       >
         <div ref={scope} className="absolute inset-0">
-          <div
-            className="absolute top-0 right-24 flex items-center px-5 font-typewriter text-[14px] tracking-[0.2em] text-ink/70"
-            style={{
-              height: TAB_HEIGHT + 6,
-              width: 180,
-              background: '#8f9a86',
-              borderRadius: '10px 10px 0 0',
-            }}
-          >
-            STORY
-          </div>
-          <div
-            className="absolute inset-x-0 bottom-0 overflow-hidden rounded-[4px]"
-            style={{
-              top: TAB_HEIGHT,
-              ...manilaStyle(),
-              backgroundColor: '#8f9a86',
-              boxShadow: 'inset 0 0 40px rgba(20,30,20,0.4)',
-            }}
-          >
-            {/* Only the left ~200 units show past the daily folder. */}
-            <p
-              className="absolute top-[300px] left-[52px] origin-left -rotate-90 font-stamp text-[40px] tracking-[0.15em] whitespace-nowrap text-[#2b3326]/75"
-              style={{ translate: '0 0' }}
-            >
-              STORY MODE
-            </p>
-            {/* Red tape across the corner, with the seal stamp. */}
+          <ScaledArt art={FOLDER_ART.story} box={box}>
             <div
-              className="absolute top-[110px] -left-[60px] h-[46px] w-[420px] -rotate-[32deg] bg-[#9d2a22]/90 shadow-[0_3px_6px_rgba(0,0,0,0.35)]"
+              className="absolute top-0 right-24 flex items-center px-5 font-typewriter text-[14px] tracking-[0.2em] text-ink/70"
               style={{
-                backgroundImage:
-                  'repeating-linear-gradient(90deg, transparent 0 18px, rgba(0,0,0,0.08) 18px 20px)',
+                height: TAB_HEIGHT + 6,
+                width: 180,
+                background: '#8f9a86',
+                borderRadius: '10px 10px 0 0',
               }}
-            />
-            <div className="absolute top-[470px] left-[40px]">
-              <Stamp rotate={-18} size={30}>
-                Sealed
-              </Stamp>
+            >
+              STORY
             </div>
-          </div>
+            <div
+              className="absolute inset-x-0 bottom-0 overflow-hidden rounded-[4px]"
+              style={{
+                top: TAB_HEIGHT,
+                ...manilaStyle(),
+                backgroundColor: '#8f9a86',
+                boxShadow: 'inset 0 0 40px rgba(20,30,20,0.4)',
+              }}
+            >
+              {/* Only the left ~200 units show past the daily folder. */}
+              <p
+                className="absolute top-[300px] left-[52px] origin-left -rotate-90 font-stamp text-[40px] tracking-[0.15em] whitespace-nowrap text-[#2b3326]/75"
+                style={{ translate: '0 0' }}
+              >
+                STORY MODE
+              </p>
+              {/* Red tape across the corner, with the seal stamp. */}
+              <div
+                className="absolute top-[110px] -left-[60px] h-[46px] w-[420px] -rotate-[32deg] bg-[#9d2a22]/90 shadow-[0_3px_6px_rgba(0,0,0,0.35)]"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(90deg, transparent 0 18px, rgba(0,0,0,0.08) 18px 20px)',
+                }}
+              />
+              <div className="absolute top-[470px] left-[40px]">
+                <Stamp rotate={-18} size={30}>
+                  Sealed
+                </Stamp>
+              </div>
+            </div>
+          </ScaledArt>
         </div>
       </DeskObject>
       <motion.p

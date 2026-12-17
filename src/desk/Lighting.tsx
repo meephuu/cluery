@@ -1,30 +1,54 @@
+import { SCENE } from './layout'
 import { HOLO_LIGHT, POOL } from './light'
 
-/** How far the light layer reaches past the scene, so letterboxed windows are lit (and dark) too. */
-const PAD = { x: 1400, y: 1000 }
-const at = (p: { x: number; y: number }) => `${p.x + PAD.x}px ${p.y + PAD.y}px`
+/** A little extra past the window's edges, so no edge ever shows. */
+const MARGIN = 24
 
 /**
  * The desk light, in scene units: one warm lamp off-screen top left throwing a pool over the case
- * folders, the rest of the desk falling into deep brown-black, and the hologram glowing soft teal in
+ * folders, the rest of the desk falling into deep brown-black, and the hologram glowing soft white in
  * its own light. Sits above the desk props and never takes clicks.
+ *
+ * `off` fades the light away (up close, the screen is its own light). Each layer fades on its own:
+ * fading a wrapper instead would cut the blended layers off from the desk under them for the whole fade.
+ *
+ * The layers cover only what the window shows (`seen`, in scene units). Fading makes each one a layer the
+ * browser draws on its own, at the camera's zoom: any bigger and large windows can't draw them in time
+ * while the camera dives, leaving black blocks.
  */
-export function Lighting() {
+export function Lighting({
+  off = false,
+  seen,
+}: {
+  off?: boolean
+  seen: { width: number; height: number }
+}) {
+  const pad = {
+    x: Math.max(0, (seen.width - SCENE.width) / 2) + MARGIN,
+    y: Math.max(0, (seen.height - SCENE.height) / 2) + MARGIN,
+  }
+  const at = (p: { x: number; y: number }) => `${p.x + pad.x}px ${p.y + pad.y}px`
   const layer: React.CSSProperties = {
     position: 'absolute',
-    left: -PAD.x,
-    top: -PAD.y,
-    width: 1600 + PAD.x * 2,
-    height: 900 + PAD.y * 2,
+    left: -pad.x,
+    top: -pad.y,
+    width: SCENE.width + pad.x * 2,
+    height: SCENE.height + pad.y * 2,
+    opacity: off ? 0 : 1,
+    transition: 'opacity 0.8s cubic-bezier(0.5, 0, 0.2, 1)',
   }
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0">
-      {/* Darkness: falls off from the pool. The hologram is a light, so it is darkened far less. */}
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 [&>*]:motion-reduce:transition-none"
+    >
+      {/* Darkness: falls off gently and evenly from the pool, to a floor that keeps the far desk readable.
+          The hologram is a light, so it is darkened far less. */}
       <div
         style={{
           ...layer,
-          background: `radial-gradient(ellipse 1250px 1000px at ${at(POOL)}, rgba(8,4,2,0) 0%, rgba(8,4,2,0.2) 26%, rgba(7,3,1,0.62) 52%, rgba(5,2,1,0.86) 76%, rgba(3,1,0,0.95) 100%)`,
+          background: `radial-gradient(ellipse 1500px 1150px at ${at(POOL)}, rgba(8,4,2,0) 0%, rgba(8,4,2,0.16) 24%, rgba(7,3,1,0.42) 48%, rgba(5,2,1,0.6) 72%, rgba(3,1,0,0.74) 100%)`,
           maskImage: `radial-gradient(ellipse ${HOLO_LIGHT.rx}px ${HOLO_LIGHT.ry}px at ${at(HOLO_LIGHT)}, rgba(0,0,0,0.3), rgba(0,0,0,0.55) 60%, black 100%)`,
         }}
       />
@@ -44,12 +68,12 @@ export function Lighting() {
           background: `radial-gradient(circle at ${at(POOL)}, rgba(255,214,160,0.10) 0px, rgba(255,214,160,0) 420px)`,
         }}
       />
-      {/* The hologram's soft teal spill onto the desk around the computer. */}
+      {/* The hologram's soft white spill onto the desk around the computer. */}
       <div
         className="mix-blend-screen"
         style={{
           ...layer,
-          background: `radial-gradient(ellipse ${HOLO_LIGHT.rx * 1.15}px ${HOLO_LIGHT.ry * 1.25}px at ${at(HOLO_LIGHT)}, rgba(143,227,214,0.10), rgba(143,227,214,0) 100%)`,
+          background: `radial-gradient(ellipse ${HOLO_LIGHT.rx * 1.15}px ${HOLO_LIGHT.ry * 1.25}px at ${at(HOLO_LIGHT)}, rgba(235,240,245,0.10), rgba(235,240,245,0) 100%)`,
         }}
       />
     </div>

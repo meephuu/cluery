@@ -6,7 +6,7 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 
 ## Camera and layout
 
-- **Nearly top-down view**, about 80° rather than straight down: the desk plane leans away, so its far
+- **Nearly top-down view**, 87° rather than straight down: the desk plane leans away, so its far
   edge is narrower than its near edge (`TILT` in `src/desk/layout.ts`). Style from the flat-lay
   references (`mood/01-*` and `mood/04-*`).
 - **Desk surface**: the wood photo in `public/art/desk/wood.webp` (grain running across), darkened.
@@ -18,7 +18,8 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 - **Medium clutter**: the clickable objects stand out; a few props around them (ashtray, the Evening
   Lantern, a pen, the coffee mug, a coffee ring or two). Not the crowded pile of the flat-lay references.
 - Hover: the object lifts, its shadow softens, and a small typed paper tag names it.
-- Back to the desk: click the desk around the object, press Esc, or use the "put it down" tab.
+- Back from the computer: click the desk around the screen, press Esc, or use the "put it down" tab. The
+  case file has no way back: once opened it stays open.
 - Desktop first (min ~1280 px wide). On small screens, show a simplified stacked layout (folders, then
   computer) rather than a shrunken desk.
 
@@ -26,10 +27,13 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 
 - One **warm desk lamp**, off-screen at the top left (the lamp itself isn't drawn), throws a warm pool
   over the case folders; the rest of the desk falls off into deep brown-black. **Moody**: more
-  contrast than `mood/01-*`, not as dark as `mood/06-*`. Documents always stay readable, and anything
-  the player picks up sits above the light.
+  contrast than `mood/01-*`, not as dark as `mood/06-*`. Documents always stay readable. The open case
+  file lies on the desk under the same light (Stage's `lit` layer); only the computer screen, held up
+  to the viewer, sits above it.
+- The falloff is **even and gentle**, down to a floor that keeps the far desk (mug, newspaper) readable.
+  No second spot of light: it read as a patch pasted on (tried, removed).
 - **No blind stripes** (tried, removed: they read as a pattern painted on top).
-- The **hologram** is the only cool light: it is darkened far less than the desk and spills soft teal
+- The **hologram** is the only cool light: it is darkened far less than the desk and spills soft white
   onto the desk around the computer.
 - Every shadow falls away from the lamp: further from it means longer, softer and fainter, taller
   objects cast longer ones, and a hovered object lifts (bigger, softer shadow). See `src/desk/light.ts`.
@@ -55,29 +59,59 @@ Keep saturation low everywhere except stamp red and screen glow: those two are t
 
 | Role                  | Style                         | Candidates (free, self-host)               |
 | --------------------- | ----------------------------- | ------------------------------------------ |
-| Documents, case text  | Typewriter                    | Special Elite, Courier Prime               |
+| Bureau paperwork      | Plain government sans         | IBM Plex Sans (`font-doc`)                 |
+| Folder covers, tags   | Typewriter                    | Special Elite, Courier Prime               |
 | Stamps, folder titles | Condensed, distressed stencil | Black Ops One, Bebas Neue + grunge texture |
 | Handwritten notes     | Hand                          | Caveat, Reenie Beanie                      |
 | Terminal / SQL        | Monospace                     | JetBrains Mono, IBM Plex Mono              |
 | Small UI labels       | Clean sans                    | Inter                                      |
 
+The case papers are bureau forms, formal and orderly: a letterhead (seal, bureau, office) over a double
+rule, small-caps labels with their values aligned in a column, numbered sections, and tables for lists.
+The papers still lie at a slight tilt and keep the red stamp.
+
 ## The computer
 
-- **Body** from `mood/06-*`: a chunky dark-metal keyboard base with a few accent keys and small status
-  lights. Modern and sleek, not a beige 80s PC.
-- **The screen is a hologram**: a flat panel of light projected up from an emitter strip on the base,
-  translucent, floating in the air. No glass or bezel. Seen from above at the desk, it shows a tiny live
-  start screen; clicking the computer dives the camera in until the hologram fills the view, flat.
-- Screen UI: high-tech, **soft teal** (never a strong neon), with more colours for accents (amber, violet,
-  coral, white), not just monochrome. Faint scanlines and a gentle glow. Readability comes first, so
+- **Body**: the designer's own art, `public/art/desk/computer.webp` (1922×1252, seen from straight
+  above): a dark terminal with a projector slot across its top, the BBI seal and Cluery wordmark, and
+  an off-white mechanical keyboard. Where the slot sits in the art is in `COMPUTER_ART`
+  (`src/desk/layout.ts`); redrawing the art means re-measuring it.
+- **The screen is a hologram**: a 16:9 panel of light rising out of the slot, as wide as it, **leaning
+  back** (`HOLOGRAM_TILT`, 52.5°) so from above its desktop looks short and wide. No perspective: the far
+  edge stays as wide as the near one, a clean rectangle over the terminal's top. Translucent (the wood and the terminal show through); no glass or bezel. Clicking the computer dives
+  the camera in while the panel straightens up, turns solid, and grows until it covers the **whole
+  window**, edge to edge, whatever the window's shape; the lamp's shading fades on the way in. The
+  hologram lays its desktop out at the window's shape, so the full-screen desktop takes over with no
+  jump.
+- Screen UI: high-tech, **soft white** (never a harsh glare; teal was tried and dropped), with more colours
+  for accents (amber, violet, coral), not just monochrome. Faint scanlines and a gentle glow. Readability comes first, so
   effects stay subtle and can be turned off.
 - The in-game OS has its own fictional agency branding (our own logo, not a real agency).
+- **The home screen is a bureau desktop** (`src/desk/Desktop.tsx`), like a familiar desktop OS:
+  near-black screen with the BBI seal in the middle, the three apps (Records Request, Query Terminal,
+  Schema Viewer) as icons top left, and a taskbar along the bottom (BBI mark, open apps, the case on
+  the desk, BBINET, agent ID, the player's clock). Icons are white line glyphs (one 24-unit grid, 1.5
+  stroke, square caps) on near-black square tiles, each with a small accent notch; the selected icon's
+  label turns white-on-black. Apps open in windows with square title bars (accent square, glyph, name,
+  close), draggable by the bar; Esc closes the front window first. **Corners are sharp: 2px at most.**
+  The desk hologram is the same desktop (laid out at 1600×900), scaled down and leaning back,
+  mirroring what is open.
 
 ## Paper and props
 
 - Paper has texture, slight rotation (±2°), paper clips, tape, coffee rings, folds.
+- Props are seen from **straight above**: a mug handle is a short straight bar, not a side-view loop.
+  No outlines; edges come from shading. The mug is chipped cream enamel, the pen a capped black-lacquer
+  fountain pen, the ashtray heavy cut glass (the desk shows through it, its facets catch the lamp).
 - Photos are polaroid or 4x6 prints with white borders and handwritten captions.
 - Case folders: manila with a tab, a red stamp title ("CASE FILE #042"), and a "STATUS: OPEN / CLOSED" stamp.
+- The Daily Case folder **opens where it lies**: it does not slide to the middle. The cover swings over to
+  the left (plain manila inside) and three loose papers (briefing, case card, evidence list) lie in a
+  messy pile on the right half. Pressing a paper brings it to the top; dragging moves it to free desk:
+  the left side, below the computer, left of the pen and mug (`OCCUPIED` in `src/desk/layout.ts`). Dropped
+  on the computer, ashtray, newspaper, pen or mug, it slides back to the last free spot. The desk is not
+  dimmed. Opening it is the start of play, so it **stays open**: nothing closes it, and diving into the
+  computer and back leaves it (and wherever the papers were moved) as it was.
 - Solving a case: the **CLOSED stamp** slams onto the folder (motion + sound).
 
 ## Assets

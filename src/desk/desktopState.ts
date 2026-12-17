@@ -1,0 +1,40 @@
+import { useCallback, useState } from 'react'
+
+export type AppId = 'records' | 'query' | 'schema'
+
+export interface AppWindow {
+  id: AppId
+  x: number
+  y: number
+}
+
+/** The desktop's state. It lives in the desk so the desk hologram mirrors what is open up close. */
+export function useDesktop() {
+  const [selected, setSelected] = useState<AppId | null>(null)
+  /** Open windows, back to front. */
+  const [windows, setWindows] = useState<AppWindow[]>([])
+
+  const focus = useCallback((id: AppId) => {
+    setWindows((ws) => {
+      const w = ws.find((x) => x.id === id)
+      return w && ws.at(-1)?.id !== id ? [...ws.filter((x) => x.id !== id), w] : ws
+    })
+  }, [])
+  const open = useCallback((id: AppId) => {
+    setWindows((ws) => {
+      const w = ws.find((x) => x.id === id)
+      if (w) return [...ws.filter((x) => x.id !== id), w]
+      // Cascade from just right of the icons, as a real desktop does, clear of the put-down tab.
+      const step = ws.length * 28
+      return [...ws, { id, x: 190 + step, y: 72 + step }]
+    })
+  }, [])
+  const close = useCallback((id: AppId) => setWindows((ws) => ws.filter((x) => x.id !== id)), [])
+  const move = useCallback((id: AppId, x: number, y: number) => {
+    setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, x, y } : w)))
+  }, [])
+
+  return { selected, setSelected, windows, open, close, focus, move }
+}
+
+export type DesktopState = ReturnType<typeof useDesktop>
