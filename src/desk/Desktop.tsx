@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { caseLabel, type CurrentCase } from '../case/load'
 import { BbiSeal } from './BbiSeal'
+import { RecordsRequest } from './RecordsRequest'
 import type { AppId, AppWindow, DesktopState } from './desktopState'
 
 /**
@@ -53,7 +54,12 @@ export const SCREEN_BACKGROUND =
   'radial-gradient(ellipse 70% 80% at 50% 44%, #15171a 0%, #0b0c0e 55%, #060708 100%)'
 
 const TASKBAR_HEIGHT = 44
-const WINDOW = { width: 600, height: 272 }
+/** Window sizes: an app that's built gets the room it needs; the rest still say they're coming. */
+const WINDOW_SIZE: Record<AppId, { width: number; height: number }> = {
+  records: { width: 860, height: 560 },
+  query: { width: 600, height: 272 },
+  schema: { width: 600, height: 272 },
+}
 
 export function Desktop({
   current,
@@ -252,6 +258,7 @@ function Window({
   const reduce = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
   const { close, focus, move } = state
+  const size = WINDOW_SIZE[app.id]
 
   useEffect(() => {
     if (live && front) root.current?.focus({ preventScroll: true })
@@ -273,7 +280,7 @@ function Window({
       const y = from.ay + (ev.clientY - from.y) / k
       move(
         app.id,
-        Math.min(Math.max(x, -WINDOW.width + 120), area.width - 120),
+        Math.min(Math.max(x, -size.width + 120), area.width - 120),
         Math.min(Math.max(y, 0), area.height - TASKBAR_HEIGHT - 36),
       )
     }
@@ -297,8 +304,8 @@ function Window({
       style={{
         left: at.x,
         top: at.y,
-        width: WINDOW.width,
-        height: WINDOW.height,
+        width: size.width,
+        height: size.height,
         background: '#0d0e10',
         border: `1px solid rgba(243,245,247,${front ? 0.32 : 0.16})`,
         boxShadow: front
@@ -341,30 +348,40 @@ function Window({
         )}
       </div>
 
-      {/* Body: the app is not built yet. */}
-      <div className="flex flex-1 gap-7 px-8 py-7">
-        <span className="mt-1 text-[#f3f5f7]/80">
-          <app.Glyph size={44} />
-        </span>
-        <div className="flex flex-1 flex-col">
-          <p className="text-[19px] leading-snug font-semibold text-balance">
-            {app.name} is coming online.
-          </p>
-          <p className="mt-2 max-w-[46ch] text-[14px] leading-[1.55] text-[#f3f5f7]/70">
-            {app.purpose} Bureau IT is still wiring it into this terminal.
-          </p>
-          <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-[#f3f5f7]/12 pt-3 font-mono text-[11.5px]">
-            <dt className="text-[#f3f5f7]/45">STATUS</dt>
-            <dd className="flex items-center gap-2 text-[#f2c27b]">
-              <span className="h-[6px] w-[6px] bg-[#f2c27b]" />
-              Awaiting clearance
-            </dd>
-            <dt className="text-[#f3f5f7]/45">BUILD</dt>
-            <dd className="text-[#f3f5f7]/70">BBI-OS 4.2 · Ashbury</dd>
-          </dl>
-        </div>
-      </div>
+      {app.id === 'records' ? (
+        <RecordsRequest live={live} state={state} />
+      ) : (
+        <ComingOnline app={app} />
+      )}
     </motion.div>
+  )
+}
+
+/** The body of an app that is not built yet. */
+function ComingOnline({ app }: { app: App }) {
+  return (
+    <div className="flex flex-1 gap-7 px-8 py-7">
+      <span className="mt-1 text-[#f3f5f7]/80">
+        <app.Glyph size={44} />
+      </span>
+      <div className="flex flex-1 flex-col">
+        <p className="text-[19px] leading-snug font-semibold text-balance">
+          {app.name} is coming online.
+        </p>
+        <p className="mt-2 max-w-[46ch] text-[14px] leading-[1.55] text-[#f3f5f7]/70">
+          {app.purpose} Bureau IT is still wiring it into this terminal.
+        </p>
+        <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-[#f3f5f7]/12 pt-3 font-mono text-[11.5px]">
+          <dt className="text-[#f3f5f7]/45">STATUS</dt>
+          <dd className="flex items-center gap-2 text-[#f2c27b]">
+            <span className="h-[6px] w-[6px] bg-[#f2c27b]" />
+            Awaiting clearance
+          </dd>
+          <dt className="text-[#f3f5f7]/45">BUILD</dt>
+          <dd className="text-[#f3f5f7]/70">BBI-OS 4.2 · Ashbury</dd>
+        </dl>
+      </div>
+    </div>
   )
 }
 

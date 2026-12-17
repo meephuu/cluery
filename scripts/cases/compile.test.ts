@@ -6,7 +6,13 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseBundle, Schedule } from '../../src/case/types.ts'
 import { checkAnswer } from '../../src/lib/answers.ts'
-import { compileCases, splitSolutionSql, writeCases, type CompileResult } from './compile.ts'
+import {
+  compileCases,
+  FILLER_DIR,
+  splitSolutionSql,
+  writeCases,
+  type CompileResult,
+} from './compile.ts'
 
 const TEMPLATE = path.resolve(import.meta.dirname, '../../cases/_template')
 
@@ -46,6 +52,86 @@ function warnings(result: CompileResult): string[] {
   return result.issues.filter((i) => i.level === 'warning').map((i) => i.message)
 }
 
+/** The first row of a stand-in table, as its column values. */
+async function firstFillerRow(file: string): Promise<string[]> {
+  const text = await readFile(path.join(FILLER_DIR, file), 'utf8')
+  const row = /^  \((.*)\),?$/m.exec(text)![1]
+  return [...row.matchAll(/'((?:[^']|'')*)'|([^,\s]+)/g)].map((m) => m[1] ?? m[2])
+}
+
+describe('compileCases: organisations and stand-in data', () => {
+  it('fills the regular tables a case does not supply with stand-in data', async () => {
+    await addCase('2027-01-04-template-copy')
+    const { bundle } = (await compileCases(casesDir)).cases[0]!
+    const tables = (id: string) => bundle.sources.find((s) => s.id === id)!.tables
+    // The case's own table first, then the organisation's other tables.
+    expect(tables('civic-registry').map((t) => t.name)).toEqual([
+      'residents',
+      'properties',
+      'businesses',
+    ])
+    expect(tables('lyrebird').map((t) => t.name)).toEqual([
+      'calls',
+      'subscribers',
+      'texts',
+      'tower_pings',
+    ])
+    // An organisation the case doesn't use is open, with its usual blurb and stand-in tables.
+    const halcyon = bundle.sources.find((s) => s.id === 'halcyon')!
+    expect(halcyon).toMatchObject({ name: 'The Halcyon', requiresWarrant: false })
+    expect(halcyon.tables.map((t) => t.name)).toEqual(['guests', 'key_card_log'])
+    expect(halcyon.tables[0]!.sql).toMatch(/^CREATE TABLE guests[\s\S]*INSERT INTO guests/)
+  })
+
+  it('drops stand-in rows that share a key with the case data', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    const [phone, name] = await firstFillerRow('lyrebird__subscribers.sql')
+    await edit(
+      dir,
+      'data/civic-registry__residents.sql',
+      (sql) =>
+        `${sql}\nINSERT INTO residents (id, full_name, address, phone) VALUES (6, '${name!.replace(/'/g, "''")}', '1 Test Row', '555-0000');\n`,
+    )
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+    const subscribers = result.cases[0]!.bundle.sources.find(
+      (s) => s.id === 'lyrebird',
+    )!.tables.find((t) => t.name === 'subscribers')!
+    expect(subscribers.sql).not.toContain(`'${phone}'`)
+    expect(subscribers.sql).toContain('INSERT INTO subscribers')
+  })
+
+  it('keeps regular organisations to their name and tables', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await edit(dir, 'case.yaml', (yaml) =>
+      yaml.replace('name: Lyrebird Telecom', 'name: Lyrebird Phones'),
+    )
+    expect(errors(await compileCases(casesDir))).toContain(
+      'source "lyrebird" is a regular organisation: its name is "Lyrebird Telecom"',
+    )
+  })
+
+  it("won't let a one-off business take a regular table's name", async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await edit(dir, 'case.yaml', (yaml) =>
+      yaml
+        .replace(
+          '  - id: lyrebird\n    name: Lyrebird Telecom',
+          '  - id: corner-phones\n    name: Corner Phones',
+        )
+        .replace('unlocks: [lyrebird]', 'unlocks: [corner-phones]'),
+    )
+    await rm(path.join(dir, 'data/lyrebird__calls.sql'))
+    await writeFile(
+      path.join(dir, 'data/corner-phones__calls.sql'),
+      'CREATE TABLE calls (caller TEXT);',
+    )
+    expect(errors(await compileCases(casesDir))).toContain(
+      'table "calls" belongs to a regular organisation: give "corner-phones"\'s table another name',
+    )
+  })
+})
+
 describe('compileCases', () => {
   it('compiles the template without errors', async () => {
     await addCase('2027-01-04-template-copy')
@@ -56,9 +142,18 @@ describe('compileCases', () => {
     const { bundle } = result.cases[0]!
     expect(bundle.id).toBe('template-copy')
     expect(bundle.date).toBe('2027-01-04')
+    // Every regular organisation, in directory order; the case's own warrant stays.
     expect(bundle.sources.map((s) => [s.id, s.requiresWarrant])).toEqual([
       ['civic-registry', false],
+      ['parking-authority', false],
+      ['apd', false],
+      ['art', false],
+      ['motor-registry', false],
+      ['bellmont-national', false],
+      ['turnpike', false],
+      ['halcyon', false],
       ['lyrebird', true],
+      ['meridian-trust', false],
     ])
     expect(bundle.sources[0]!.tables[0]!.sql).toContain('CREATE TABLE residents')
     expect(bundle.evidence).toEqual([

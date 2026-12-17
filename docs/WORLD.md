@@ -39,6 +39,10 @@ Each regular organisation has a fixed name, a fixed source id (used in `case.yam
 and a fixed set of tables, below. Case writers use these instead of inventing new ones. One-off
 businesses (a jeweller, a van hire firm) are made up per case.
 
+Every case shows every regular organisation in the Records Request app. Tables a case doesn't supply get
+stand-in data (`world/filler/`, see [CASE_FORMAT.md](CASE_FORMAT.md)). Names, blurbs and table lists for
+the game are in `src/world/organisations.ts`: keep it in step with this file.
+
 | Organisation                           | Source id           | Level | Role in the game                                   |
 | -------------------------------------- | ------------------- | ----- | -------------------------------------------------- |
 | Bellmont Bureau of Investigation (BBI) | (none)              | State | The player's agency: its reports come as evidence  |

@@ -84,7 +84,13 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Bureau desktop: BBI seal, three app icons, taskbar with case and clock, draggable app windows
   - [x] Full-screen dive: the hologram straightens and grows to fill the window, then hands over
   - [ ] Real app contents in the windows (#t18, #t19, #t20)
-- [ ] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
+- [x] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
+  Directory + detail window; tables requested one at a time with a short filing beat, then loaded into
+  the case database (src/investigation). Warrant sources are listed but sealed.
+  - [x] Show every organisation, each with its own emblem (src/desk/OrgEmblem.tsx)
+  - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
+- [ ] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
+  world/filler is a small temporary set (about 10 to 25 rows a table) for now.
 - [ ] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
   - [ ] Autocomplete from requested tables
   - [ ] Query history
@@ -92,7 +98,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Case report form and answer checking {#t21 priority:high tags:ui}
 - [ ] Checkpoints and warrants that unlock protected sources {#t22 priority:high tags:cases}
   Bank and phone records stay locked until a checkpoint question is solved.
-  - [ ] Locked source state in the Records Request app
+  - [x] Locked source state in the Records Request app
   - [ ] Checkpoint answers unlock sources listed in unlocks:
   - [ ] Warrant granted moment (stamped document)
 - [ ] CLOSED stamp on solve, with a result screen {#t23 tags:ui}

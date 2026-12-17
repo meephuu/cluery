@@ -98,6 +98,7 @@ cluery/
   .horizon/roadmap.md       the roadmap (Horizon)
   docs/                     design docs + visual references
   cases/                    handwritten cases (source of truth)
+  world/filler/             stand-in data for regular tables a case doesn't supply (generated)
     _template/
     2027-01-01-the-missing-ledger/
   scripts/
@@ -105,17 +106,17 @@ cluery/
     cases/compile.ts        cases/ -> CaseBundle + schedule, with every validator check
     cases/schema.ts         case.yaml and solution.md schemas (zod)
     cases/vite-plugin.ts    compiles cases on dev/build, recompiles on edit in dev
+    world/filler.ts         writes world/filler/ (pnpm world:filler), seeded
   public/
     cases/                  generated, do not edit by hand
     art/                    desk, props, textures (our own assets)
   src/
     app/                    app shell, routes, providers
-    desk/                   desk scene + objects (folders, mug, pen, lamp...)
+    desk/                   desk scene + objects (folders, mug, pen, lamp...), and the computer:
+                            Desktop.tsx (in-game OS) with its apps (RecordsRequest.tsx, terminal, schema)
     case/                   case file viewer: briefing, evidence, report form
-    computer/               in-game OS
-      records/              Records Request app
-      terminal/             SQL editor + results grid
-      schema/               Schema viewer
+    investigation/          the case's database, table requests and warrants (React context)
+    world/organisations.ts  the regular organisations: names, blurbs, tables (shared with scripts/)
     sql/                    sql.js worker + typed client API
     state/                  Zustand stores (progress, current case, settings)
     case/types.ts           shapes of the compiled case files (shared with scripts/)
@@ -144,4 +145,5 @@ pnpm e2e              Playwright tests (builds and serves the site itself)
 pnpm cases:build      cases/ -> public/cases/ (add --drafts to include drafts); dev and build do it too
 pnpm cases:validate   check every case, drafts included, is solvable and unique (or name folders)
 pnpm cases:new <id>   copy the template to cases/draft-<id> (--date YYYY-MM-DD to schedule it)
+pnpm world:filler     regenerate the stand-in data in world/filler/
 ```

@@ -35,7 +35,8 @@ test('the camera dives into the computer and back out with Escape', async ({ pag
   await expect(screen.getByRole('button', { name: /^Records Request/ })).toBeFocused()
   await page.keyboard.press('Enter')
   const app = page.getByRole('dialog', { name: 'Records Request' })
-  await expect(app.getByText('Records Request is coming online.')).toBeVisible()
+  // The production build has no case, so the directory has nobody to list.
+  await expect(app.getByText('No open case.')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(app).toBeHidden()
   await expect(screen).toBeVisible()

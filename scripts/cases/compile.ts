@@ -10,10 +10,17 @@ import {
   CASE_FORMAT_VERSION,
   type CaseBundle,
   type CaseObjective,
+  type CaseSource,
+  type CaseTable,
   type EvidenceItem,
   type Schedule,
 } from '../../src/case/types.ts'
 import { hashAnswer, normaliseAnswer } from '../../src/lib/answers.ts'
+import {
+  REGULAR_ORGANISATIONS,
+  REGULAR_TABLE_NAMES,
+  directoryOrder,
+} from '../../src/world/organisations.ts'
 import {
   CASE_FOLDER,
   DATA_FILE,
@@ -59,6 +66,9 @@ export interface CompileOptions {
 
 export const MIN_ROWS = 50
 export const MAX_ROWS = 500
+
+/** Stand-in data for regular tables a case doesn't supply (scripts/world/filler.ts writes it). */
+export const FILLER_DIR = path.resolve(import.meta.dirname, '../../world/filler')
 
 let sqlJs: Promise<SqlJsStatic> | undefined
 
@@ -249,6 +259,8 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
   if (issues.some((i) => i.level === 'error')) return done()
   checkSolutions(SQL, meta, tables, queries, answers, error)
   if (issues.some((i) => i.level === 'error')) return done()
+  const sources = await buildSources(SQL, meta, tables, error)
+  if (issues.some((i) => i.level === 'error')) return done()
 
   const objectives: CaseObjective[] = []
   for (const objective of meta.objectives) {
@@ -276,13 +288,7 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
     briefing,
     evidence,
     objectives,
-    sources: meta.sources.map((source) => ({
-      id: source.id,
-      name: source.name,
-      blurb: source.blurb,
-      requiresWarrant: source.requires_warrant,
-      tables: source.tables.map((name) => ({ name, sql: tables.get(name)!.sql })),
-    })),
+    sources,
     hints: meta.hints,
   }
   return { compiled: { folder, bundle, assets }, issues }
@@ -326,6 +332,30 @@ function checkStructure(meta: CaseYaml, error: Report, warn: Report) {
   }
   if (!meta.sources.some((s) => !s.requires_warrant))
     error('at least one source must be open from the start')
+
+  // Regular organisations keep their name and tables (docs/WORLD.md); one-offs can't take a regular
+  // table's name, since every regular table is in every case.
+  for (const source of meta.sources) {
+    const regular = REGULAR_ORGANISATIONS.find((o) => o.id === source.id)
+    if (regular) {
+      if (source.name !== regular.name) {
+        error(`source "${source.id}" is a regular organisation: its name is "${regular.name}"`)
+      }
+      for (const name of source.tables) {
+        if (!regular.tables.some((t) => t.name === name)) {
+          error(`table "${name}" is not one of ${regular.name}'s tables (see docs/WORLD.md)`)
+        }
+      }
+    } else {
+      for (const name of source.tables) {
+        if (REGULAR_TABLE_NAMES.has(name)) {
+          error(
+            `table "${name}" belongs to a regular organisation: give "${source.id}"'s table another name`,
+          )
+        }
+      }
+    }
+  }
   if (meta.hints.length === 0) warn('no hints')
 }
 
@@ -533,6 +563,118 @@ function checkTables(
       }
     }
   }
+}
+
+let fillerFiles: Promise<Map<string, string>> | undefined
+/** Read world/filler/ again on the next compile (the dev server calls it when the files change). */
+export function forgetFiller(): void {
+  fillerFiles = undefined
+}
+/** world/filler/*.sql by table name. */
+function readFiller(): Promise<Map<string, string>> {
+  fillerFiles ??= (async () => {
+    const files = new Map<string, string>()
+    if (!existsSync(FILLER_DIR)) return files
+    for (const file of await readdir(FILLER_DIR)) {
+      const match = DATA_FILE.exec(file)
+      if (match) files.set(match[2], await readText(path.join(FILLER_DIR, file)))
+    }
+    return files
+  })()
+  return fillerFiles
+}
+
+function sqlLiteral(value: unknown): string {
+  if (value === null || value === undefined) return 'NULL'
+  if (typeof value === 'number') return String(value)
+  return `'${String(value).replace(/'/g, "''")}'`
+}
+
+/**
+ * Every organisation the player can ask, in directory order: all regular organisations (the case's own
+ * name, blurb and warrant where it lists one) and the case's one-off businesses. A regular table the case
+ * doesn't supply gets stand-in data, minus any row that shares a key (a name, plate, phone...) with the
+ * case's own data, so stand-in records never join onto the real trail.
+ */
+async function buildSources(
+  SQL: SqlJsStatic,
+  meta: CaseYaml,
+  tables: Map<string, TableFile>,
+  error: Report,
+): Promise<CaseSource[]> {
+  const filler = await readFiller()
+
+  // Every text value in the case's own data.
+  const caseValues = new Set<string>()
+  const all = new SQL.Database()
+  try {
+    for (const { sql } of tables.values()) all.exec(sql)
+    for (const name of userTables(all)) {
+      for (const row of all.exec(`SELECT * FROM "${name}"`)[0]?.values ?? []) {
+        for (const value of row) if (typeof value === 'string') caseValues.add(value)
+      }
+    }
+  } finally {
+    all.close()
+  }
+
+  const standIn = (name: string, keys: string[]): CaseTable | undefined => {
+    const text = filler.get(name)
+    if (!text) {
+      error(`no stand-in data for regular table "${name}": run pnpm world:filler`)
+      return undefined
+    }
+    const db = new SQL.Database()
+    try {
+      db.exec(text)
+      const create = String(
+        db.exec(`SELECT sql FROM sqlite_master WHERE type = 'table' AND name = '${name}'`)[0]
+          .values[0][0],
+      )
+      for (const key of keys) {
+        db.run(`DELETE FROM "${name}" WHERE "${key}" IN (SELECT value FROM json_each(?))`, [
+          JSON.stringify([...caseValues]),
+        ])
+      }
+      const result = db.exec(`SELECT * FROM "${name}"`)[0]
+      const columns = result?.columns ?? []
+      const rows = (result?.values ?? []).map((row) => `  (${row.map(sqlLiteral).join(', ')})`)
+      const insert = rows.length
+        ? `\n\nINSERT INTO ${name} (${columns.join(', ')}) VALUES\n${rows.join(',\n')};`
+        : ''
+      return { name, sql: `${create};${insert}` }
+    } finally {
+      db.close()
+    }
+  }
+
+  const sources: CaseSource[] = []
+  for (const org of REGULAR_ORGANISATIONS) {
+    const own = meta.sources.find((s) => s.id === org.id)
+    const ownTables = (own?.tables ?? []).map((name) => ({ name, sql: tables.get(name)!.sql }))
+    const fill = org.tables
+      .filter((t) => !own?.tables.includes(t.name))
+      .map((t) => standIn(t.name, t.keys))
+      .filter((t): t is CaseTable => t !== undefined)
+    sources.push({
+      id: org.id,
+      name: org.name,
+      blurb: own?.blurb ?? org.blurb,
+      requiresWarrant: own?.requires_warrant ?? false,
+      tables: [...ownTables, ...fill],
+    })
+  }
+  for (const source of meta.sources) {
+    if (REGULAR_ORGANISATIONS.some((o) => o.id === source.id)) continue
+    sources.push({
+      id: source.id,
+      name: source.name,
+      blurb: source.blurb,
+      requiresWarrant: source.requires_warrant,
+      tables: source.tables.map((name) => ({ name, sql: tables.get(name)!.sql })),
+    })
+  }
+  return sources.sort(directoryOrder)
 }
 
 /** Columns and rows of the last statement that returns columns. */

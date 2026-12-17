@@ -13,6 +13,8 @@ export function useDesktop() {
   const [selected, setSelected] = useState<AppId | null>(null)
   /** Open windows, back to front. */
   const [windows, setWindows] = useState<AppWindow[]>([])
+  /** The organisation the Records Request app shows, or null for the first. */
+  const [recordsSource, setRecordsSource] = useState<string | null>(null)
 
   const focus = useCallback((id: AppId) => {
     setWindows((ws) => {
@@ -34,7 +36,17 @@ export function useDesktop() {
     setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, x, y } : w)))
   }, [])
 
-  return { selected, setSelected, windows, open, close, focus, move }
+  return {
+    selected,
+    setSelected,
+    windows,
+    open,
+    close,
+    focus,
+    move,
+    recordsSource,
+    setRecordsSource,
+  }
 }
 
 export type DesktopState = ReturnType<typeof useDesktop>

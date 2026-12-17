@@ -119,8 +119,9 @@ More ideas: [IDEAS.md](IDEAS.md).
 A high-tech terminal (see mood image `06-lamp-lit-desk-retro-terminal.jpg`) with an in-game OS.
 Apps on it:
 
-1. **Records Request**: a directory (Rolodex-style) of organisations in the case. Pick one, see what
-   tables it holds, and "request" them. Requested tables appear in your database. Some requests may need a
+1. **Records Request**: a directory of every organisation in Bellmont, each with its emblem. Pick one,
+   see what tables it holds, and "request" them. Organisations the case doesn't involve hand over
+   stand-in records, so working out who to ask is part of the case. Requested tables appear in your database. Some requests may need a
    **warrant** (unlocked by answering a checkpoint), which gates the investigation.
 2. **Query Terminal**: SQL editor (syntax highlighting, autocomplete from the schema), run button,
    results grid, error messages written in the game's voice, and query history.
