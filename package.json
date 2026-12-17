@@ -43,7 +43,8 @@
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "sql.js": "^1.17.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

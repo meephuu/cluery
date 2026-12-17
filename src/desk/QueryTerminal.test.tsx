@@ -1,12 +1,13 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useEffect } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
 import { InvestigationProvider } from '../investigation/InvestigationProvider'
 import { createSqlClient, type SqlClient } from '../sql'
 import { fakeWorker, nodeHandler } from '../sql/test-utils'
-import { completionSchema } from './completion'
+import { useTerminalStore } from '../state/terminal'
+import { columnsInScope, completionSchema } from './completion'
 import { useDesktop } from './desktopState'
 import { QueryTerminal } from './QueryTerminal'
 
@@ -77,6 +78,11 @@ function setup({ text, bundle = BUNDLE }: { text?: string; bundle?: CaseBundle |
 
 const results = () => screen.getByRole('region', { name: 'Results' })
 
+beforeEach(() => {
+  localStorage.clear()
+  useTerminalStore.setState({ suggestions: true, history: {} })
+})
+
 describe('QueryTerminal', () => {
   it('says so when there is no case', () => {
     setup({ bundle: null })
@@ -99,18 +105,59 @@ describe('QueryTerminal', () => {
     expect(within(results()).getByText(/^2 rows ·/)).toBeVisible()
   })
 
-  it("shows SQLite's message when a query fails", async () => {
-    const { user } = setup({ text: 'SELECT nickname FROM persons_of_interest' })
+  it("tells a failed query in voice, with SQLite's message and a close name", async () => {
+    const { user } = setup({ text: 'SELECT fullname FROM persons_of_interest' })
     await user.click(screen.getByRole('button', { name: 'Run query' }))
     const alert = await within(results()).findByRole('alert')
-    expect(alert).toHaveTextContent('ERROR')
-    expect(alert).toHaveTextContent('no such column: nickname')
+    expect(alert).toHaveTextContent('NO SUCH COLUMN')
+    expect(alert).toHaveTextContent('The clerk squints')
+    expect(alert).toHaveTextContent('no such column: fullname')
+    expect(alert).toHaveTextContent('Did you mean full_name?')
   })
 
-  it("can't see a table that hasn't been requested", async () => {
+  it("can't see a table that hasn't been requested, and says where to get it", async () => {
     const { user } = setup({ text: 'SELECT * FROM vehicles' })
     await user.click(screen.getByRole('button', { name: 'Run query' }))
-    expect(await within(results()).findByRole('alert')).toHaveTextContent('no such table: vehicles')
+    const alert = await within(results()).findByRole('alert')
+    expect(alert).toHaveTextContent('no such table: vehicles')
+    expect(alert).toHaveTextContent(/Records Request/)
+  })
+
+  it('keeps each query run in the case history, newest first, and puts one back', async () => {
+    const { user } = setup({
+      text: "SELECT full_name FROM persons_of_interest WHERE role = 'victim'",
+    })
+    await user.click(screen.getByRole('button', { name: 'Run query' }))
+    await within(results()).findByText('Edwin Mercer')
+    expect(useTerminalStore.getState().history['test-case']).toEqual([
+      "SELECT full_name FROM persons_of_interest WHERE role = 'victim'",
+    ])
+    useTerminalStore
+      .getState()
+      .remember('test-case', 'SELECT count(*) AS n FROM persons_of_interest')
+
+    await user.click(screen.getByRole('button', { name: 'Query history' }))
+    const menu = screen.getByRole('menu', { name: 'Query history' })
+    const items = within(menu).getAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual([
+      'SELECT count(*) AS n FROM persons_of_interest',
+      "SELECT full_name FROM persons_of_interest WHERE role = 'victim'",
+    ])
+    await user.click(items[0]!)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Run query' }))
+    const grid = await within(results()).findByRole('table', { name: 'Query results' })
+    expect(within(grid).getByRole('columnheader')).toHaveTextContent('n')
+  })
+
+  it('switches suggestions off and remembers it', async () => {
+    const { user } = setup()
+    const toggle = screen.getByRole('button', { name: 'Suggestions' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(useTerminalStore.getState().suggestions).toBe(false)
+    expect(localStorage.getItem('cluery:terminal')).toContain('"suggestions":false')
   })
 
   it('warns that changes stay, and restores the tables', async () => {
@@ -145,5 +192,47 @@ describe('completionSchema', () => {
       vehicles: { status: 'filing' },
     })
     expect(schema).toEqual({ persons_of_interest: ['id', 'full_name'] })
+  })
+})
+
+describe('columnsInScope', () => {
+  const schema = {
+    vehicles: ['plate', 'owner_id', 'colour'],
+    persons_of_interest: ['id', 'full_name'],
+    tickets: ['plate', 'issued_at'],
+  }
+  const at = (text: string) => {
+    const pos = text.indexOf('|')
+    const plain = text.replace('|', '')
+    let from = pos
+    while (from > 0 && /\w/.test(plain[from - 1]!)) from--
+    return columnsInScope(plain, from, pos, schema)
+  }
+
+  it("offers the columns of the statement's FROM and JOIN tables", () => {
+    expect(at('SELECT pl| FROM vehicles v JOIN tickets t ON t.plate = v.plate')).toEqual([
+      { column: 'plate', tables: ['vehicles', 'tickets'] },
+      { column: 'owner_id', tables: ['vehicles'] },
+      { column: 'colour', tables: ['vehicles'] },
+      { column: 'issued_at', tables: ['tickets'] },
+    ])
+  })
+
+  it('reads a comma list in FROM, aliases and quoted names', () => {
+    const columns = at('SELECT | FROM "vehicles" AS v, persons_of_interest p').map((c) => c.column)
+    expect(columns).toEqual(['plate', 'owner_id', 'colour', 'id', 'full_name'])
+  })
+
+  it('offers nothing where a table name goes, or with no table named', () => {
+    expect(at('SELECT * FROM veh|')).toEqual([])
+    expect(at('SELECT * FROM vehicles, |')).toEqual([])
+    expect(at('SELECT * FROM vehicles JOIN |')).toEqual([])
+    expect(at('SELECT |')).toEqual([])
+  })
+
+  it('looks only at the statement the cursor is in', () => {
+    expect(
+      at('SELECT * FROM tickets; SELECT | FROM persons_of_interest').map((c) => c.column),
+    ).toEqual(['id', 'full_name'])
   })
 })

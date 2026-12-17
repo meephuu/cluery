@@ -127,8 +127,9 @@ Apps on it:
    known offenders, agents, warrants) are already on file, no request needed. Each warrant granted
    becomes a row in `warrants`.
 2. **Query Terminal**: SQL editor above (syntax highlighting, autocomplete from the tables you hold,
-   Ctrl/Cmd+Enter to run), results grid below. Errors show SQLite's message for now; later they're
-   written in the game's voice, and there's a query history.
+   Ctrl/Cmd+Enter to run), results grid below. Errors are written in the game's voice, with SQLite's
+   own message underneath and close names ("did you mean plate?"). Each case keeps its query history
+   (History menu, Alt+Up/Down), and name suggestions can be switched off.
 3. **Schema Viewer**: tables, columns, types, and sample rows of everything on file or requested.
 4. (Later) **Mail**: messages from the chief, request confirmations, story beats.
 

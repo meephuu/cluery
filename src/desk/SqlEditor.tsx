@@ -3,10 +3,17 @@ import {
   closeBrackets,
   closeBracketsKeymap,
   completionKeymap,
+  type CompletionContext,
+  type CompletionResult,
 } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { SQLite, sql } from '@codemirror/lang-sql'
-import { HighlightStyle, bracketMatching, syntaxHighlighting } from '@codemirror/language'
+import {
+  HighlightStyle,
+  bracketMatching,
+  syntaxHighlighting,
+  syntaxTree,
+} from '@codemirror/language'
 import { Compartment, EditorState, Prec } from '@codemirror/state'
 import {
   EditorView,
@@ -18,6 +25,7 @@ import {
 } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { useEffect, useRef } from 'react'
+import { columnsInScope } from './completion'
 
 /** Table name → column names, for autocomplete. */
 export type CompletionSchema = Record<string, string[]>
@@ -92,8 +100,37 @@ const highlight = HighlightStyle.define([
   { tag: [t.punctuation, t.operator, t.bracket], color: 'rgba(243,245,247,0.7)' },
 ])
 
-const language = (schema: CompletionSchema) =>
-  sql({ dialect: SQLite, schema, upperCaseKeywords: true })
+/** Bare column names from the tables the statement names, alongside the dialect's own suggestions. */
+const scopedColumns =
+  (schema: CompletionSchema) =>
+  (ctx: CompletionContext): CompletionResult | null => {
+    const word = ctx.matchBefore(/[A-Za-z_][\w$]*/) ?? { from: ctx.pos, to: ctx.pos }
+    if (word.from === word.to && !ctx.explicit) return null
+    // After "table." the dialect offers that table's columns.
+    if (ctx.state.sliceDoc(word.from - 1, word.from) === '.') return null
+    const node = syntaxTree(ctx.state).resolveInner(ctx.pos, -1)
+    if (/String|Comment|QuotedIdentifier/.test(node.name)) return null
+    const columns = columnsInScope(ctx.state.doc.toString(), word.from, ctx.pos, schema)
+    if (columns.length === 0) return null
+    return {
+      from: word.from,
+      options: columns.map(({ column, tables }) => ({
+        label: column,
+        type: 'property',
+        detail: tables.join(', '),
+        boost: 1,
+      })),
+      validFor: /^[A-Za-z_][\w$]*$/,
+    }
+  }
+
+const language = (schema: CompletionSchema) => {
+  const support = sql({ dialect: SQLite, schema, upperCaseKeywords: true })
+  return [support, support.language.data.of({ autocomplete: scopedColumns(schema) })]
+}
+
+/** Suggestions pop up as you type when on; Ctrl+Space asks for them either way. */
+const suggest = (on: boolean) => autocompletion({ icons: false, activateOnTyping: on })
 
 /**
  * The Query Terminal's SQL editor: CodeMirror with SQLite highlighting, autocomplete from the tables on
@@ -102,24 +139,32 @@ const language = (schema: CompletionSchema) =>
 export default function SqlEditor({
   value,
   schema,
+  suggestions,
   label,
   onChange,
   onRun,
+  onHistory,
 }: {
+  /** The text. The editor follows it when it changes from outside (a query picked from history). */
   value: string
   schema: CompletionSchema
+  /** Suggest names while typing. */
+  suggestions: boolean
   label: string
   onChange: (text: string) => void
   /** Ctrl/Cmd+Enter, with the editor's text. */
   onRun: (text: string) => void
+  /** Alt+Up (-1, older) and Alt+Down (1, newer) step through the query history. */
+  onHistory: (step: -1 | 1) => void
 }) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const lang = useRef(new Compartment())
+  const completion = useRef(new Compartment())
   // The latest callbacks, so the editor never has to be rebuilt for them.
-  const handlers = useRef({ onChange, onRun })
+  const handlers = useRef({ onChange, onRun, onHistory })
   useEffect(() => {
-    handlers.current = { onChange, onRun }
+    handlers.current = { onChange, onRun, onHistory }
   })
 
   useEffect(() => {
@@ -127,19 +172,30 @@ export default function SqlEditor({
       handlers.current.onRun(editor.state.doc.toString())
       return true
     }
+    const step = (dir: -1 | 1) => {
+      handlers.current.onHistory(dir)
+      return true
+    }
     const editor = new EditorView({
       parent: host.current!,
       state: EditorState.create({
         doc: value,
         extensions: [
-          Prec.highest(keymap.of([{ key: 'Mod-Enter', run }])),
+          // Alt+Up/Down step through the history in place of moving lines.
+          Prec.highest(
+            keymap.of([
+              { key: 'Mod-Enter', run },
+              { key: 'Alt-ArrowUp', run: () => step(-1) },
+              { key: 'Alt-ArrowDown', run: () => step(1) },
+            ]),
+          ),
           lineNumbers(),
           history(),
           drawSelection(),
           highlightActiveLine(),
           bracketMatching(),
           closeBrackets(),
-          autocompletion({ icons: false }),
+          completion.current.of(suggest(suggestions)),
           keymap.of([
             ...closeBracketsKeymap,
             ...defaultKeymap,
@@ -175,6 +231,21 @@ export default function SqlEditor({
   useEffect(() => {
     view.current?.dispatch({ effects: lang.current.reconfigure(language(schema)) })
   }, [schema])
+
+  useEffect(() => {
+    view.current?.dispatch({ effects: completion.current.reconfigure(suggest(suggestions)) })
+  }, [suggestions])
+
+  // A query put in from outside (from the history) replaces the text, ready to edit or run.
+  useEffect(() => {
+    const editor = view.current
+    if (!editor || editor.state.doc.toString() === value) return
+    editor.dispatch({
+      changes: { from: 0, to: editor.state.doc.length, insert: value },
+      selection: { anchor: value.length },
+    })
+    editor.focus()
+  }, [value])
 
   return <div ref={host} className="h-full min-h-0 select-text" />
 }

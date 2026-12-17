@@ -91,14 +91,16 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
 - [ ] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
   world/filler is a small temporary set (about 10 to 25 rows a table) for now.
-- [/] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
+- [x] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
   Editor above, results below. CodeMirror loads with the terminal (a plain text box if it can't);
-  Ctrl/Cmd+Enter runs; writes stay until "Restore tables"; errors show SQLite's message for now.
+  Ctrl/Cmd+Enter runs; writes stay until "Restore tables"; errors in voice with SQLite's message and close names.
   - [x] CodeMirror editor, Run, results grid, plain error messages
   - [x] Autocomplete from requested tables
   - [x] Restore tables (undo the player's writes)
-  - [ ] Errors in the game's voice
-  - [ ] Query history
+  - [x] Errors in the game's voice
+  - [x] Query history
+  - [x] On/off setting for suggestions (saved with progress, on by default)
+  - [x] Suggest bare column names from the tables in the query's FROM, not only after "table."
 - [x] Schema Viewer app {#t20 tags:computer}
   Received tables by organisation; columns, types, keys, shared columns ("also in") and the first 5 rows
   in a ResultGrid the Query Terminal can reuse.
