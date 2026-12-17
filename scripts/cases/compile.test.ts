@@ -132,6 +132,99 @@ describe('compileCases: organisations and stand-in data', () => {
   })
 })
 
+describe('compileCases: the bureau', () => {
+  const bureau = (result: CompileResult) => result.cases[0]!.bundle.sources[0]!
+  const rows = (sql: string) => (sql.match(/\n {2}\(/g) ?? []).length
+
+  it("puts the bureau's files first, on file, with the case's own and the bureau-wide rows", async () => {
+    await addCase('2027-01-04-template-copy')
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+    const bbi = bureau(result)
+    expect(bbi).toMatchObject({ id: 'bbi', onFile: true, requiresWarrant: false })
+    expect(bbi.tables.map((t) => t.name)).toEqual([
+      'persons_of_interest',
+      'evidence_log',
+      'known_offenders',
+      'agents',
+      'warrants',
+    ])
+    const sql = (name: string) => bbi.tables.find((t) => t.name === name)!.sql
+    expect(sql('persons_of_interest')).toContain("'Ida Marsh'")
+    expect(rows(sql('evidence_log'))).toBe(0) // the template has none
+    expect(rows(sql('known_offenders'))).toBeGreaterThan(0)
+    expect(rows(sql('warrants'))).toBe(0)
+    expect(warnings(result)).toContain(
+      "no data/bbi__evidence_log.sql: the bureau's evidence_log table will be empty",
+    )
+  })
+
+  it('lets a case add rows to the bureau-wide tables', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    const before = rows(bureau(await compileCases(casesDir)).tables[2]!.sql)
+    await writeFile(
+      path.join(dir, 'data/bbi__known_offenders.sql'),
+      "INSERT INTO known_offenders (id, full_name, alias, dob, last_address, record) VALUES\n  (900, 'Wilf Test', NULL, '1970-01-01', '1 Test Row', 'Testing.');",
+    )
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+    const offenders = bureau(result).tables.find((t) => t.name === 'known_offenders')!.sql
+    expect(rows(offenders)).toBe(before + 1)
+    expect(offenders).toContain("'Wilf Test'")
+  })
+
+  it('refuses a CREATE TABLE in rows added to a bureau-wide table', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await writeFile(path.join(dir, 'data/bbi__agents.sql'), 'CREATE TABLE agents (x TEXT);')
+    expect(errors(await compileCases(casesDir))).toContain(
+      "data/bbi__agents.sql adds rows to the bureau's agents: INSERTs only, no CREATE TABLE",
+    )
+  })
+
+  it('refuses bureau files the case may not supply', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await writeFile(path.join(dir, 'data/bbi__warrants.sql'), 'CREATE TABLE warrants (x TEXT);')
+    await writeFile(path.join(dir, 'data/bbi__diary.sql'), 'CREATE TABLE diary (x TEXT);')
+    const found = errors(await compileCases(casesDir))
+    expect(found).toContain(
+      'data/bbi__warrants.sql: warrants starts empty in every case; the game fills it as you play',
+    )
+    expect(found).toContain(
+      'data/bbi__diary.sql: the bureau has no table "diary" (see docs/WORLD.md)',
+    )
+  })
+
+  it("won't list the bureau as a source, or let a one-off take a bureau table's name", async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await edit(dir, 'case.yaml', (yaml) =>
+      yaml.replace(
+        'sources: # organisations in the Records Request app; table names are unique across all sources\n',
+        'sources: # organisations in the Records Request app; table names are unique across all sources\n  - id: bbi\n    name: Bellmont Bureau of Investigation\n    blurb: Us.\n    tables: [notes]\n  - id: gossip-bureau\n    name: Gossip Bureau\n    blurb: Them.\n    tables: [agents]\n',
+      ),
+    )
+    await writeFile(
+      path.join(dir, 'data/gossip-bureau__agents.sql'),
+      'CREATE TABLE agents (x TEXT);',
+    )
+    const found = errors(await compileCases(casesDir))
+    expect(found).toContainEqual(expect.stringContaining('"bbi" is the bureau'))
+    expect(found).toContain(
+      'table "agents" belongs to the bureau: give "gossip-bureau"\'s table another name',
+    )
+  })
+
+  it('lets solutions use the bureau files from the start', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await edit(dir, 'solution.sql', (sql) =>
+      sql.replace(
+        "SELECT phone FROM residents WHERE full_name = 'Ida Marsh';",
+        "SELECT r.phone FROM residents AS r JOIN persons_of_interest AS p ON p.full_name = r.full_name WHERE p.role = 'missing';",
+      ),
+    )
+    expect(errors(await compileCases(casesDir))).toEqual([])
+  })
+})
+
 describe('compileCases', () => {
   it('compiles the template without errors', async () => {
     await addCase('2027-01-04-template-copy')
@@ -144,6 +237,7 @@ describe('compileCases', () => {
     expect(bundle.date).toBe('2027-01-04')
     // Every regular organisation, in directory order; the case's own warrant stays.
     expect(bundle.sources.map((s) => [s.id, s.requiresWarrant])).toEqual([
+      ['bbi', false],
       ['civic-registry', false],
       ['parking-authority', false],
       ['apd', false],
@@ -155,7 +249,7 @@ describe('compileCases', () => {
       ['lyrebird', true],
       ['meridian-trust', false],
     ])
-    expect(bundle.sources[0]!.tables[0]!.sql).toContain('CREATE TABLE residents')
+    expect(bundle.sources[1]!.tables[0]!.sql).toContain('CREATE TABLE residents')
     expect(bundle.evidence).toEqual([
       expect.objectContaining({
         id: 'landlords-note',

@@ -98,9 +98,11 @@ cluery/
   .horizon/roadmap.md       the roadmap (Horizon)
   docs/                     design docs + visual references
   cases/                    handwritten cases (source of truth)
-  world/filler/             stand-in data for regular tables a case doesn't supply (generated)
     _template/
     2027-01-01-the-missing-ledger/
+  world/
+    bureau/                 the BBI's tables: bureau-wide rows, schemas of the per-case ones
+    filler/                 stand-in data for regular tables a case doesn't supply (generated)
   scripts/
     cases.ts                CLI: cases:build, cases:validate, cases:new
     cases/compile.ts        cases/ -> CaseBundle + schedule, with every validator check
@@ -116,7 +118,7 @@ cluery/
                             Desktop.tsx (in-game OS) with its apps (RecordsRequest.tsx, terminal, schema)
     case/                   case file viewer: briefing, evidence, report form
     investigation/          the case's database, table requests and warrants (React context)
-    world/organisations.ts  the regular organisations: names, blurbs, tables (shared with scripts/)
+    world/organisations.ts  the regular organisations and the bureau: names, tables (shared with scripts/)
     sql/                    sql.js worker + typed client API
     state/                  Zustand stores (progress, current case, settings)
     case/types.ts           shapes of the compiled case files (shared with scripts/)

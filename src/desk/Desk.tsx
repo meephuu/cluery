@@ -89,6 +89,7 @@ export function Desk() {
   return (
     <InvestigationProvider
       bundle={current.status === 'ready' ? current.bundle : undefined}
+      active={view === 'computer'}
       filingMs={reduce ? 0 : FILING_MS}
     >
       <main className="h-full">

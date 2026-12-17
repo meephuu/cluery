@@ -121,11 +121,14 @@ Apps on it:
 
 1. **Records Request**: a directory of every organisation in Bellmont, each with its emblem. Pick one,
    see what tables it holds, and "request" them. Organisations the case doesn't involve hand over
-   stand-in records, so working out who to ask is part of the case. Requested tables appear in your database. Some requests may need a
-   **warrant** (unlocked by answering a checkpoint), which gates the investigation.
+   stand-in records, so working out who to ask is part of the case. Requested tables appear in your
+   database. Some requests may need a **warrant** (unlocked by answering a checkpoint), which gates the
+   investigation. The BBI, your own agency, comes first: its files (persons of interest, evidence log,
+   known offenders, agents, warrants) are already on file, no request needed. Each warrant granted
+   becomes a row in `warrants`.
 2. **Query Terminal**: SQL editor (syntax highlighting, autocomplete from the schema), run button,
    results grid, error messages written in the game's voice, and query history.
-3. **Schema Viewer**: tables, columns, types, and sample rows of everything you have requested.
+3. **Schema Viewer**: tables, columns, types, and sample rows of everything on file or requested.
 4. (Later) **Mail**: messages from the chief, request confirmations, story beats.
 
 Only `SELECT` (and `WITH`) style read queries matter to the game. Writes are allowed but run on a

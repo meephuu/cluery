@@ -1,9 +1,9 @@
 // Compiles cases/ into public/cases/ when Vite starts. In dev it includes drafts, recompiles on every
-// change under cases/ or world/filler/ and reloads the page; case errors are logged without stopping the server.
+// change under cases/ or world/ and reloads the page; case errors are logged without stopping the server.
 // In a production build any case error fails the build.
 import path from 'node:path'
 import type { Plugin, ResolvedConfig } from 'vite'
-import { compileCases, FILLER_DIR, forgetFiller, formatIssues, writeCases } from './compile.ts'
+import { compileCases, forgetWorld, formatIssues, WORLD_DIR, writeCases } from './compile.ts'
 
 export function cases(): Plugin {
   let config: ResolvedConfig
@@ -45,9 +45,9 @@ export function cases(): Plugin {
       let timer: ReturnType<typeof setTimeout> | undefined
       const recompile = (file: string) => {
         const at = path.resolve(file)
-        const filler = at.startsWith(FILLER_DIR + path.sep)
-        if (!filler && !at.startsWith(casesDir + path.sep)) return
-        if (filler) forgetFiller()
+        const world = at.startsWith(WORLD_DIR + path.sep)
+        if (!world && !at.startsWith(casesDir + path.sep)) return
+        if (world) forgetWorld()
         clearTimeout(timer)
         timer = setTimeout(() => {
           compile(true)
@@ -55,7 +55,7 @@ export function cases(): Plugin {
             .catch((e: unknown) => config.logger.error(`[cases] ${String(e)}`, { timestamp: true }))
         }, 100)
       }
-      server.watcher.add([casesDir, FILLER_DIR])
+      server.watcher.add([casesDir, WORLD_DIR])
       server.watcher.on('add', recompile)
       server.watcher.on('change', recompile)
       server.watcher.on('unlink', recompile)

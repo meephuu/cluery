@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react'
+import { BbiSeal } from './BbiSeal'
 
 /**
  * Each organisation's emblem in the Records Request directory, drawn like the desktop's app glyphs:
  * one 24-unit grid, 1.5 stroke, square caps. One-off businesses in a case share the storefront.
  */
 export function OrgEmblem({ id, size }: { id: string; size: number }) {
+  // The bureau: its own seal.
+  if (id === 'bbi') {
+    return (
+      <span aria-hidden className="inline-flex shrink-0">
+        <BbiSeal size={size} />
+      </span>
+    )
+  }
   return (
     <svg
       aria-hidden

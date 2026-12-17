@@ -68,6 +68,7 @@ export function RecordsRequest({ live, state }: { live: boolean; state: DesktopS
                     {source.name}
                   </span>
                   <SourceLine
+                    onFile={source.onFile}
                     locked={isLocked(source)}
                     received={countReceived(source, requests)}
                     total={source.tables.length}
@@ -116,14 +117,24 @@ function countReceived(source: CaseSource, requests: Partial<Record<string, Tabl
 }
 
 function SourceLine({
+  onFile,
   locked,
   received,
   total,
 }: {
+  onFile: boolean
   locked: boolean
   received: number
   total: number
 }) {
+  const tables = `${total} table${total === 1 ? '' : 's'}`
+  if (onFile) {
+    return (
+      <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#b4a8f5]">
+        YOUR AGENCY · {tables.toUpperCase()}
+      </span>
+    )
+  }
   if (locked) {
     return (
       <span className="flex items-center gap-1.5 font-mono text-[10.5px] tracking-[0.12em] text-[#f29a8a]">
@@ -132,7 +143,6 @@ function SourceLine({
       </span>
     )
   }
-  const tables = `${total} table${total === 1 ? '' : 's'}`
   return (
     <span className="font-mono text-[11px] text-[#f3f5f7]/50">
       {received ? `${received} of ${tables} received` : tables}
@@ -196,6 +206,7 @@ function SourcePanel({ source, live }: { source: CaseSource; live: boolean }) {
               <td className="py-2 text-right">
                 <TableStatus
                   name={table.name}
+                  onFile={source.onFile}
                   locked={locked}
                   live={live}
                   filingMs={filingMs}
@@ -209,7 +220,9 @@ function SourcePanel({ source, live }: { source: CaseSource; live: boolean }) {
       </table>
 
       <p className="mt-auto pt-5 font-mono text-[11px] leading-[1.6] text-[#f3f5f7]/45">
-        Received tables go straight into your case database. Question them in the Query Terminal.
+        {source.onFile
+          ? 'The bureau’s files are already in your case database. Question them in the Query Terminal.'
+          : 'Received tables go straight into your case database. Question them in the Query Terminal.'}
       </p>
     </div>
   )
@@ -217,6 +230,7 @@ function SourcePanel({ source, live }: { source: CaseSource; live: boolean }) {
 
 function TableStatus({
   name,
+  onFile,
   locked,
   live,
   filingMs,
@@ -224,12 +238,36 @@ function TableStatus({
   onRequest,
 }: {
   name: string
+  /** The bureau's own file: never requested, only opened. */
+  onFile: boolean
   locked: boolean
   live: boolean
   filingMs: number
   state: TableRequest | undefined
   onRequest: () => void
 }) {
+  if (onFile) {
+    const rows =
+      state?.status === 'received'
+        ? ` · ${state.rowCount.toLocaleString('en-GB')} row${state.rowCount === 1 ? '' : 's'}`
+        : ''
+    if (state?.status === 'filing') {
+      return <span className="font-mono text-[11.5px] text-[#b4a8f5]/70">Opening file…</span>
+    }
+    if (state?.status === 'failed') {
+      return (
+        <span className="font-mono text-[11.5px] text-[#f29a8a]" title={state.message}>
+          File unavailable
+        </span>
+      )
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#b4a8f5]">
+        <CheckGlyph />
+        On file{rows}
+      </span>
+    )
+  }
   if (locked) {
     return (
       <span className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#f3f5f7]/40">

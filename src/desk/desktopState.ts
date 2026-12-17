@@ -15,6 +15,8 @@ export function useDesktop() {
   const [windows, setWindows] = useState<AppWindow[]>([])
   /** The organisation the Records Request app shows, or null for the first. */
   const [recordsSource, setRecordsSource] = useState<string | null>(null)
+  /** The table the Schema Viewer shows, or null for the first on file. */
+  const [schemaTable, setSchemaTable] = useState<string | null>(null)
 
   const focus = useCallback((id: AppId) => {
     setWindows((ws) => {
@@ -46,6 +48,8 @@ export function useDesktop() {
     move,
     recordsSource,
     setRecordsSource,
+    schemaTable,
+    setSchemaTable,
   }
 }
 

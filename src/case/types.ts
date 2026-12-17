@@ -3,7 +3,7 @@
 
 import type { AnswerKind } from '../lib/answers.ts'
 
-export const CASE_FORMAT_VERSION = 1
+export const CASE_FORMAT_VERSION = 2
 
 /** SQL concepts a case can list in `concepts:`. Add new ones here. */
 export const SQL_CONCEPTS = [
@@ -56,6 +56,8 @@ export interface CaseSource {
   blurb: string
   /** Locked until an objective that lists this source in `unlocks` is solved. */
   requiresWarrant: boolean
+  /** The bureau's own files: in the database from the start, never requested. */
+  onFile: boolean
   tables: CaseTable[]
 }
 

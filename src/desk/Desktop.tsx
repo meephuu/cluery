@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { caseLabel, type CurrentCase } from '../case/load'
 import { BbiSeal } from './BbiSeal'
 import { RecordsRequest } from './RecordsRequest'
+import { SchemaViewer } from './SchemaViewer'
 import type { AppId, AppWindow, DesktopState } from './desktopState'
 
 /**
@@ -58,7 +59,7 @@ const TASKBAR_HEIGHT = 44
 const WINDOW_SIZE: Record<AppId, { width: number; height: number }> = {
   records: { width: 860, height: 560 },
   query: { width: 600, height: 272 },
-  schema: { width: 600, height: 272 },
+  schema: { width: 860, height: 660 },
 }
 
 export function Desktop({
@@ -350,6 +351,8 @@ function Window({
 
       {app.id === 'records' ? (
         <RecordsRequest live={live} state={state} />
+      ) : app.id === 'schema' ? (
+        <SchemaViewer live={live} state={state} />
       ) : (
         <ComingOnline app={app} />
       )}

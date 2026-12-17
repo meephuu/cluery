@@ -17,6 +17,7 @@ import {
 } from '../../src/case/types.ts'
 import { hashAnswer, normaliseAnswer } from '../../src/lib/answers.ts'
 import {
+  BUREAU,
   REGULAR_ORGANISATIONS,
   REGULAR_TABLE_NAMES,
   directoryOrder,
@@ -67,8 +68,12 @@ export interface CompileOptions {
 export const MIN_ROWS = 50
 export const MAX_ROWS = 500
 
+/** Data shared by every case: stand-in tables and the bureau's own files. */
+export const WORLD_DIR = path.resolve(import.meta.dirname, '../../world')
 /** Stand-in data for regular tables a case doesn't supply (scripts/world/filler.ts writes it). */
-export const FILLER_DIR = path.resolve(import.meta.dirname, '../../world/filler')
+export const FILLER_DIR = path.join(WORLD_DIR, 'filler')
+/** The bureau's tables: bureau-wide rows, and the schemas of the tables a case or the game fills. */
+export const BUREAU_DIR = path.join(WORLD_DIR, 'bureau')
 
 let sqlJs: Promise<SqlJsStatic> | undefined
 
@@ -247,7 +252,7 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
   if (!briefing) error('briefing.md is missing or empty')
 
   const { evidence, assets } = await readEvidence(dir, meta.id, error, warn)
-  const tables = await readTables(dir, meta, error)
+  const { tables, bureauFiles } = await readTables(dir, meta, error)
   const answers = await readAnswers(dir, meta, error)
   const queries = await readSolutionQueries(dir, meta, error)
 
@@ -256,10 +261,11 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
   // SQL: every table loads on its own, then every objective is solvable with an answer that matches.
   const SQL = await loadSqlJs()
   checkTables(SQL, meta, tables, error, warn)
+  const bureau = await buildBureau(SQL, bureauFiles, error, warn)
   if (issues.some((i) => i.level === 'error')) return done()
-  checkSolutions(SQL, meta, tables, queries, answers, error)
+  checkSolutions(SQL, meta, tables, bureau, queries, answers, error)
   if (issues.some((i) => i.level === 'error')) return done()
-  const sources = await buildSources(SQL, meta, tables, error)
+  const sources = await buildSources(SQL, meta, tables, bureau, error)
   if (issues.some((i) => i.level === 'error')) return done()
 
   const objectives: CaseObjective[] = []
@@ -334,8 +340,14 @@ function checkStructure(meta: CaseYaml, error: Report, warn: Report) {
     error('at least one source must be open from the start')
 
   // Regular organisations keep their name and tables (docs/WORLD.md); one-offs can't take a regular
-  // table's name, since every regular table is in every case.
+  // or bureau table's name, since those tables are in every case.
   for (const source of meta.sources) {
+    if (source.id === BUREAU.id) {
+      error(
+        `"${BUREAU.id}" is the bureau: its tables are on file from the start, so it isn't listed under sources (add data/bbi__<table>.sql files instead)`,
+      )
+      continue
+    }
     const regular = REGULAR_ORGANISATIONS.find((o) => o.id === source.id)
     if (regular) {
       if (source.name !== regular.name) {
@@ -348,7 +360,9 @@ function checkStructure(meta: CaseYaml, error: Report, warn: Report) {
       }
     } else {
       for (const name of source.tables) {
-        if (REGULAR_TABLE_NAMES.has(name)) {
+        if (BUREAU.tables.some((t) => t.name === name)) {
+          error(`table "${name}" belongs to the bureau: give "${source.id}"'s table another name`)
+        } else if (REGULAR_TABLE_NAMES.has(name)) {
           error(
             `table "${name}" belongs to a regular organisation: give "${source.id}"'s table another name`,
           )
@@ -409,6 +423,8 @@ interface TableFile {
 /** Data files by table name. Every listed table needs one, and every file must be listed. */
 async function readTables(dir: string, meta: CaseYaml, error: Report) {
   const tables = new Map<string, TableFile>()
+  /** data/bbi__<table>.sql: the case's part of the bureau's files, not listed in case.yaml. */
+  const bureauFiles = new Map<string, TableFile>()
   const dataDir = path.join(dir, 'data')
   const files = existsSync(dataDir) ? (await readdir(dataDir)).sort() : []
   const listed = new Map(meta.sources.flatMap((s) => s.tables.map((t) => [`${s.id}__${t}`, s.id])))
@@ -420,6 +436,17 @@ async function readTables(dir: string, meta: CaseYaml, error: Report) {
       continue
     }
     const [, source, table] = match as unknown as [string, string, string]
+    if (source === BUREAU.id) {
+      const kind = BUREAU.tables.find((t) => t.name === table)?.kind
+      if (!kind) error(`data/${file}: the bureau has no table "${table}" (see docs/WORLD.md)`)
+      else if (kind === 'game') {
+        error(`data/${file}: ${table} starts empty in every case; the game fills it as you play`)
+      } else {
+        const sql = (await readText(path.join(dataDir, file))).trim()
+        bureauFiles.set(table, { file, source, sql })
+      }
+      continue
+    }
     if (!listed.has(`${source}__${table}`)) {
       error(`data/${file}: table "${table}" is not listed under source "${source}" in case.yaml`)
       continue
@@ -430,7 +457,7 @@ async function readTables(dir: string, meta: CaseYaml, error: Report) {
     const table = key.slice(source.length + 2)
     if (!tables.has(table)) error(`missing data file data/${key}.sql`)
   }
-  return tables
+  return { tables, bureauFiles }
 }
 
 /** Normalised plain answers by objective id, from solution.md's front matter. */
@@ -565,23 +592,78 @@ function checkTables(
   }
 }
 
-let fillerFiles: Promise<Map<string, string>> | undefined
-/** Read world/filler/ again on the next compile (the dev server calls it when the files change). */
-export function forgetFiller(): void {
-  fillerFiles = undefined
+const worldFiles = new Map<string, Promise<Map<string, string>>>()
+/** Read world/ again on the next compile (the dev server calls it when the files change). */
+export function forgetWorld(): void {
+  worldFiles.clear()
 }
-/** world/filler/*.sql by table name. */
-function readFiller(): Promise<Map<string, string>> {
-  fillerFiles ??= (async () => {
-    const files = new Map<string, string>()
-    if (!existsSync(FILLER_DIR)) return files
-    for (const file of await readdir(FILLER_DIR)) {
-      const match = DATA_FILE.exec(file)
-      if (match) files.set(match[2], await readText(path.join(FILLER_DIR, file)))
+/** The `<source>__<table>.sql` files of a world/ folder, by table name. */
+function readWorld(dir: string): Promise<Map<string, string>> {
+  let files = worldFiles.get(dir)
+  if (!files) {
+    files = (async () => {
+      const found = new Map<string, string>()
+      if (!existsSync(dir)) return found
+      for (const file of await readdir(dir)) {
+        const match = DATA_FILE.exec(file)
+        if (match) found.set(match[2], (await readText(path.join(dir, file))).trim())
+      }
+      return found
+    })()
+    worldFiles.set(dir, files)
+  }
+  return files
+}
+
+/**
+ * The bureau's tables, on file from the start (BUREAU in src/world/organisations.ts): a case's own
+ * persons_of_interest and evidence_log (empty if it has none), the bureau-wide known_offenders and agents
+ * plus any rows the case adds, and warrants, empty until the game grants one.
+ */
+async function buildBureau(
+  SQL: SqlJsStatic,
+  files: Map<string, TableFile>,
+  error: Report,
+  warn: Report,
+): Promise<CaseTable[]> {
+  const world = await readWorld(BUREAU_DIR)
+  const out: CaseTable[] = []
+  for (const { name, kind } of BUREAU.tables) {
+    const worldFile = `world/bureau/${BUREAU.id}__${name}.sql`
+    const base = world.get(name)
+    if (!base) {
+      error(`missing ${worldFile}`)
+      continue
     }
-    return files
-  })()
-  return fillerFiles
+    const own = files.get(name)
+    let sql = base
+    let from = worldFile
+    if (kind === 'case') {
+      if (own) [sql, from] = [own.sql, `data/${own.file}`]
+      else warn(`no data/${BUREAU.id}__${name}.sql: the bureau's ${name} table will be empty`)
+    } else if (kind === 'world' && own) {
+      if (/\bCREATE\s+TABLE\b/i.test(own.sql)) {
+        error(`data/${own.file} adds rows to the bureau's ${name}: INSERTs only, no CREATE TABLE`)
+        continue
+      }
+      ;[sql, from] = [`${base}\n\n${own.sql}`, `data/${own.file}`]
+    }
+    const db = new SQL.Database()
+    try {
+      db.exec(sql)
+      const created = userTables(db)
+      if (created.length !== 1 || created[0] !== name) {
+        error(
+          `${from} must create exactly one table, "${name}" (it created: ${created.join(', ') || 'none'})`,
+        )
+      } else out.push({ name, sql })
+    } catch (e) {
+      error(`${from} fails to load: ${(e as Error).message}`)
+    } finally {
+      db.close()
+    }
+  }
+  return out
 }
 
 function sqlLiteral(value: unknown): string {
@@ -600,15 +682,16 @@ async function buildSources(
   SQL: SqlJsStatic,
   meta: CaseYaml,
   tables: Map<string, TableFile>,
+  bureau: CaseTable[],
   error: Report,
 ): Promise<CaseSource[]> {
-  const filler = await readFiller()
+  const filler = await readWorld(FILLER_DIR)
 
-  // Every text value in the case's own data.
+  // Every text value in the case's own data, the bureau's files included.
   const caseValues = new Set<string>()
   const all = new SQL.Database()
   try {
-    for (const { sql } of tables.values()) all.exec(sql)
+    for (const { sql } of [...tables.values(), ...bureau]) all.exec(sql)
     for (const name of userTables(all)) {
       for (const row of all.exec(`SELECT * FROM "${name}"`)[0]?.values ?? []) {
         for (const value of row) if (typeof value === 'string') caseValues.add(value)
@@ -648,7 +731,16 @@ async function buildSources(
     }
   }
 
-  const sources: CaseSource[] = []
+  const sources: CaseSource[] = [
+    {
+      id: BUREAU.id,
+      name: BUREAU.name,
+      blurb: BUREAU.blurb,
+      requiresWarrant: false,
+      onFile: true,
+      tables: bureau,
+    },
+  ]
   for (const org of REGULAR_ORGANISATIONS) {
     const own = meta.sources.find((s) => s.id === org.id)
     const ownTables = (own?.tables ?? []).map((name) => ({ name, sql: tables.get(name)!.sql }))
@@ -661,6 +753,7 @@ async function buildSources(
       name: org.name,
       blurb: own?.blurb ?? org.blurb,
       requiresWarrant: own?.requires_warrant ?? false,
+      onFile: false,
       tables: [...ownTables, ...fill],
     })
   }
@@ -671,6 +764,7 @@ async function buildSources(
       name: source.name,
       blurb: source.blurb,
       requiresWarrant: source.requires_warrant,
+      onFile: false,
       tables: source.tables.map((name) => ({ name, sql: tables.get(name)!.sql })),
     })
   }
@@ -702,6 +796,7 @@ function checkSolutions(
   SQL: SqlJsStatic,
   meta: CaseYaml,
   tables: Map<string, TableFile>,
+  bureau: CaseTable[],
   queries: Map<string, string>,
   answers: Map<string, string[]>,
   error: Report,
@@ -716,6 +811,8 @@ function checkSolutions(
     for (const objective of [...pending.values()]) {
       const db = new SQL.Database()
       try {
+        // The bureau's files are on the terminal from the start.
+        for (const { sql } of bureau) db.exec(sql)
         for (const source of meta.sources) {
           if (!available.has(source.id)) continue
           for (const name of source.tables) db.exec(tables.get(name)!.sql)

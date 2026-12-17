@@ -112,12 +112,59 @@ export const REGULAR_ORGANISATIONS: RegularOrganisation[] = [
   },
 ]
 
+/**
+ * Where a bureau table's rows come from:
+ * - `case`: the case's own data file (data/bbi__<table>.sql); empty if the case has none.
+ * - `world`: world/bureau/bbi__<table>.sql, the same in every case; a case may add rows with a data
+ *   file of INSERTs only.
+ * - `game`: starts empty (world/bureau holds its CREATE TABLE); the game adds rows as you play.
+ */
+export type BureauTableKind = 'case' | 'world' | 'game'
+
+export interface BureauTable {
+  name: string
+  kind: BureauTableKind
+}
+
+/**
+ * The player's own agency. Its tables are on file from the start: no request, no warrant. Listed first in
+ * the Records Request app.
+ */
+export const BUREAU = {
+  id: 'bbi',
+  name: 'Bellmont Bureau of Investigation',
+  blurb: 'Your own agency. Its files are already on your terminal: no request needed.',
+  tables: [
+    { name: 'persons_of_interest', kind: 'case' },
+    { name: 'evidence_log', kind: 'case' },
+    { name: 'known_offenders', kind: 'world' },
+    { name: 'agents', kind: 'world' },
+    { name: 'warrants', kind: 'game' },
+  ] satisfies BureauTable[] as BureauTable[],
+}
+
+/** The judge who signs the bureau's warrants (docs/WORLD.md). */
+export const WARRANT_JUDGE = 'Honora Steele'
+
 export const REGULAR_TABLE_NAMES: ReadonlySet<string> = new Set(
   REGULAR_ORGANISATIONS.flatMap((o) => o.tables.map((t) => t.name)),
 )
 
-/** Directory order: by name, ignoring a leading "The", so one-off businesses mix in with the rest. */
-export function directoryOrder(a: { name: string }, b: { name: string }): number {
+/** Table names a case's one-off businesses can't use: every regular and bureau table. */
+export const RESERVED_TABLE_NAMES: ReadonlySet<string> = new Set([
+  ...REGULAR_TABLE_NAMES,
+  ...BUREAU.tables.map((t) => t.name),
+])
+
+/**
+ * Directory order: the bureau first, then by name, ignoring a leading "The", so one-off businesses mix in
+ * with the rest.
+ */
+export function directoryOrder(
+  a: { id: string; name: string },
+  b: { id: string; name: string },
+): number {
+  if ((a.id === BUREAU.id) !== (b.id === BUREAU.id)) return a.id === BUREAU.id ? -1 : 1
   const key = (name: string) => name.replace(/^the\s+/i, '')
   return key(a.name).localeCompare(key(b.name), 'en')
 }

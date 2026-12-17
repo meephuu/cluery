@@ -45,7 +45,7 @@ the game are in `src/world/organisations.ts`: keep it in step with this file.
 
 | Organisation                           | Source id           | Level | Role in the game                                   |
 | -------------------------------------- | ------------------- | ----- | -------------------------------------------------- |
-| Bellmont Bureau of Investigation (BBI) | (none)              | State | The player's agency: its reports come as evidence  |
+| Bellmont Bureau of Investigation (BBI) | `bbi`               | State | The player's agency: its own files are on file     |
 | Ashbury Police Department (APD)        | `apd`               | City  | City police: patrols, first reports, local arrests |
 | The Bellmont Clarion                   | (none)              | State | Serious morning paper: clippings in evidence       |
 | The Evening Lantern                    | (none)              | City  | Ashbury's evening paper, louder headlines          |
@@ -58,13 +58,15 @@ the game are in `src/world/organisations.ts`: keep it in step with this file.
 | Bellmont Turnpike Authority            | `turnpike`          | State | Toll gates on the state roads                      |
 | Ashbury Rapid Transit (ART)            | `art`               | City  | Metro and buses, paid with the Sparrow Card        |
 | The Halcyon                            | `halcyon`           | City  | Ashbury's grand hotel: art deco, a ballroom        |
-| Bellmont Superior Court                | (none)              | State | Signs the warrants: shows up as the warrant itself |
+| Bellmont Superior Court                | (none)              | State | Signs the warrants (Judge Honora Steele)           |
 
 ## The detective
 
 - **The player is an agent of the BBI**, working out of the Bureau's Ashbury office. Cases come to the BBI
   when they cross the state or outgrow the city; the Ashbury PD files the first report and hands over.
 - **Bureau Chief Dolores Vane** runs the office and assigns the cases. Dry, demanding, fair.
+- **Judge Honora Steele** of the Bellmont Superior Court signs the bureau's warrants. Every warrant row
+  names her.
 - **The desk newspaper is The Evening Lantern**: read at night under the lamp, loud headlines that tease
   today's case. The Bellmont Clarion still turns up in evidence.
 
@@ -84,6 +86,64 @@ A new table or column is added here first, then used.
   them can be loaded together in one case.
 - Plates look like `ASH-0417`: `ASH` for Ashbury, other three-letter codes for the rest of Bellmont.
   Phones look like `555-0142`. Licence numbers look like `BL-482913`.
+
+### Bellmont Bureau of Investigation (`bbi`)
+
+The player's own agency. Its tables are **on file**: in the case database from the start, never requested,
+and listed first in the Records Request app. A case never lists `bbi` under `sources:`. Three kinds:
+
+- **The case's file**: `persons_of_interest` and `evidence_log`. A case supplies them as
+  `data/bbi__<table>.sql` (CREATE TABLE + INSERTs), holding only what the bureau knows when the case opens,
+  never the answer. Leave one out and it's an empty table (the validator warns).
+- **Bureau-wide**: `known_offenders` and `agents`, the same in every case, in `world/bureau/`. A case may
+  add rows with `data/bbi__<table>.sql`, INSERTs only. Keep offenders' records away from the case's crime,
+  or they become a red herring nothing rules out.
+- **Kept by the game**: `warrants` starts empty; the game adds a row each time a checkpoint wins a warrant.
+
+The player is Agent A-1147 and isn't in `agents` until their name is decided.
+
+```sql
+CREATE TABLE persons_of_interest (
+  id INTEGER PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  role TEXT NOT NULL,       -- victim, witness, suspect or missing
+  link TEXT NOT NULL,       -- how they are tied to the case
+  added_on TEXT NOT NULL    -- YYYY-MM-DD
+);
+
+CREATE TABLE evidence_log (
+  item_no TEXT PRIMARY KEY, -- case number and item, e.g. 001-03
+  description TEXT NOT NULL,
+  found_at TEXT NOT NULL,   -- where it was found
+  found_on TEXT NOT NULL,   -- YYYY-MM-DD HH:MM:SS
+  logged_by TEXT NOT NULL   -- the agent who logged it (agents.full_name)
+);
+
+CREATE TABLE known_offenders (
+  id INTEGER PRIMARY KEY,
+  full_name TEXT NOT NULL,
+  alias TEXT,               -- street name, NULL if none
+  dob TEXT NOT NULL,
+  last_address TEXT NOT NULL,
+  record TEXT NOT NULL      -- past convictions, in short
+);
+
+CREATE TABLE agents (
+  agent_no TEXT PRIMARY KEY, -- e.g. A-1147
+  full_name TEXT NOT NULL,
+  rank TEXT NOT NULL,
+  office TEXT NOT NULL,
+  joined_on TEXT NOT NULL
+);
+
+CREATE TABLE warrants (
+  id INTEGER PRIMARY KEY,
+  source TEXT NOT NULL,     -- the organisation whose records it opens
+  granted_at TEXT NOT NULL, -- YYYY-MM-DD HH:MM:SS, the player's clock
+  judge TEXT NOT NULL,
+  reason TEXT NOT NULL
+);
+```
 
 ### Ashbury Police Department (`apd`)
 
@@ -329,5 +389,5 @@ CREATE TABLE key_card_log (
 
 ## Still to decide
 
-- The detective's own name and rank, or whether the player stays "you".
-- Later: a recurring judge at the Superior Court who signs the warrants.
+- The detective's own name and rank, or whether the player stays "you". Once decided, add them to
+  `world/bureau/bbi__agents.sql` as A-1147.

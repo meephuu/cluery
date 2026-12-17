@@ -27,6 +27,7 @@ const BUNDLE: CaseBundle = {
       name: 'Bellmont Motor Registry',
       blurb: 'Every vehicle registered in Bellmont.',
       requiresWarrant: false,
+      onFile: false,
       tables: [
         { name: 'vehicles', sql: 'CREATE TABLE vehicles (plate TEXT); -- 3 rows' },
         { name: 'stolen_reports', sql: 'CREATE TABLE stolen_reports (plate TEXT); -- 1 rows' },
@@ -37,6 +38,7 @@ const BUNDLE: CaseBundle = {
       name: 'Quickline Van Hire',
       blurb: 'Rental records. It takes a warrant.',
       requiresWarrant: true,
+      onFile: false,
       tables: [{ name: 'rentals', sql: 'CREATE TABLE rentals (plate TEXT); -- 2 rows' }],
     },
   ],
@@ -57,7 +59,20 @@ function fakeDatabase(options: { fail?: () => boolean } = {}) {
       return Promise.resolve()
     },
     schema: () => Promise.resolve(tables.map((t) => ({ ...t, columns: [] }))),
-    query: () => Promise.reject(new Error('not used')),
+    query: () =>
+      Promise.resolve({
+        results: [
+          {
+            sql: '',
+            columns: ['plate'],
+            rows: [['ASH-0001']],
+            rowCount: 1,
+            truncated: false,
+            rowsModified: 0,
+          },
+        ],
+        durationMs: 0,
+      }),
     restore: () => Promise.resolve(),
     reset: () => Promise.resolve(),
     dispose: () => {},
@@ -84,13 +99,14 @@ function Harness() {
   )
 }
 
-function setup(options: { bundle?: CaseBundle; fail?: () => boolean } = {}) {
+function setup(options: { bundle?: CaseBundle; fail?: () => boolean; active?: boolean } = {}) {
   const db = fakeDatabase({ fail: options.fail })
   let created = 0
   const bundle = 'bundle' in options ? options.bundle : BUNDLE
   render(
     <InvestigationProvider
       bundle={bundle}
+      active={options.active}
       filingMs={0}
       createClient={() => {
         created++
@@ -166,6 +182,29 @@ describe('RecordsRequest', () => {
     expect(tab(/quickline/i)).toHaveAttribute('aria-selected', 'true')
     await user.keyboard('{ArrowDown}')
     expect(tab(/motor registry/i)).toHaveFocus()
+  })
+
+  it('shows the bureau first, its files on file from the start', async () => {
+    const bundle: CaseBundle = {
+      ...BUNDLE,
+      sources: [
+        {
+          id: 'bbi',
+          name: 'Bellmont Bureau of Investigation',
+          blurb: 'Your own agency.',
+          requiresWarrant: false,
+          onFile: true,
+          tables: [{ name: 'agents', sql: 'CREATE TABLE agents (name TEXT); -- 10 rows' }],
+        },
+        ...BUNDLE.sources,
+      ],
+    }
+    setup({ bundle, active: true })
+    expect(tab(/bureau of investigation/i)).toHaveAttribute('aria-selected', 'true')
+    expect(tab(/bureau of investigation/i)).toHaveTextContent(/your agency · 1 table/i)
+    expect(await within(panel()).findByText(/on file · 10 rows/i)).toBeVisible()
+    expect(within(panel()).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(panel()).getByText(/already in your case database/i)).toBeVisible()
   })
 
   it('says so when there is no case', () => {

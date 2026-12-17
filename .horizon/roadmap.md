@@ -94,7 +94,17 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
   - [ ] Autocomplete from requested tables
   - [ ] Query history
-- [ ] Schema Viewer app {#t20 tags:computer}
+- [x] Schema Viewer app {#t20 tags:computer}
+  Received tables by organisation; columns, types, keys, shared columns ("also in") and the first 5 rows
+  in a ResultGrid the Query Terminal can reuse.
+- [x] The bureau's own tables, on file from the start {tags:computer,cases}
+  BBI first in Records Request, no request needed: persons_of_interest and evidence_log per case,
+  known_offenders and agents bureau-wide (world/bureau/), warrants kept by the game.
+  - [x] Schemas in WORLD.md, judge Honora Steele
+  - [x] world/bureau/ files and the sample case's files
+  - [x] Build and validator: bureau source, checks, solutions see the bureau
+  - [x] Load on first use of the computer; granted warrants become rows
+  - [x] "On file" in Records Request
 - [ ] Case report form and answer checking {#t21 priority:high tags:ui}
 - [ ] Checkpoints and warrants that unlock protected sources {#t22 priority:high tags:cases}
   Bank and phone records stay locked until a checkpoint question is solved.

@@ -3,13 +3,23 @@
 // in InvestigationProvider; components read it with useInvestigation().
 import { createContext, useContext } from 'react'
 import type { CaseBundle, CaseSource } from '../case/types'
-import type { SqlClient } from '../sql'
+import type { ColumnSchema, SqlClient, SqlValue } from '../sql'
+
+/** How many rows of each received table the Schema Viewer shows. */
+export const SAMPLE_ROWS = 5
+
+/** A received table as the records office handed it over: its columns and its first rows. */
+export interface ReceivedTable {
+  status: 'received'
+  rowCount: number
+  columns: ColumnSchema[]
+  /** The first SAMPLE_ROWS rows, in the order of `columns`. */
+  sample: SqlValue[][]
+}
 
 /** Where one table's request stands. A table with no entry has not been requested. */
 export type TableRequest =
-  | { status: 'filing' }
-  | { status: 'received'; rowCount: number }
-  | { status: 'failed'; message: string }
+  { status: 'filing' } | ReceivedTable | { status: 'failed'; message: string }
 
 export interface Investigation {
   /** The case being worked, or undefined while there is none. */

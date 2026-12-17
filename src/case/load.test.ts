@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { caseLabel, localDate, pickCase } from './load'
-import type { Schedule, ScheduleEntry } from './types'
+import { CASE_FORMAT_VERSION, type Schedule, type ScheduleEntry } from './types'
 
 const entry = (id: string, date: string | null): ScheduleEntry => ({
   id,
@@ -11,7 +11,10 @@ const entry = (id: string, date: string | null): ScheduleEntry => ({
   difficulty: 1,
   tagline: '',
 })
-const schedule = (...cases: ScheduleEntry[]): Schedule => ({ formatVersion: 1, cases })
+const schedule = (...cases: ScheduleEntry[]): Schedule => ({
+  formatVersion: CASE_FORMAT_VERSION,
+  cases,
+})
 
 describe('pickCase', () => {
   it('takes the latest scheduled case up to today', () => {
