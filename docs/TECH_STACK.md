@@ -115,7 +115,8 @@ cluery/
   src/
     app/                    app shell, routes, providers
     desk/                   desk scene + objects (folders, mug, pen, lamp...), and the computer:
-                            Desktop.tsx (in-game OS) with its apps (RecordsRequest.tsx, terminal, schema)
+                            Desktop.tsx (in-game OS) with its apps (RecordsRequest.tsx, QueryTerminal.tsx
+                            with the lazy-loaded SqlEditor.tsx, SchemaViewer.tsx)
     case/                   case file viewer: briefing, evidence, report form
     investigation/          the case's database, table requests and warrants (React context)
     world/organisations.ts  the regular organisations and the bureau: names, tables (shared with scripts/)

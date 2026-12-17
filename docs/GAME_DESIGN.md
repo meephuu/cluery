@@ -126,13 +126,14 @@ Apps on it:
    investigation. The BBI, your own agency, comes first: its files (persons of interest, evidence log,
    known offenders, agents, warrants) are already on file, no request needed. Each warrant granted
    becomes a row in `warrants`.
-2. **Query Terminal**: SQL editor (syntax highlighting, autocomplete from the schema), run button,
-   results grid, error messages written in the game's voice, and query history.
+2. **Query Terminal**: SQL editor above (syntax highlighting, autocomplete from the tables you hold,
+   Ctrl/Cmd+Enter to run), results grid below. Errors show SQLite's message for now; later they're
+   written in the game's voice, and there's a query history.
 3. **Schema Viewer**: tables, columns, types, and sample rows of everything on file or requested.
 4. (Later) **Mail**: messages from the chief, request confirmations, story beats.
 
-Only `SELECT` (and `WITH`) style read queries matter to the game. Writes are allowed but run on a
-throwaway copy, and there is a "reset database" button.
+Only `SELECT` (and `WITH`) style read queries matter to the game. Writes are allowed and stay until the
+player presses "Restore tables", which puts every table back as it was handed over.
 
 ## 5. Tone and writing
 

@@ -80,10 +80,10 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
     Item is our own art; the tag (case no., item no., found where/when, bagged by) is real text, never in the image.
     Pick up and turn over to read the tag. Works with the magnifying glass (#t32).
   - [ ] Evidence bag in the case format: evidence/NN-bag-<name>.md with item image and tag fields in front matter, officer's note as body; update CASE_FORMAT.md, schema, validator, template
-- [/] In-game OS shell on the computer {#t17 tags:computer}
+- [x] In-game OS shell on the computer {#t17 tags:computer}
   - [x] Bureau desktop: BBI seal, three app icons, taskbar with case and clock, draggable app windows
   - [x] Full-screen dive: the hologram straightens and grows to fill the window, then hands over
-  - [ ] Real app contents in the windows (#t18, #t19, #t20)
+  - [x] Real app contents in the windows (#t18, #t19, #t20)
 - [x] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
   Directory + detail window; tables requested one at a time with a short filing beat, then loaded into
   the case database (src/investigation). Warrant sources are listed but sealed.
@@ -91,8 +91,13 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
 - [ ] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
   world/filler is a small temporary set (about 10 to 25 rows a table) for now.
-- [ ] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
-  - [ ] Autocomplete from requested tables
+- [/] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
+  Editor above, results below. CodeMirror loads with the terminal (a plain text box if it can't);
+  Ctrl/Cmd+Enter runs; writes stay until "Restore tables"; errors show SQLite's message for now.
+  - [x] CodeMirror editor, Run, results grid, plain error messages
+  - [x] Autocomplete from requested tables
+  - [x] Restore tables (undo the player's writes)
+  - [ ] Errors in the game's voice
   - [ ] Query history
 - [x] Schema Viewer app {#t20 tags:computer}
   Received tables by organisation; columns, types, keys, shared columns ("also in") and the first 5 rows

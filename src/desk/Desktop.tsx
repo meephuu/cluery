@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { caseLabel, type CurrentCase } from '../case/load'
 import { BbiSeal } from './BbiSeal'
+import { QueryTerminal } from './QueryTerminal'
 import { RecordsRequest } from './RecordsRequest'
 import { SchemaViewer } from './SchemaViewer'
 import type { AppId, AppWindow, DesktopState } from './desktopState'
@@ -17,8 +18,6 @@ import type { AppId, AppWindow, DesktopState } from './desktopState'
 interface App {
   id: AppId
   name: string
-  /** What the app is for, shown while it is coming online. */
-  purpose: string
   /** Its accent: a small notch on the icon and the window's title bar. */
   accent: string
   Glyph: (props: { size: number }) => ReactNode
@@ -28,21 +27,18 @@ const APPS: App[] = [
   {
     id: 'records',
     name: 'Records Request',
-    purpose: 'Ask Bellmont’s organisations to hand over their tables.',
     accent: '#f2c27b',
     Glyph: RecordsGlyph,
   },
   {
     id: 'query',
     name: 'Query Terminal',
-    purpose: 'Question the tables you hold, in SQL.',
     accent: '#f3f5f7',
     Glyph: QueryGlyph,
   },
   {
     id: 'schema',
     name: 'Schema Viewer',
-    purpose: 'See what each table holds and how the tables link up.',
     accent: '#b4a8f5',
     Glyph: SchemaGlyph,
   },
@@ -55,10 +51,10 @@ export const SCREEN_BACKGROUND =
   'radial-gradient(ellipse 70% 80% at 50% 44%, #15171a 0%, #0b0c0e 55%, #060708 100%)'
 
 const TASKBAR_HEIGHT = 44
-/** Window sizes: an app that's built gets the room it needs; the rest still say they're coming. */
+/** Window sizes: each app gets the room it needs. */
 const WINDOW_SIZE: Record<AppId, { width: number; height: number }> = {
   records: { width: 860, height: 560 },
-  query: { width: 600, height: 272 },
+  query: { width: 860, height: 600 },
   schema: { width: 860, height: 660 },
 }
 
@@ -114,7 +110,12 @@ export function Desktop({
         if (live && e.target === e.currentTarget) setSelected(null)
       }}
       onKeyDown={(e) => {
-        // Esc closes the front window before it puts the computer down.
+        // Esc closes the front window before it puts the computer down, unless something in the
+        // window used it (the editor closing its suggestions).
+        if (e.defaultPrevented) {
+          if (e.key === 'Escape') e.stopPropagation()
+          return
+        }
         const front = windows.at(-1)
         if (live && e.key === 'Escape' && front) {
           e.stopPropagation()
@@ -262,7 +263,11 @@ function Window({
   const size = WINDOW_SIZE[app.id]
 
   useEffect(() => {
-    if (live && front) root.current?.focus({ preventScroll: true })
+    // Coming to the front takes the keyboard, unless the click that brought it there already put it
+    // somewhere inside (the editor).
+    if (live && front && !root.current?.contains(document.activeElement)) {
+      root.current?.focus({ preventScroll: true })
+    }
   }, [live, front])
 
   /** Drag by the title bar, kept on the screen above the taskbar. */
@@ -354,37 +359,9 @@ function Window({
       ) : app.id === 'schema' ? (
         <SchemaViewer live={live} state={state} />
       ) : (
-        <ComingOnline app={app} />
+        <QueryTerminal live={live} state={state} />
       )}
     </motion.div>
-  )
-}
-
-/** The body of an app that is not built yet. */
-function ComingOnline({ app }: { app: App }) {
-  return (
-    <div className="flex flex-1 gap-7 px-8 py-7">
-      <span className="mt-1 text-[#f3f5f7]/80">
-        <app.Glyph size={44} />
-      </span>
-      <div className="flex flex-1 flex-col">
-        <p className="text-[19px] leading-snug font-semibold text-balance">
-          {app.name} is coming online.
-        </p>
-        <p className="mt-2 max-w-[46ch] text-[14px] leading-[1.55] text-[#f3f5f7]/70">
-          {app.purpose} Bureau IT is still wiring it into this terminal.
-        </p>
-        <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 border-t border-[#f3f5f7]/12 pt-3 font-mono text-[11.5px]">
-          <dt className="text-[#f3f5f7]/45">STATUS</dt>
-          <dd className="flex items-center gap-2 text-[#f2c27b]">
-            <span className="h-[6px] w-[6px] bg-[#f2c27b]" />
-            Awaiting clearance
-          </dd>
-          <dt className="text-[#f3f5f7]/45">BUILD</dt>
-          <dd className="text-[#f3f5f7]/70">BBI-OS 4.2 · Ashbury</dd>
-        </dl>
-      </div>
-    </div>
   )
 }
 

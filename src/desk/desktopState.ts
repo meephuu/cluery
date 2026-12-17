@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import type { QueryResult, SqlErrorKind } from '../sql'
 
 export type AppId = 'records' | 'query' | 'schema'
 
@@ -7,6 +8,17 @@ export interface AppWindow {
   x: number
   y: number
 }
+
+/** The Query Terminal's last run. */
+export type QueryRun =
+  | { status: 'running' }
+  | { status: 'done'; result: QueryResult }
+  | { status: 'failed'; kind: SqlErrorKind; message: string }
+  /** The player's changes were undone. */
+  | { status: 'restored' }
+
+/** What the Query Terminal holds when the player first opens it. */
+export const STARTING_QUERY = 'SELECT *\nFROM persons_of_interest;'
 
 /** The desktop's state. It lives in the desk so the desk hologram mirrors what is open up close. */
 export function useDesktop() {
@@ -17,6 +29,9 @@ export function useDesktop() {
   const [recordsSource, setRecordsSource] = useState<string | null>(null)
   /** The table the Schema Viewer shows, or null for the first on file. */
   const [schemaTable, setSchemaTable] = useState<string | null>(null)
+  /** The Query Terminal's text and its last run: kept when its window closes. */
+  const [queryText, setQueryText] = useState(STARTING_QUERY)
+  const [queryRun, setQueryRun] = useState<QueryRun | null>(null)
 
   const focus = useCallback((id: AppId) => {
     setWindows((ws) => {
@@ -50,6 +65,10 @@ export function useDesktop() {
     setRecordsSource,
     schemaTable,
     setSchemaTable,
+    queryText,
+    setQueryText,
+    queryRun,
+    setQueryRun,
   }
 }
 
