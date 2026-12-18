@@ -59,6 +59,10 @@ export interface Investigation {
    * granted.
    */
   answerCheckpoint(objectiveId: string, answer: string): void
+  /** Queries the player has run on this case, until it was solved: for the case's result. */
+  queriesRun: number
+  /** The Query Terminal ran a query. Not counted once the case is solved. */
+  countQuery(): void
   /** The case database: holds exactly the tables received so far. Started on first use. */
   sql(): SqlClient
   /** How long a request takes to come back, in ms. */

@@ -59,18 +59,31 @@ const flip: Variants = {
 /**
  * The daily case folder, opened where it lies on the desk: the cover swings over to the left (empty
  * inside) and three loose papers lie on the right half. The player can bring any of them to the front
- * and drag them to free desk. Once opened it stays open: opening it is how a case starts. (The
- * closing animation, papers sliding home before the cover shuts, still runs if it is ever unmounted.)
+ * and drag them to free desk. Clicking the open cover shuts it (`shut`, papers sliding home before the
+ * cover comes down); solving the case shuts it too, and CLOSED is stamped on its cover (`closed`). A shut
+ * folder opens again when clicked.
  */
 export function OpenCaseFolder({
   current,
   from,
   taken = [],
+  shut = false,
+  closed,
+  onShut,
+  onReopen,
 }: {
   current: CurrentCase
   from: Box
   /** More of the desk the papers may not be dropped on, such as wherever the notebook lies now. */
   taken?: Box[]
+  /** The folder is shut on the desk. */
+  shut?: boolean
+  /** The case is solved: the cover carries the CLOSED stamp, which lands `delay` seconds after it shows. */
+  closed?: { delay: number }
+  /** The player shuts the open folder. */
+  onShut?: () => void
+  /** The player opens the shut folder again. */
+  onReopen?: () => void
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const present = useIsPresent()
@@ -83,11 +96,27 @@ export function OpenCaseFolder({
   // The desk folder that was clicked is gone, so keyboard focus moves into the open file.
   useEffect(() => region.current?.focus({ preventScroll: true }), [])
 
+  const closing = !present || shut
+  const [wasClosing, setWasClosing] = useState(closing)
+  if (wasClosing !== closing) {
+    setWasClosing(closing)
+    // Opened again: the papers stay under the cover until it has swung clear.
+    if (!closing) {
+      setHomed(false)
+      setCoverOpen(false)
+    }
+  }
   useEffect(() => {
-    if (present) return
+    if (!closing) return
     const t = window.setTimeout(() => setHomed(true), HOMING * 1000)
     return () => window.clearTimeout(t)
-  }, [present])
+  }, [closing])
+
+  const reopen = useRef<HTMLButtonElement>(null)
+  // Shutting it leaves the keyboard on the folder, ready to open it again.
+  useEffect(() => {
+    if (shut) reopen.current?.focus({ preventScroll: true })
+  }, [shut])
 
   return (
     <motion.div
@@ -100,7 +129,7 @@ export function OpenCaseFolder({
       style={placeOver(from)}
       variants={stay}
       initial="closed"
-      animate="open"
+      animate={shut ? 'closed' : 'open'}
       exit="closed"
       onClick={(e) => e.stopPropagation()}
     >
@@ -112,8 +141,9 @@ export function OpenCaseFolder({
       <div
         className="absolute inset-x-0 bottom-0"
         style={{ top: TAB_HEIGHT, zIndex: coverOpen && !homed ? 5 : 0 }}
+        inert={shut}
       >
-        <PaperPile current={current} home={!present} taken={taken} />
+        <PaperPile current={current} home={closing} taken={taken} />
       </div>
 
       {/* The cover, hinged on its left edge. Front: the folder cover. Back: plain manila. */}
@@ -132,7 +162,7 @@ export function OpenCaseFolder({
         }}
       >
         <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-          <FolderCover current={current} />
+          <FolderCover current={current} closed={closed} />
         </div>
         <div
           className="absolute inset-x-0 bottom-0 rounded-[4px] shadow-[-12px_20px_26px_rgba(6,3,1,0.45)]"
@@ -144,6 +174,35 @@ export function OpenCaseFolder({
           }}
         />
       </motion.div>
+
+      {/* The open cover, lying to the left: clicking it swings it back over the papers. Under the papers,
+          so one dragged onto the cover is picked up rather than shutting the folder. */}
+      {!shut && coverOpen && onShut && (
+        <button
+          type="button"
+          aria-label={bundle ? `Close the case file: ${bundle.title}` : 'Close the case file'}
+          className="group absolute right-full bottom-0 w-full cursor-pointer rounded-[4px] border-0 bg-transparent outline-none focus-visible:ring-4 focus-visible:ring-amber-200/60"
+          style={{ top: TAB_HEIGHT, zIndex: 1 }}
+          onClick={onShut}
+        >
+          {/* Along the spine, the part of the open cover that is always in view. */}
+          <span className="absolute top-1/2 right-6 -translate-y-1/2 rotate-180 font-typewriter text-[13px] tracking-[0.08em] whitespace-nowrap text-ink/45 transition-colors [writing-mode:vertical-rl] group-hover:text-ink/75 group-focus-visible:text-ink/75">
+            close the file ↶
+          </span>
+        </button>
+      )}
+
+      {shut && onReopen && (
+        <button
+          ref={reopen}
+          type="button"
+          aria-label={
+            bundle ? `Open the case file again: ${bundle.title}` : 'Open the case file again'
+          }
+          className="absolute inset-0 z-10 cursor-pointer rounded-[4px] border-0 bg-transparent outline-none focus-visible:ring-4 focus-visible:ring-amber-200/60"
+          onClick={onReopen}
+        />
+      )}
     </motion.div>
   )
 }
@@ -170,7 +229,7 @@ function papersFor(
     {
       id: 'briefing',
       label: 'Briefing',
-      at: { x: 22, y: 26, width: 446, height: 640, rotate: 0.5 },
+      at: { x: 10, y: 26, width: 498, height: 640, rotate: 0.5 },
       style: paperStyle(),
       content: <Briefing current={current} bundle={bundle} />,
     },

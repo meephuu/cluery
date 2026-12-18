@@ -29,9 +29,12 @@ const FLAT_LIGHT =
  */
 export function Lighting({
   off = false,
+  holo = true,
   seen,
 }: {
   off?: boolean
+  /** The hologram is on, lighting the desk around the computer. */
+  holo?: boolean
   seen: { width: number; height: number }
 }) {
   const pad = {
@@ -86,6 +89,7 @@ export function Lighting({
         className={FLAT_LIGHT ? undefined : 'mix-blend-screen'}
         style={{
           ...layer,
+          opacity: off || !holo ? 0 : 1,
           background: `radial-gradient(ellipse ${HOLO_LIGHT.rx * 1.15}px ${HOLO_LIGHT.ry * 1.25}px at ${at(HOLO_LIGHT)}, rgba(235,240,245,${FLAT_LIGHT ? 0.05 : 0.1}), rgba(235,240,245,0) 100%)`,
         }}
       />

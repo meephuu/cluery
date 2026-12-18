@@ -32,6 +32,8 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
   const [status, setStatus] = useState<ReportStatus>('draft')
   /** Wrong answers filed, for the case's stats (#t26). Unreadable ones don't count. */
   const [wrong, setWrong] = useState(0)
+  /** When the chief accepted it (ms since the epoch): the case was solved then. */
+  const [acceptedAt, setAcceptedAt] = useState<number | undefined>(undefined)
   const timer = useRef<number | undefined>(undefined)
 
   const [caseId, setCaseId] = useState(bundle?.id)
@@ -45,6 +47,7 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
     setSigned(false)
     setStatus('draft')
     setWrong(0)
+    setAcceptedAt(undefined)
   }
 
   const setAnswer = useCallback((text: string) => {
@@ -71,8 +74,10 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
     void checkAnswer(bundle.id, objective, answer).then((verdict) => {
       const wait = Math.max(0, filingMs - (performance.now() - started))
       timer.current = window.setTimeout(() => {
-        if (verdict === 'correct') setStatus('accepted')
-        else if (verdict === 'unreadable') setStatus('unreadable')
+        if (verdict === 'correct') {
+          setAcceptedAt(Date.now())
+          setStatus('accepted')
+        } else if (verdict === 'unreadable') setStatus('unreadable')
         else {
           setStatus('returned')
           setWrong((n) => n + 1)
@@ -81,7 +86,7 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
     })
   }, [bundle, answer, status, filingMs])
 
-  return { answer, setAnswer, signed, status, wrong, signAndFile }
+  return { answer, setAnswer, signed, status, wrong, acceptedAt, signAndFile }
 }
 
 export type CaseReportState = ReturnType<typeof useCaseReport>

@@ -113,6 +113,7 @@ describe('CaseReport', () => {
     await user.click(signButton())
     expect(await screen.findByText(/Accepted\. The chief signed it off\./)).toBeVisible()
     expect(seen.state?.status).toBe('accepted')
+    expect(seen.state?.acceptedAt).toBeTypeOf('number')
     expect(answerBox()).toHaveAttribute('readonly')
     expect(screen.queryByRole('button', { name: /sign here/i })).not.toBeInTheDocument()
   })

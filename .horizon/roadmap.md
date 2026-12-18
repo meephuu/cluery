@@ -122,7 +122,12 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Locked source state in the Records Request app
   - [x] Checkpoint answers unlock sources listed in unlocks:
   - [x] Warrant granted moment (stamped document)
-- [ ] CLOSED stamp on solve, with a result screen {#t23 tags:ui}
+- [x] CLOSED stamp on solve, with a result screen {#t23 tags:ui}
+  Accepted report goes down, the folder shuts, CLOSED slams onto the cover; then the chief's memo
+  (src/desk/CaseClosed.tsx) with time on the case and queries run. The pen brings the memo back; the shut folder opens again.
+  - [x] Folder shuts and takes the CLOSED stamp
+  - [x] Chief's closing memo with time on the case and queries run
+  - [x] Count queries run per case, until solved
 - [ ] E2E test: play the sample case start to finish {#t24 tags:test}
 
 ## v0.4 Daily Habit {#m4 status:planned}

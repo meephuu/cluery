@@ -40,6 +40,105 @@ export function Stamp({
   )
 }
 
+/**
+ * A round rubber stamp: a double ring with the bureau's name around it (split over the top and bottom) and one word on a band across the
+ * middle. `size` is its diameter in pixels. Real text, set on SVG paths.
+ */
+export function RoundStamp({
+  children,
+  rotate = -12,
+  size = 120,
+  color = 'var(--color-stamp-red)',
+  top = 'Bellmont Bureau',
+  bottom = 'of Investigation',
+  style,
+}: {
+  children: string
+  rotate?: number
+  size?: number
+  color?: string
+  top?: string
+  bottom?: string
+  style?: CSSProperties
+}) {
+  // Two arcs for the ring text: over the top left to right, and under the bottom left to right.
+  const id = `stamp-${top.length}-${bottom.length}-${children}`.replace(/\W/g, '')
+  return (
+    <span
+      className="inline-block align-middle"
+      style={{
+        width: size,
+        height: size,
+        rotate: `${rotate}deg`,
+        color,
+        opacity: 0.85,
+        maskImage: STAMP_WEAR,
+        maskSize: '300px 120px',
+        mixBlendMode: 'multiply',
+        ...style,
+      }}
+    >
+      <svg
+        viewBox="0 0 200 200"
+        width="100%"
+        height="100%"
+        fill="none"
+        stroke="currentColor"
+        className="block overflow-visible font-stamp uppercase"
+      >
+        <defs>
+          <path id={`${id}-top`} d="M 30 100 A 70 70 0 0 1 170 100" />
+          <path id={`${id}-bottom`} d="M 22 100 A 78 78 0 0 0 178 100" />
+          {/* The rings and their text stop at the band, as on a real stamp. */}
+          <mask
+            id={`${id}-band`}
+            maskUnits="userSpaceOnUse"
+            x="-10"
+            y="-10"
+            width="220"
+            height="220"
+          >
+            <rect x="-10" y="-10" width="220" height="220" fill="white" />
+            <rect x="2" y="76" width="196" height="48" fill="black" />
+          </mask>
+        </defs>
+
+        <g mask={`url(#${id}-band)`}>
+          <circle cx="100" cy="100" r="95" strokeWidth="6" />
+          <circle cx="100" cy="100" r="86" strokeWidth="2" />
+          <circle cx="100" cy="100" r="54" strokeWidth="2" />
+          <g fill="currentColor" stroke="none" letterSpacing="1">
+            <text fontSize="12.5" textAnchor="middle">
+              <textPath href={`#${id}-top`} startOffset="50%">
+                {top}
+              </textPath>
+            </text>
+            <text fontSize="12.5" textAnchor="middle">
+              <textPath href={`#${id}-bottom`} startOffset="50%">
+                {bottom}
+              </textPath>
+            </text>
+          </g>
+        </g>
+
+        {/* The band across the middle, a little wider than the stamp. */}
+        <rect x="5" y="79" width="190" height="42" strokeWidth="5" />
+        <text
+          x="100"
+          y="112"
+          fontSize="34"
+          textAnchor="middle"
+          fill="currentColor"
+          stroke="none"
+          letterSpacing="3"
+        >
+          {children}
+        </text>
+      </svg>
+    </span>
+  )
+}
+
 /** A steel paper clip, drawn in SVG. */
 export function PaperClip({ style }: { style?: CSSProperties }) {
   return (

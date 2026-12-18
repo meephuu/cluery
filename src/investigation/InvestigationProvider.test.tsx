@@ -164,3 +164,36 @@ describe('InvestigationProvider: the bureau', () => {
     expect(order.indexOf('insert')).toBeGreaterThan(order.indexOf('warrants'))
   })
 })
+
+describe('InvestigationProvider: queries run', () => {
+  it('counts the queries run until the case is solved', () => {
+    const seen: { current?: Investigation } = {}
+    function Probe() {
+      const investigation = useInvestigation()
+      useEffect(() => {
+        seen.current = investigation
+      })
+      return null
+    }
+    const ui = (solved: boolean) => (
+      <InvestigationProvider
+        bundle={BUNDLE}
+        solved={solved}
+        filingMs={0}
+        createClient={() => fakeDatabase().client}
+      >
+        <Probe />
+      </InvestigationProvider>
+    )
+    const view = render(ui(false))
+    expect(seen.current!.queriesRun).toBe(0)
+    act(() => seen.current!.countQuery())
+    act(() => seen.current!.countQuery())
+    expect(seen.current!.queriesRun).toBe(2)
+
+    // Poking around after the chief accepted the report doesn't change the case's record.
+    view.rerender(ui(true))
+    act(() => seen.current!.countQuery())
+    expect(seen.current!.queriesRun).toBe(2)
+  })
+})

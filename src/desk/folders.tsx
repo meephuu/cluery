@@ -4,7 +4,7 @@ import { caseLabel, type CurrentCase } from '../case/load'
 import { BbiSeal } from './BbiSeal'
 import { DeskObject } from './DeskObject'
 import { FOLDER_ART, LAYOUT } from './layout'
-import { PaperClip, Stamp } from './paper'
+import { PaperClip, RoundStamp, Stamp } from './paper'
 import { manilaStyle } from './textures'
 
 const TAB_HEIGHT = 38
@@ -33,7 +33,14 @@ function ScaledArt({
 }
 
 /** The front of the daily case folder. Used on the desk and as the cover of the open folder. */
-export function FolderCover({ current }: { current: CurrentCase }) {
+export function FolderCover({
+  current,
+  closed,
+}: {
+  current: CurrentCase
+  /** The case is solved: CLOSED slams onto the cover, `delay` seconds after this first shows. */
+  closed?: { delay: number }
+}) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   return (
     <div className="absolute inset-0">
@@ -88,13 +95,54 @@ export function FolderCover({ current }: { current: CurrentCase }) {
               No case
             </Stamp>
           ) : (
-            <Stamp rotate={-12} size={30}>
-              Status: Open
-            </Stamp>
+            <span className="relative inline-block">
+              <Stamp rotate={-12} size={30}>
+                Status: Open
+              </Stamp>
+              {closed && <StruckOut delay={closed.delay} />}
+            </span>
           )}
         </div>
+
+        {closed && <ClosedStamp delay={closed.delay} />}
       </div>
     </div>
+  )
+}
+
+/** CLOSED, stamped hard across the cover: it lands big and fast, then sits. */
+function ClosedStamp({ delay }: { delay: number }) {
+  const reduce = useReducedMotion()
+  return (
+    <motion.div
+      data-testid="closed-stamp"
+      className="pointer-events-none absolute top-[255px] right-[70px] left-0 flex justify-center"
+      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.4 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={
+        reduce
+          ? { delay, duration: 0.15 }
+          : { delay, type: 'spring', stiffness: 900, damping: 32, mass: 0.9 }
+      }
+    >
+      <RoundStamp rotate={-14} size={240}>
+        Closed
+      </RoundStamp>
+    </motion.div>
+  )
+}
+
+/** The clerk's ruled line through STATUS: OPEN, in pen ink, drawn as the case closes. */
+function StruckOut({ delay }: { delay: number }) {
+  return (
+    <motion.span
+      aria-hidden
+      className="absolute top-1/2 -right-3 -left-3 -mt-[3px] h-[7px] origin-center rounded-full"
+      style={{ rotate: '-12deg', backgroundColor: 'rgba(31, 42, 77, 0.85)' }}
+      initial={{ scaleX: 0 }}
+      animate={{ scaleX: 1 }}
+      transition={{ delay: delay + 0.25, duration: 0.25, ease: 'easeOut' }}
+    />
   )
 }
 

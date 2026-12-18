@@ -1,0 +1,120 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { CurrentCase } from '../case/load'
+import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
+import { InvestigationContext, type Investigation } from '../investigation/investigation'
+import { CaseClosed } from './CaseClosed'
+import { OpenCaseFolder } from './OpenCaseFolder'
+
+const BUNDLE: CaseBundle = {
+  formatVersion: CASE_FORMAT_VERSION,
+  id: 'test-case',
+  number: 7,
+  date: null,
+  title: 'The Test',
+  difficulty: 1,
+  concepts: ['select'],
+  tagline: '',
+  briefing: '',
+  evidence: [],
+  objectives: [],
+  hints: [],
+  sources: [],
+}
+
+/** Just enough of the investigation for the memo and the folder. */
+const investigation = (queriesRun: number) =>
+  ({ bundle: BUNDLE, queriesRun, checkpoints: {} }) as unknown as Investigation
+
+describe('CaseClosed', () => {
+  it("is the chief's memo with the record of the investigation", () => {
+    const openedAt = new Date(2027, 0, 4, 9, 41, 10).getTime()
+    const closedAt = openedAt + 14 * 60_000 + 2_000
+    render(
+      <InvestigationContext value={investigation(9)}>
+        <CaseClosed
+          bundle={BUNDLE}
+          openedAt={openedAt}
+          closedAt={closedAt}
+          seen={{ width: 1600, height: 900 }}
+        />
+      </InvestigationContext>,
+    )
+    const memo = screen.getByRole('dialog', { name: 'Case closed' })
+    expect(memo).toHaveFocus()
+    expect(memo).toHaveTextContent('The file on The Test is closed')
+    expect(memo).toHaveTextContent('File opened09:41')
+    expect(memo).toHaveTextContent('File closed09:55')
+    expect(memo).toHaveTextContent('Time on the case14 min 02 s')
+    expect(memo).toHaveTextContent('Queries run9')
+  })
+
+  it('leaves the times blank if they were never taken', () => {
+    render(
+      <InvestigationContext value={investigation(0)}>
+        <CaseClosed
+          bundle={BUNDLE}
+          openedAt={undefined}
+          closedAt={undefined}
+          seen={{ width: 1600, height: 900 }}
+        />
+      </InvestigationContext>,
+    )
+    expect(screen.getByRole('dialog')).toHaveTextContent('Time on the case—')
+  })
+})
+
+describe('OpenCaseFolder: closed', () => {
+  const current: CurrentCase = { status: 'ready', bundle: BUNDLE }
+  const ui = (shut: boolean, onReopen: () => void) => (
+    <InvestigationContext value={investigation(0)}>
+      <OpenCaseFolder
+        current={current}
+        from={{ x: 100, y: 100, width: 500, height: 640 }}
+        shut={shut}
+        closed={{ delay: 0 }}
+        onReopen={onReopen}
+      />
+    </InvestigationContext>
+  )
+
+  it('shuts with CLOSED on its cover, and opens again when clicked', async () => {
+    const user = userEvent.setup()
+    const onReopen = vi.fn()
+    const view = render(ui(true, onReopen))
+    expect(screen.getByTestId('closed-stamp')).toHaveTextContent('Closed')
+    const again = screen.getByRole('button', { name: 'Open the case file again: The Test' })
+    expect(again).toHaveFocus()
+    // The papers lie under the cover: out of reach until it opens.
+    expect(screen.queryByRole('button', { name: /briefing/i })).not.toBeInTheDocument()
+
+    await user.click(again)
+    expect(onReopen).toHaveBeenCalledOnce()
+
+    view.rerender(ui(false, onReopen))
+    expect(screen.queryByRole('button', { name: /open the case file again/i })).toBeNull()
+    // The stamp stays on the cover, now turned over to the left.
+    expect(screen.getByTestId('closed-stamp')).toBeInTheDocument()
+  })
+})
+
+describe('OpenCaseFolder: closing it by hand', () => {
+  it('shuts when the open cover is clicked', async () => {
+    const onShut = vi.fn()
+    render(
+      <InvestigationContext value={investigation(0)}>
+        <OpenCaseFolder
+          current={{ status: 'ready', bundle: BUNDLE }}
+          from={{ x: 100, y: 100, width: 500, height: 640 }}
+          onShut={onShut}
+          onReopen={() => {}}
+        />
+      </InvestigationContext>,
+    )
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Close the case file: The Test' }),
+    )
+    expect(onShut).toHaveBeenCalledOnce()
+  })
+})

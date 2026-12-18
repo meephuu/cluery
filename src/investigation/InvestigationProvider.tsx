@@ -19,6 +19,7 @@ interface State {
   requests: Partial<Record<string, TableRequest>>
   warrants: string[]
   checkpoints: Partial<Record<string, Checkpoint>>
+  queriesRun: number
 }
 
 const fresh = (caseId: string | undefined): State => ({
@@ -26,6 +27,7 @@ const fresh = (caseId: string | undefined): State => ({
   requests: {},
   warrants: [],
   checkpoints: {},
+  queriesRun: 0,
 })
 
 const sqlText = (text: string) => `'${text.replace(/'/g, "''")}'`
@@ -57,6 +59,7 @@ async function describe(db: SqlClient, name: string): Promise<ReceivedTable> {
 export function InvestigationProvider({
   bundle,
   active = false,
+  solved = false,
   filingMs = FILING_MS,
   createClient = createSqlClient,
   children,
@@ -64,6 +67,8 @@ export function InvestigationProvider({
   bundle: CaseBundle | undefined
   /** The player is at the computer: open the bureau's files. */
   active?: boolean
+  /** The case is solved: queries run from now on are not counted. */
+  solved?: boolean
   filingMs?: number
   /** Makes the case database. Tests pass one backed by an in-process engine. */
   createClient?: () => SqlClient
@@ -150,7 +155,16 @@ export function InvestigationProvider({
     if (active && bundle) void openBureau()
   }, [active, bundle, openBureau])
 
-  const { warrants, requests, checkpoints } = state
+  const { warrants, requests, checkpoints, queriesRun } = state
+
+  const countQuery = useCallback(() => {
+    if (solved || !caseId) return
+    const forCase = caseId
+    setStored((s) => {
+      const base = s.caseId === forCase ? s : fresh(forCase)
+      return { ...base, queriesRun: base.queriesRun + 1 }
+    })
+  }, [solved, caseId])
   const isLocked = useCallback(
     (source: CaseSource) => source.requiresWarrant && !warrants.includes(source.id),
     [warrants],
@@ -278,6 +292,8 @@ export function InvestigationProvider({
       grantWarrant,
       checkpoints,
       answerCheckpoint,
+      queriesRun,
+      countQuery,
       sql,
       filingMs,
     }),
@@ -289,6 +305,8 @@ export function InvestigationProvider({
       grantWarrant,
       checkpoints,
       answerCheckpoint,
+      queriesRun,
+      countQuery,
       sql,
       filingMs,
     ],
