@@ -4,7 +4,7 @@ import { caseLabel, type CurrentCase } from '../case/load'
 import { BbiSeal } from './BbiSeal'
 import { DeskObject } from './DeskObject'
 import { FOLDER_ART, LAYOUT } from './layout'
-import { PaperClip, RoundStamp, Stamp } from './paper'
+import { PaperClip, Stamp } from './paper'
 import { manilaStyle } from './textures'
 
 const TAB_HEIGHT = 38
@@ -106,13 +106,13 @@ export function FolderCover({
   )
 }
 
-/** CLOSED, stamped on the cover over the lower right of the BBI seal: it lands big and fast, then sits. */
+/** CLOSED, stamped in the cover's top right corner: it lands big and fast, then sits. */
 function ClosedStamp({ delay }: { delay: number }) {
   const reduce = useReducedMotion()
   return (
     <motion.div
       data-testid="closed-stamp"
-      className="pointer-events-none absolute top-[288px] left-[288px]"
+      className="pointer-events-none absolute top-[38px] right-[70px]"
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.4 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={
@@ -121,9 +121,9 @@ function ClosedStamp({ delay }: { delay: number }) {
           : { delay, type: 'spring', stiffness: 900, damping: 32, mass: 0.9 }
       }
     >
-      <RoundStamp rotate={-14} size={150}>
+      <Stamp rotate={8} size={46}>
         Closed
-      </RoundStamp>
+      </Stamp>
     </motion.div>
   )
 }
