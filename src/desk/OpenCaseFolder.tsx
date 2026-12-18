@@ -223,6 +223,25 @@ interface Paper {
   under?: boolean
 }
 
+/** The papers lie on the folder's back, below the tab, in folder units. */
+const PILE = { width: ART.width, height: ART.height - TAB_HEIGHT }
+
+/**
+ * For a paper that hangs out past the folder's edges (or pokes out once turned): the offset that brings it
+ * inside, where it slides while the cover is shut so the cover hides it. Undefined if it lies inside.
+ */
+function tuckInside(at: Paper['at']): Offset | undefined {
+  const turn = (Math.abs(at.rotate) * Math.PI) / 180
+  // Half of what the turn adds to each side, and a little margin.
+  const mx = (at.height * Math.sin(turn)) / 2 + 8
+  const my = (at.width * Math.sin(turn)) / 2 + 8
+  const inside = (v: number, size: number, max: number, m: number) =>
+    Math.min(Math.max(v, m), max - size - m)
+  const x = inside(at.x, at.width, PILE.width, mx) - at.x
+  const y = inside(at.y, at.height, PILE.height, my) - at.y
+  return x || y ? { x, y } : undefined
+}
+
 /**
  * Where each piece of evidence lies when the folder opens, in folder units: under the bureau's papers,
  * the photos and bags poking out at the edges so the player sees there is more in the file.
@@ -362,9 +381,27 @@ function PaperPile({
       return all.at(-1) === id ? all : [...all.filter((p) => p !== id), id]
     })
 
+  // Shutting: every paper slides back to where it started, or inside the folder if it hangs out.
+  // Opening again: those slide back out to where they started.
+  const tuckKey = JSON.stringify(
+    papers.flatMap((p) => {
+      const tuck = tuckInside(p.at)
+      return tuck ? [[p.id, tuck]] : []
+    }),
+  )
+  const wasHome = useRef(home)
   useEffect(() => {
-    if (home) for (const pos of positions.values()) slideTo(pos, { x: 0, y: 0 })
-  }, [home, positions])
+    const tucks = new Map(JSON.parse(tuckKey) as [PaperId, Offset][])
+    if (home) {
+      for (const [id, pos] of positions) slideTo(pos, tucks.get(id) ?? { x: 0, y: 0 })
+    } else if (wasHome.current) {
+      for (const id of tucks.keys()) {
+        const pos = positions.get(id)
+        if (pos) slideTo(pos, { x: 0, y: 0 })
+      }
+    }
+    wasHome.current = home
+  }, [home, positions, tuckKey])
 
   /**
    * How screen pixels map to this folder's units (the stage and the folder are scaled, the folder turned),

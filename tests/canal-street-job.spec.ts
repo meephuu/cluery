@@ -106,4 +106,17 @@ WHERE plate = 'ASH-7302'
   const memo = page.getByRole('dialog', { name: 'Case closed' })
   await expect(memo).toBeVisible({ timeout: 10_000 })
   await expect(memo.getByText(/The file on The Canal Street Job is closed/)).toBeVisible()
+
+  // The shut folder hides what is in it: the evidence bag, which hung out past its edge, is tucked in.
+  const file = (await folder.boundingBox())!
+  const bagInside = async () => {
+    const b = (await page.locator('[aria-label^="Evidence bag:"]').boundingBox())!
+    return (
+      b.x >= file.x &&
+      b.y >= file.y &&
+      b.x + b.width <= file.x + file.width &&
+      b.y + b.height <= file.y + file.height
+    )
+  }
+  await expect.poll(bagInside).toBe(true)
 })
