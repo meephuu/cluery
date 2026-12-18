@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
-// Runs against the production build, which leaves drafts out: there is no daily case, so the folder
-// opens on "No case today".
+// Runs against the production build with the drafts compiled in (playwright.config.ts). No case is
+// scheduled, so the desk falls back to the first draft, the sample case.
 
 test('the case folder opens and stays open, even through a trip to the computer', async ({
   page,
@@ -10,7 +10,7 @@ test('the case folder opens and stays open, even through a trip to the computer'
   await page.getByRole('button', { name: /open the daily case folder/i }).click()
   const folder = page.getByRole('region', { name: /case file/i })
   await expect(folder).toBeVisible()
-  await expect(folder.getByRole('heading', { name: 'No case today' })).toBeVisible()
+  await expect(folder.getByText('The Canal Street Job').first()).toBeVisible()
 
   // Escape and clicking the desk leave it open.
   await page.keyboard.press('Escape')
@@ -35,8 +35,8 @@ test('the camera dives into the computer and back out with Escape', async ({ pag
   await expect(screen.getByRole('button', { name: /^Records Request/ })).toBeFocused()
   await page.keyboard.press('Enter')
   const app = page.getByRole('dialog', { name: 'Records Request' })
-  // The production build has no case, so the directory has nobody to list.
-  await expect(app.getByText('No open case.')).toBeVisible()
+  // The directory lists the sample case's organisations.
+  await expect(app.getByRole('tab', { name: /motor registry/i })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(app).toBeHidden()
   await expect(screen).toBeVisible()

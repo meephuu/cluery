@@ -1,6 +1,7 @@
 // Compiles cases/ into public/cases/ when Vite starts. In dev it includes drafts, recompiles on every
 // change under cases/ or world/ and reloads the page; case errors are logged without stopping the server.
-// In a production build any case error fails the build.
+// In a production build any case error fails the build, and drafts are left out unless CLUERY_DRAFTS=1
+// is set: only the e2e build (playwright.config.ts) sets it, so deploys never ship a draft.
 import path from 'node:path'
 import type { Plugin, ResolvedConfig } from 'vite'
 import { compileCases, forgetWorld, formatIssues, WORLD_DIR, writeCases } from './compile.ts'
@@ -11,7 +12,8 @@ export function cases(): Plugin {
   let outDir: string
 
   async function compile(dev: boolean): Promise<boolean> {
-    const result = await compileCases(casesDir, { includeDrafts: dev })
+    const includeDrafts = dev || process.env.CLUERY_DRAFTS === '1'
+    const result = await compileCases(casesDir, { includeDrafts })
     const failed = result.issues.some((i) => i.level === 'error')
     if (result.issues.length) {
       const log = failed ? config.logger.error : config.logger.warn

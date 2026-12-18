@@ -144,7 +144,7 @@ pnpm typecheck        TypeScript only
 pnpm lint             oxlint
 pnpm format           Prettier (write); format:check to check only
 pnpm test             unit tests (Vitest, jsdom); test:watch to watch
-pnpm e2e              Playwright tests (builds and serves the site itself)
+pnpm e2e              Playwright tests (builds with drafts, CLUERY_DRAFTS=1, and serves the site itself)
 pnpm cases:build      cases/ -> public/cases/ (add --drafts to include drafts); dev and build do it too
 pnpm cases:validate   check every case, drafts included, is solvable and unique (or name folders)
 pnpm cases:new <id>   copy the template to cases/draft-<id> (--date YYYY-MM-DD to schedule it)
