@@ -63,11 +63,6 @@ export function FolderCover({
         style={{ ...manilaStyle(), top: TAB_HEIGHT }}
       >
         <div className="absolute inset-0 rounded-[4px] shadow-[inset_0_0_30px_rgba(90,60,20,0.35)]" />
-        <div className="absolute top-8 left-8">
-          <Stamp rotate={-4} size={34}>
-            Case File {bundle ? `#${String(bundle.number).padStart(3, '0')}` : ''}
-          </Stamp>
-        </div>
         <BbiSeal
           size={190}
           className="absolute top-[200px] left-1/2 -translate-x-1/2 text-[#6b4a22]/45"

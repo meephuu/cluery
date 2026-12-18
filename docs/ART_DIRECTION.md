@@ -105,7 +105,8 @@ The papers still lie at a slight tilt and keep the red stamp.
   No outlines; edges come from shading. The mug is chipped cream enamel, the pen a capped black-lacquer
   fountain pen, the ashtray heavy cut glass (the desk shows through it, its facets catch the lamp).
 - Photos are polaroid or 4x6 prints with white borders and handwritten captions.
-- Case folders: manila with a tab, a red stamp title ("CASE FILE #042"), and a "STATUS: OPEN / CLOSED" stamp.
+- Case folders: manila with a tab, the BBI seal, typed title/ref/grade lines, and a "STATUS: OPEN / CLOSED"
+  stamp. No stamped title across the top: the case number is on the Ref line.
 - The Daily Case folder **opens where it lies**: it does not slide to the middle. The cover swings over to
   the left (plain manila inside) and three loose papers (briefing, case card, evidence list) lie in a
   messy pile on the right half. Pressing a paper brings it to the top; dragging moves it to free desk:
