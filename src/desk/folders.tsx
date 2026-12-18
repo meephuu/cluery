@@ -106,13 +106,13 @@ export function FolderCover({
   )
 }
 
-/** CLOSED, stamped hard across the cover: it lands big and fast, then sits. */
+/** CLOSED, stamped on the cover over the lower right of the BBI seal: it lands big and fast, then sits. */
 function ClosedStamp({ delay }: { delay: number }) {
   const reduce = useReducedMotion()
   return (
     <motion.div
       data-testid="closed-stamp"
-      className="pointer-events-none absolute top-[255px] right-[70px] left-0 flex justify-center"
+      className="pointer-events-none absolute top-[288px] left-[288px]"
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.4 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={
@@ -121,7 +121,7 @@ function ClosedStamp({ delay }: { delay: number }) {
           : { delay, type: 'spring', stiffness: 900, damping: 32, mass: 0.9 }
       }
     >
-      <RoundStamp rotate={-14} size={240}>
+      <RoundStamp rotate={-14} size={150}>
         Closed
       </RoundStamp>
     </motion.div>
