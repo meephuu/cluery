@@ -42,6 +42,7 @@ export function FolderCover({
   closed?: { delay: number }
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
+  const cold = current.status === 'ready' && current.kind === 'cold'
   return (
     <div className="absolute inset-0">
       {/* Tab */}
@@ -54,7 +55,7 @@ export function FolderCover({
           borderRadius: '10px 10px 0 0',
         }}
       >
-        DAILY CASE
+        {cold ? 'COLD CASE' : 'DAILY CASE'}
       </div>
       {/* Body */}
       <div
@@ -97,7 +98,7 @@ export function FolderCover({
           ) : (
             <span className="relative inline-block">
               <Stamp rotate={-12} size={30}>
-                Status: Open
+                {cold ? 'Status: Reopened' : 'Status: Open'}
               </Stamp>
               {closed && <StruckOut delay={closed.delay} />}
             </span>
@@ -155,7 +156,7 @@ function FieldLine({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** The daily case folder lying on the desk. */
+/** The case folder lying on the desk: today's case, or a Cold Case reopened from the archive. */
 export function DailyFolder({
   current,
   onOpen,
@@ -168,13 +169,14 @@ export function DailyFolder({
   ref?: React.Ref<HTMLButtonElement>
 }) {
   const box = LAYOUT.dailyFolder
+  const kind = current.status === 'ready' && current.kind === 'cold' ? 'Cold' : 'Daily'
   const tag =
-    current.status === 'ready' ? `Daily ${caseLabel(current.bundle.number)}` : 'Daily Case'
+    current.status === 'ready' ? `${kind} ${caseLabel(current.bundle.number)}` : `${kind} Case`
   return (
     <DeskObject
       ref={ref}
       box={box}
-      label={`Open the daily case folder${current.status === 'ready' ? `: ${current.bundle.title}` : ''}`}
+      label={`Open the ${kind.toLowerCase()} case folder${current.status === 'ready' ? `: ${current.bundle.title}` : ''}`}
       tag={tag}
       tagAt={{ x: box.width - 150, y: box.height - 24 }}
       onActivate={onOpen}

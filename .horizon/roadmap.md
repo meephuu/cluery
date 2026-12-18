@@ -71,8 +71,9 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   Own art for the computer and the wood (public/art/desk); the other props are drawn in code.
 
 ## v0.3 Playable Daily Case {#m3 status:active start:2026-12-17}
-- [ ] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
+- [x] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
   Falls back to a Cold Case from the archive when the schedule runs out.
+  pickCase in src/case/load.ts: daily, cold (a past case, the same all day) or draft; the folder reads COLD CASE. Dev only: ?date= and ?case=.
 - [/] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
   - [x] Open the Daily Case folder in place on the desk; it stays open (opening it starts the case)
   - [x] Bureau paperwork: briefing, case card and schedule of enclosures as formal letterhead forms

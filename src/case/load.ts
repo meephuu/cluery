@@ -1,14 +1,71 @@
-// Loads compiled cases from public/cases/. Picking today's case properly (by local date, with a Cold Case
-// fallback) is roadmap #t15; for now the desk takes the latest scheduled case up to today, else the first
-// draft (the dev server lists drafts; production builds leave them out).
+// Loads compiled cases from public/cases/. Today's case is the one scheduled for the player's local date.
+// On a day with none, a Cold Case comes back out of the archive (a past scheduled case, the same one all
+// day), so there is never a blank day. With no past cases either, the dev server falls back to the first
+// draft (production builds leave drafts out). The dev server also takes ?date= and ?case= overrides.
 import { useEffect, useState } from 'react'
 import type { CaseBundle, Schedule, ScheduleEntry } from './types'
 
 const base = import.meta.env.BASE_URL
 
-export function pickCase(schedule: Schedule, today: string): ScheduleEntry | undefined {
-  const due = schedule.cases.filter((c) => c.date !== null && c.date <= today)
-  return due.at(-1) ?? schedule.cases.find((c) => c.date === null)
+/** Today's case (`daily`), one reopened from the archive (`cold`), or an unscheduled draft (dev only). */
+export type CaseKind = 'daily' | 'cold' | 'draft'
+
+export interface PickedCase {
+  entry: ScheduleEntry
+  kind: CaseKind
+}
+
+/** Days since 1 January 1970 for a `YYYY-MM-DD` date. */
+function dayNumber(date: string): number {
+  const [y, m, d] = date.split('-').map(Number)
+  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
+}
+
+function kindOn(entry: ScheduleEntry, today: string): CaseKind {
+  if (entry.date === null) return 'draft'
+  return entry.date < today ? 'cold' : 'daily'
+}
+
+/**
+ * The case to play on `today` (`YYYY-MM-DD`, local). `caseId` forces one entry (the dev server's
+ * ?case= override); its kind still follows its date.
+ */
+export function pickCase(
+  schedule: Schedule,
+  today: string,
+  caseId?: string,
+): PickedCase | undefined {
+  if (caseId !== undefined) {
+    const forced = schedule.cases.find((c) => c.id === caseId)
+    if (forced) return { entry: forced, kind: kindOn(forced, today) }
+  }
+
+  const daily = schedule.cases.find((c) => c.date === today)
+  if (daily) return { entry: daily, kind: 'daily' }
+
+  const past = schedule.cases
+    .filter((c): c is ScheduleEntry & { date: string } => c.date !== null && c.date < today)
+    .sort((a, b) => a.date.localeCompare(b.date))
+  if (past.length > 0) return { entry: past[dayNumber(today) % past.length], kind: 'cold' }
+
+  const draft = schedule.cases.find((c) => c.date === null)
+  return draft && { entry: draft, kind: 'draft' }
+}
+
+export interface Overrides {
+  date?: string
+  caseId?: string
+}
+
+/** The dev server's ?date=YYYY-MM-DD and ?case=<id> overrides, read from a query string. */
+export function readOverrides(search: string): Overrides {
+  const params = new URLSearchParams(search)
+  const date = params.get('date')
+  const caseId = params.get('case')
+  return {
+    ...(date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? { date } : {}),
+    ...(caseId ? { caseId } : {}),
+  }
 }
 
 export function localDate(now = new Date()): string {
@@ -23,7 +80,9 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export type CurrentCase =
-  { status: 'loading' } | { status: 'none' } | { status: 'ready'; bundle: CaseBundle }
+  | { status: 'loading' }
+  | { status: 'none' }
+  | { status: 'ready'; bundle: CaseBundle; kind: CaseKind }
 
 /** The case on the desk today. "none" when there is no case to play (or it failed to load). */
 export function useCurrentCase(): CurrentCase {
@@ -33,9 +92,18 @@ export function useCurrentCase(): CurrentCase {
     let live = true
     void (async () => {
       try {
-        const entry = pickCase(await getJson<Schedule>('cases/schedule.json'), localDate())
-        const next: CurrentCase = entry
-          ? { status: 'ready', bundle: await getJson<CaseBundle>(`cases/${entry.id}.json`) }
+        const overrides: Overrides = import.meta.env.DEV ? readOverrides(window.location.search) : {}
+        const picked = pickCase(
+          await getJson<Schedule>('cases/schedule.json'),
+          overrides.date ?? localDate(),
+          overrides.caseId,
+        )
+        const next: CurrentCase = picked
+          ? {
+              status: 'ready',
+              bundle: await getJson<CaseBundle>(`cases/${picked.entry.id}.json`),
+              kind: picked.kind,
+            }
           : { status: 'none' }
         if (live) setState(next)
       } catch {
