@@ -277,7 +277,7 @@ function EvidenceBag({
             ['Item no.', itemNo(number)],
             ['Item', item.title],
             ['Found', tag?.found ?? ''],
-            ['Date / time', tag?.foundAt ?? ''],
+            ['When', tag?.foundAt ?? ''],
             ['Bagged by', tag?.baggedBy ?? ''],
           ]}
         />
