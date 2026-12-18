@@ -374,10 +374,10 @@ function checkStructure(meta: CaseYaml, error: Report, warn: Report) {
 }
 
 /**
- * Evidence files, in name order. A markdown file is a paper and an image a photo; a markdown file and an
- * image of the same name are one photo (the markdown gives its caption and the back). `NN-bag-<name>.md`
- * is an item in an evidence bag: its tag in the front matter, the officer's note as the body, and the
- * item's picture in an image of the same name.
+ * Evidence files, in name order. An image is a photo; a markdown file of the same name gives its caption
+ * and the back. `NN-bag-<name>.md` is an item in an evidence bag: its tag in the front matter, the
+ * officer's note as the body, and the item's picture in an image of the same name. There are no papers:
+ * a markdown file with neither is an error (put what it says in the briefing).
  */
 async function readEvidence(dir: string, caseId: string, error: Report, warn: Report) {
   const evidence: EvidenceItem[] = []
@@ -459,8 +459,9 @@ async function readEvidence(dir: string, caseId: string, error: Report, warn: Re
     } else if (src) {
       evidence.push({ id, title, kind: 'image', src, ...(body ? { body } : {}) })
     } else {
-      if (!body) error(`evidence/${md} is empty`)
-      evidence.push({ id, title, kind: 'text', body })
+      error(
+        `evidence/${md}: a markdown file needs a photo of the same name (${stem}.png) or a bag (NN-bag-name.md); papers are gone, put what it says in the briefing`,
+      )
     }
   }
   return { evidence, assets }

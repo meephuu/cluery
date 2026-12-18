@@ -70,17 +70,4 @@ describe('EvidenceContent', () => {
     render(<EvidenceContent item={{ ...PHOTO, body: undefined }} number={5} caseNumber={1} />)
     expect(screen.queryByRole('button')).toBeNull()
   })
-
-  it('types out a paper with its enclosure number', () => {
-    render(
-      <EvidenceContent
-        item={{ id: 'statement', title: 'Statement', kind: 'text', body: 'Green. **A van.**' }}
-        number={2}
-        caseNumber={1}
-      />,
-    )
-    expect(screen.getByRole('heading', { name: 'Statement' })).toBeVisible()
-    expect(screen.getByText('Enclosure 02')).toBeVisible()
-    expect(screen.getByText('A van.')).toBeVisible()
-  })
 })

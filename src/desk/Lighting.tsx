@@ -1,4 +1,4 @@
-import { SCENE } from './layout'
+import { SCENE, type Box } from './layout'
 import { HOLO_LIGHT, POOL } from './light'
 
 /** A little extra past the window's edges, so no edge ever shows. */
@@ -25,29 +25,38 @@ const FLAT_LIGHT =
  *
  * The layers cover only what the window shows (`seen`, in scene units). Fading makes each one a layer the
  * browser draws on its own, at the camera's zoom: any bigger and large windows can't draw them in time
- * while the camera dives, leaving black blocks.
+ * while the camera dives, leaving black blocks. `reach` is more of the desk to cover while the camera
+ * looks there (the open case file up close), in scene units.
  */
 export function Lighting({
   off = false,
   holo = true,
   seen,
+  reach,
 }: {
   off?: boolean
   /** The hologram is on, lighting the desk around the computer. */
   holo?: boolean
   seen: { width: number; height: number }
+  reach?: Box
 }) {
-  const pad = {
-    x: Math.max(0, (seen.width - SCENE.width) / 2) + MARGIN,
-    y: Math.max(0, (seen.height - SCENE.height) / 2) + MARGIN,
+  let left = -Math.max(0, (seen.width - SCENE.width) / 2) - MARGIN
+  let top = -Math.max(0, (seen.height - SCENE.height) / 2) - MARGIN
+  let right = SCENE.width - left
+  let bottom = SCENE.height - top
+  if (reach) {
+    left = Math.min(left, reach.x - MARGIN)
+    top = Math.min(top, reach.y - MARGIN)
+    right = Math.max(right, reach.x + reach.width + MARGIN)
+    bottom = Math.max(bottom, reach.y + reach.height + MARGIN)
   }
-  const at = (p: { x: number; y: number }) => `${p.x + pad.x}px ${p.y + pad.y}px`
+  const at = (p: { x: number; y: number }) => `${p.x - left}px ${p.y - top}px`
   const layer: React.CSSProperties = {
     position: 'absolute',
-    left: -pad.x,
-    top: -pad.y,
-    width: SCENE.width + pad.x * 2,
-    height: SCENE.height + pad.y * 2,
+    left,
+    top,
+    width: right - left,
+    height: bottom - top,
     opacity: off ? 0 : 1,
     transition: 'opacity 0.8s cubic-bezier(0.5, 0, 0.2, 1)',
   }

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCurrentCase } from '../case/load'
 import { FILING_MS } from '../investigation/investigation'
 import { InvestigationProvider } from '../investigation/InvestigationProvider'
@@ -12,26 +12,39 @@ import { Desktop } from './Desktop'
 import { useDesktop } from './desktopState'
 import { DailyFolder, StoryFolder } from './folders'
 import { DeskSurface } from './DeskSurface'
-import { CAMERA_HOME, cameraCover, HOLOGRAM_PANEL, LAYOUT, SCENE, TILT, type Box } from './layout'
+import {
+  CAMERA_HOME,
+  cameraCover,
+  cameraFit,
+  cameraSees,
+  HOLOGRAM_PANEL,
+  LAYOUT,
+  openFolderBounds,
+  SCENE,
+  TILT,
+  type Box,
+} from './layout'
 import { Lighting } from './Lighting'
 import { Notebook } from './Notebook'
 import { OpenCaseFolder } from './OpenCaseFolder'
 import { Ashtray, CoffeeRings, Mug, Newspaper, Pen } from './props'
 import { PutDownHandle } from './PutDownHandle'
-import { useCaseReport } from './reportState'
+import { ReportPen } from './ReportPen'
+import { SIGN_MS } from './penMotion'
+import { REPORT_FILING_MS, useCaseReport } from './reportState'
 import { useFit } from './fit'
 import { Stage } from './Stage'
 
 /**
- * What the player is looking at: the desk, the computer screen up close, the case report held up, or
- * the chief's memo on a closed case.
+ * What the player is looking at: the desk, the computer screen up close, the whole open case file up
+ * close, the case report held up, or the chief's memo on a closed case.
  */
-type View = 'desk' | 'computer' | 'report' | 'result'
+type View = 'desk' | 'computer' | 'folder' | 'report' | 'result'
 
 const DIVE = { duration: 0.8, ease: [0.5, 0, 0.2, 1] as const }
 
 /** Switching the computer on: the hologram lights up fully on the desk, then the camera dives in. */
-const POWER_ON_MS = 1050
+const POWER_ON_MS = 1150
 
 /** An element's on-screen box in scene units, measured against the front layer's scene box. */
 function measureInScene(el: HTMLElement | null, scene: HTMLElement | null): Box | undefined {
@@ -54,7 +67,8 @@ export function Desk() {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const desktop = useDesktop()
   const reduce = useReducedMotion()
-  const report = useCaseReport(bundle, reduce ? 0 : undefined)
+  // The chief only gets the report once the pen has written the signature.
+  const report = useCaseReport(bundle, reduce ? 0 : REPORT_FILING_MS + SIGN_MS)
   const fit = useFit()
   /** The part of the scene the window shows, in scene units: wider or taller than 16:9 shows more desk. */
   const seen = { width: fit.width / fit.scale, height: fit.height / fit.scale }
@@ -85,6 +99,25 @@ export function Desk() {
   const [caseClosed, setCaseClosed] = useState(false)
   /** The open case file lies shut on the desk: the player can shut it, it shuts on solving, and it opens again. */
   const [folderShut, setFolderShut] = useState(false)
+  /**
+   * The pen has left the desk for the case report: from lifting off (once its cap is off) until it has
+   * flown back. Its cap waits on the desk meanwhile.
+   */
+  const [penAway, setPenAway] = useState(false)
+  /** Where the pen lay on screen when picked up, in scene units: centre, and how big it looked there. */
+  const [penFrom, setPenFrom] = useState({
+    x: LAYOUT.pen.x + LAYOUT.pen.width / 2,
+    y: LAYOUT.pen.y + LAYOUT.pen.height / 2,
+    scale: 1,
+  })
+  /** The cap comes off as soon as the report is picked up, and goes back on once the pen is home. */
+  const capOff = view === 'report' || penAway
+  /** Up close on the case file, the camera slides left and frames the whole open folder, cover and all. */
+  const folderCamera = cameraFit(openFolderBounds(folderFrom), seen)
+  /** Where the camera last came to rest: the desk past the window's edge is drawn while it looks there. */
+  const [cameraAt, setCameraAt] = useState<View>('desk')
+  const reach =
+    view === 'folder' || cameraAt === 'folder' ? cameraSees(folderCamera, seen) : undefined
 
   const openCase = () => {
     setFolderFrom(measureInScene(folderRef.current, frontRef.current) ?? LAYOUT.dailyFolder)
@@ -109,24 +142,42 @@ export function Desk() {
       reduce ? 150 : POWER_ON_MS,
     )
   }
+  const readFolder = () => {
+    returnFocus.current = document.activeElement as HTMLElement | null
+    setView('folder')
+  }
   const pickUpReport = () => {
     returnFocus.current = document.activeElement as HTMLElement | null
     // Once the case is closed, the pen brings back the chief's memo instead.
+    if (!caseClosed) {
+      const at = measureInScene(penRef.current, frontRef.current)
+      // The pen lies turned: its upright height is what its box height says, less the turn.
+      const turn = ((LAYOUT.pen.rotate ?? 0) * Math.PI) / 180
+      const upright = LAYOUT.pen.width * Math.sin(turn) + LAYOUT.pen.height * Math.cos(turn)
+      if (at)
+        setPenFrom({
+          x: at.x + at.width / 2,
+          y: at.y + at.height / 2,
+          scale: at.height / upright,
+        })
+    }
     setView(caseClosed ? 'result' : 'report')
   }
-  const putDown = useCallback(() => {
+  const putDown = () => {
     setScreenOn(false)
     setView('desk')
-  }, [])
+  }
 
   useEffect(() => {
     if (view === 'desk') return
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') putDown()
+      if (e.key !== 'Escape') return
+      setScreenOn(false)
+      setView('desk')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [view, putDown])
+  }, [view])
 
   useEffect(() => {
     if (view === 'desk') returnFocus.current?.focus({ preventScroll: true })
@@ -168,20 +219,33 @@ export function Desk() {
         <Stage
           frontRef={frontRef}
           front={
-            <AnimatePresence>
-              {view === 'report' && bundle && (
-                <CaseReport key="report" bundle={bundle} state={report} seen={seen} />
-              )}
-              {view === 'result' && bundle && (
-                <CaseClosed
-                  key="result"
-                  bundle={bundle}
-                  openedAt={openedAt}
-                  closedAt={report.acceptedAt}
-                  seen={seen}
-                />
-              )}
-            </AnimatePresence>
+            <>
+              <AnimatePresence>
+                {view === 'report' && bundle && (
+                  <CaseReport key="report" bundle={bundle} state={report} seen={seen} />
+                )}
+                {view === 'result' && bundle && (
+                  <CaseClosed
+                    key="result"
+                    bundle={bundle}
+                    openedAt={openedAt}
+                    closedAt={report.acceptedAt}
+                    seen={seen}
+                  />
+                )}
+              </AnimatePresence>
+              {/* The uncapped pen, over the report; once it has flown back, its cap goes on again. */}
+              <AnimatePresence onExitComplete={() => setPenAway(false)}>
+                {view === 'report' && bundle && (
+                  <ReportPen
+                    key="pen"
+                    from={penFrom}
+                    onLift={() => setPenAway(true)}
+                    signed={report.signed}
+                  />
+                )}
+              </AnimatePresence>
+            </>
           }
         >
           {/* The camera: everything on the desk moves together when it dives in. */}
@@ -197,12 +261,17 @@ export function Desk() {
               // and flashes black blocks on the way out of the computer.
               willChange: 'transform',
             }}
-            animate={view === 'computer' ? computerCamera : CAMERA_HOME}
-            transition={DIVE}
+            animate={
+              view === 'computer' ? computerCamera : view === 'folder' ? folderCamera : CAMERA_HOME
+            }
+            transition={
+              reduce && (view === 'folder' || cameraAt === 'folder') ? { duration: 0 } : DIVE
+            }
             onAnimationComplete={() => {
+              setCameraAt(view)
               if (view === 'computer') setScreenOn(true)
             }}
-            inert={view !== 'desk'}
+            inert={view !== 'desk' && view !== 'folder'}
           >
             {/* The desk plane, leaning away, seen from 87°. It straightens as the camera dives in. */}
             <motion.div
@@ -215,8 +284,10 @@ export function Desk() {
               initial={false}
               animate={{ rotateX: view === 'computer' ? 0 : TILT.rotateX }}
               transition={DIVE}
+              // Up close on the case file, only its papers can be handled.
+              inert={view === 'folder'}
             >
-              <DeskSurface seen={seen} />
+              <DeskSurface seen={seen} reach={reach} />
               <CoffeeRings />
               <Newspaper />
               <Mug />
@@ -231,7 +302,7 @@ export function Desk() {
                   height={0.6}
                   onActivate={pickUpReport}
                 >
-                  <Pen fill />
+                  <Pen fill cap={capOff ? 'off' : 'on'} body={!penAway} />
                 </DeskObject>
               ) : (
                 <Pen />
@@ -260,13 +331,19 @@ export function Desk() {
                 taken={[notebookAt]}
                 shut={folderShut}
                 closed={caseClosed ? { delay: reduce ? REDUCED.stampAtS : STAMP_AT_S } : undefined}
-                onShut={() => setFolderShut(true)}
+                onShut={() => {
+                  setFolderShut(true)
+                  // Shutting it up close puts it back down on the desk.
+                  if (view === 'folder') setView('desk')
+                }}
                 onReopen={() => setFolderShut(false)}
+                expanded={view === 'folder'}
+                onExpand={readFolder}
               />
             )}
             {/* The lamp light belongs to the desk, so it moves with the camera. Up close the screen is all
               you see and it is its own light, so the lamp's shading fades out on the way in. */}
-            <Lighting off={view === 'computer'} holo={computerOn} seen={seen} />
+            <Lighting off={view === 'computer'} holo={computerOn} seen={seen} reach={reach} />
           </motion.div>
         </Stage>
 
@@ -313,7 +390,13 @@ export function Desk() {
         </AnimatePresence>
 
         <AnimatePresence>
-          {view !== 'desk' && <PutDownHandle key="handle" onClick={putDown} />}
+          {view !== 'desk' && (
+            <PutDownHandle
+              key="handle"
+              onClick={putDown}
+              label={view === 'folder' ? 'Back to the desk' : undefined}
+            />
+          )}
         </AnimatePresence>
       </main>
     </InvestigationProvider>

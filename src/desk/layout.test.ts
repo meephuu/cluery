@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import {
   bounds,
   cameraCover,
+  cameraFit,
   cameraOn,
+  cameraSees,
   COMPUTER_BOX,
   DESKTOP_ART,
   HOLOGRAM,
@@ -112,5 +114,25 @@ describe('the notebook', () => {
     expect(b.y).toBeGreaterThanOrEqual(0)
     expect(b.x + b.width).toBeLessThanOrEqual(SCENE.width)
     expect(b.y + b.height).toBeLessThanOrEqual(SCENE.height)
+  })
+})
+
+describe('cameraFit and cameraSees', () => {
+  const view = { width: 1600, height: 900 }
+
+  it('fits the whole box in the window, centred', () => {
+    const box = { x: -380, y: 40, width: 1160, height: 830 }
+    const camera = cameraFit(box, view, 1)
+    const seen = cameraSees(camera, view)
+    expect(seen.x + seen.width / 2).toBeCloseTo(box.x + box.width / 2)
+    expect(seen.y + seen.height / 2).toBeCloseTo(box.y + box.height / 2)
+    expect(seen.x).toBeLessThanOrEqual(box.x + 1e-9)
+    expect(seen.y).toBeLessThanOrEqual(box.y + 1e-9)
+    expect(seen.x + seen.width).toBeGreaterThanOrEqual(box.x + box.width - 1e-9)
+    expect(seen.y + seen.height).toBeGreaterThanOrEqual(box.y + box.height - 1e-9)
+  })
+
+  it('sees just the window at the home camera', () => {
+    expect(cameraSees({ x: 0, y: 0, scale: 1 }, view)).toEqual({ x: 0, y: 0, ...view })
   })
 })

@@ -1,17 +1,16 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef } from 'react'
-import { caseLabel, localDate } from '../case/load'
+import { caseLabel } from '../case/load'
 import type { CaseBundle } from '../case/types'
 import { useInvestigation } from '../investigation/investigation'
-import { AGENT, ASSIGNED_BY, longDate } from './bureau'
 import { clockTime, formatDuration } from './closing'
 import { Fields, Label, Letterhead } from './forms'
-import { SCENE, type Box } from './layout'
+import { SCENE, SHEET_HELD, type Box } from './layout'
 import { RoundStamp } from './paper'
 import { paperStyle } from './textures'
 
 /** Where the memo lands, in scene units: on top of the shut case folder on the left. */
-const MEMO_BOX: Box = { x: 240, y: 128, width: 520, height: 650 }
+const MEMO_BOX: Box = { x: 222, y: 96, ...SHEET_HELD }
 
 /** The chief's pencil-black ink. */
 const CHIEF_INK = '#26221d'
@@ -90,16 +89,6 @@ export function CaseClosed({
           </div>
           <p className="text-[11.5px] text-ink/70">{caseLabel(bundle.number)}</p>
         </div>
-        <Fields
-          className="mt-3 border-y border-ink/20 py-2.5 text-[12px]"
-          rows={[
-            ['To', `Agent ${AGENT}`],
-            ['From', ASSIGNED_BY],
-            ['Re', bundle.title],
-            ['Date', longDate(localDate())],
-          ]}
-        />
-
         <div className="mt-5 space-y-3 font-typed text-[14px] leading-[1.55]">
           <p>Agent,</p>
           <p>
@@ -111,7 +100,7 @@ export function CaseClosed({
 
         <Label className="mt-6 block">Record of the investigation</Label>
         <Fields
-          className="mt-1.5 border-t border-ink/20 pt-2 text-[14px]"
+          className="mt-1.5 grid-cols-[160px_1fr]! border-t border-ink/20 pt-2 text-[14px]"
           gap="gap-y-1.5"
           rows={[
             ['File opened', timed ? clockTime(openedAt) : '—'],

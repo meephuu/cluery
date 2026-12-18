@@ -1,4 +1,4 @@
-// The case's evidence as it lies in the open case file: papers, photos (4x6 prints with a handwritten
+// The case's evidence as it lies in the open case file: photos (4x6 prints with a handwritten
 // caption, notes on the back) and physical items in sealed evidence bags, with the printed tag on the
 // back. Photos and bags turn over with a button; text is always real text, never part of a picture.
 import { motion, useReducedMotion } from 'motion/react'
@@ -21,35 +21,10 @@ export function EvidenceContent({
 }) {
   if (item.kind === 'bag')
     return <EvidenceBag item={item} number={number} caseNumber={caseNumber} />
-  if (item.kind === 'image') return <EvidencePhoto item={item} />
-  return <EvidencePaper item={item} number={number} caseNumber={caseNumber} />
+  return <EvidencePhoto item={item} />
 }
 
 const itemNo = (n: number) => String(n).padStart(2, '0')
-
-/** A typed enclosure: the incident report, a statement, a clipping. */
-function EvidencePaper({
-  item,
-  number,
-  caseNumber,
-}: {
-  item: EvidenceItem
-  number: number
-  caseNumber: number
-}) {
-  return (
-    <article className="px-7 py-6 font-typed text-[13px] leading-[1.55] text-ink">
-      <div className="flex items-baseline justify-between border-b border-ink/30 pb-1.5">
-        <Label>Enclosure {itemNo(number)}</Label>
-        <span className="text-[11px] text-ink/60">{caseLabel(caseNumber)}</span>
-      </div>
-      <h3 className="mt-3 mb-2 text-[16px] leading-snug font-bold">{item.title}</h3>
-      <div className="space-y-2.5 [&_li]:ml-4 [&_li]:list-disc [&_strong]:font-bold">
-        <Markdown>{item.body ?? ''}</Markdown>
-      </div>
-    </article>
-  )
-}
 
 /**
  * Two faces, front and back, and a button to turn between them. The turn is a flip in 3D, or a quick

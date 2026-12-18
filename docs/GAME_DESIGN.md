@@ -37,8 +37,8 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
 **What a case contains** (full format in [CASE_FORMAT.md](CASE_FORMAT.md))
 
 - **Briefing**: what happened and the objective ("Find the name of the person who…").
-- **Evidence**: documents, photos, receipts, witness statements, newspaper clippings.
-  Evidence holds the starting facts (a date, a partial plate, a street name).
+- **Evidence**: photos and bagged items. No typed papers: witness accounts and reports are told in the
+  briefing. Briefing and evidence hold the starting facts (a date, a partial plate, a street name).
 - **Data sources**: organisations you can request tables from (e.g. Bellmont National Bank, Lyrebird Telecom,
   Bellmont Motor Registry, The Halcyon). Each gives one or more SQL tables. The regulars are in
   [WORLD.md](WORLD.md).

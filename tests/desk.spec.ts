@@ -82,3 +82,36 @@ test('the notebook moves about on free desk and slides back off the computer', a
   await page.keyboard.press('ArrowLeft')
   expect((await notebook.boundingBox())!.x).toBeLessThan(before)
 })
+
+test('the camera comes up close on the whole open case file, and back with Escape', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /open the daily case folder/i }).click()
+  const folder = page.getByRole('region', { name: /case file/i })
+  // Clicking the open cover (here its spine, the part in view) reads the file.
+  const cover = page.getByRole('button', { name: /read the case file up close/i })
+  const before = (await folder.boundingBox())!
+
+  await cover.getByText('read the file').click()
+  await expect(page.getByRole('button', { name: /back to the desk/i })).toBeVisible()
+  // The camera slides left: the folder moves right, and the open cover is now in the window.
+  await expect.poll(async () => (await folder.boundingBox())!.x).toBeGreaterThan(before.x + 100)
+  await expect.poll(async () => (await cover.boundingBox())!.x).toBeGreaterThanOrEqual(0)
+  // Only the papers can be handled up close: the rest of the desk is out of reach.
+  const computer = page.getByRole('button', { name: 'Use the computer' })
+  expect(await computer.evaluate((el) => el.closest('[inert]') !== null)).toBe(true)
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: /back to the desk/i })).toBeHidden()
+  await expect(cover).toBeFocused()
+  await expect.poll(async () => (await folder.boundingBox())!.x).toBeCloseTo(before.x, 0)
+})
+
+test('"close the file" at the foot of the open cover shuts the case file', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /open the daily case folder/i }).click()
+  await page.getByRole('button', { name: /close the case file/i }).click()
+  await expect(page.getByRole('button', { name: /open the case file again/i })).toBeVisible()
+  await expect(page.getByRole('button', { name: /back to the desk/i })).toBeHidden()
+})

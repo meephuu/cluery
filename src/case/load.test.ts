@@ -17,13 +17,17 @@ const schedule = (...cases: ScheduleEntry[]): Schedule => ({
 })
 
 describe('pickCase', () => {
-  it("takes the case scheduled for today as the daily case", () => {
+  it('takes the case scheduled for today as the daily case', () => {
     const s = schedule(entry('a', '2027-01-03'), entry('b', '2027-01-04'), entry('c', '2027-01-05'))
     expect(pickCase(s, '2027-01-04')).toMatchObject({ entry: { id: 'b' }, kind: 'daily' })
   })
 
   it('reopens a past case as a Cold Case on a day with none scheduled', () => {
-    const s = schedule(entry('a', '2027-01-01'), entry('b', '2027-01-02'), entry('future', '2027-02-01'))
+    const s = schedule(
+      entry('a', '2027-01-01'),
+      entry('b', '2027-01-02'),
+      entry('future', '2027-02-01'),
+    )
     const picked = pickCase(s, '2027-01-10')
     expect(picked?.kind).toBe('cold')
     expect(['a', 'b']).toContain(picked?.entry.id)
@@ -37,7 +41,11 @@ describe('pickCase', () => {
   })
 
   it('never reopens a future case', () => {
-    const s = schedule(entry('past', '2027-01-01'), entry('f1', '2027-03-01'), entry('f2', '2027-03-02'))
+    const s = schedule(
+      entry('past', '2027-01-01'),
+      entry('f1', '2027-03-01'),
+      entry('f2', '2027-03-02'),
+    )
     for (const day of ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08']) {
       expect(pickCase(s, day)).toMatchObject({ entry: { id: 'past' }, kind: 'cold' })
     }
@@ -53,9 +61,16 @@ describe('pickCase', () => {
   })
 
   it('forces a case by id, its kind following its date', () => {
-    const s = schedule(entry('old', '2027-01-01'), entry('today', '2027-01-04'), entry('draft', null))
+    const s = schedule(
+      entry('old', '2027-01-01'),
+      entry('today', '2027-01-04'),
+      entry('draft', null),
+    )
     expect(pickCase(s, '2027-01-04', 'old')).toMatchObject({ entry: { id: 'old' }, kind: 'cold' })
-    expect(pickCase(s, '2027-01-04', 'draft')).toMatchObject({ entry: { id: 'draft' }, kind: 'draft' })
+    expect(pickCase(s, '2027-01-04', 'draft')).toMatchObject({
+      entry: { id: 'draft' },
+      kind: 'draft',
+    })
     expect(pickCase(s, '2027-01-04', 'missing')?.entry.id).toBe('today')
   })
 })

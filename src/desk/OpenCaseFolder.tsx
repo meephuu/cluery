@@ -14,7 +14,17 @@ import { useInvestigation, type Investigation } from '../investigation/investiga
 import { FolderCover } from './folders'
 import { ASSIGNED_BY, longDate } from './bureau'
 import { Fields, Label, Letterhead } from './forms'
-import { bounds, FOLDER_ART, LAYOUT, OCCUPIED, overlaps, SCENE, type Box } from './layout'
+import {
+  bounds,
+  FOLDER_ART,
+  folderScaleOver,
+  LAYOUT,
+  OCCUPIED,
+  overlaps,
+  SCENE,
+  SHEET,
+  type Box,
+} from './layout'
 import { Stamp } from './paper'
 import { manilaStyle, paperStyle } from './textures'
 import { WarrantPaper } from './Warrant'
@@ -28,9 +38,7 @@ const ART = FOLDER_ART.daily
  * on-screen bounding box (the desk is tilted and the folder turned), so undo the turn to get its size.
  */
 function placeOver(from: Box): CSSProperties {
-  const turn = ((LAYOUT.dailyFolder.rotate ?? 0) * Math.PI) / 180
-  const scale =
-    from.width / (ART.width * Math.cos(Math.abs(turn)) + ART.height * Math.sin(Math.abs(turn)))
+  const scale = folderScaleOver(from)
   return {
     position: 'absolute',
     left: from.x + from.width / 2 - ART.width / 2,
@@ -59,9 +67,10 @@ const flip: Variants = {
 
 /**
  * The daily case folder, opened where it lies on the desk: the cover swings over to the left (empty
- * inside) and three loose papers lie on the right half. The player can bring any of them to the front
- * and drag them to free desk. Clicking the open cover shuts it (`shut`, papers sliding home before the
- * cover comes down); solving the case shuts it too, and CLOSED is stamped on its cover (`closed`). A shut
+ * inside) and the loose papers lie on the right half. The player can bring any of them to the front
+ * and drag them to free desk. Clicking the open cover brings the camera up close on the whole folder
+ * (`onExpand`); "close the file" at the foot of its spine shuts it (`shut`, papers sliding home before
+ * the cover comes down). Solving the case shuts it too, and CLOSED is stamped on its cover (`closed`). A shut
  * folder opens again when clicked.
  */
 export function OpenCaseFolder({
@@ -72,6 +81,8 @@ export function OpenCaseFolder({
   closed,
   onShut,
   onReopen,
+  expanded = false,
+  onExpand,
 }: {
   current: CurrentCase
   from: Box
@@ -85,6 +96,10 @@ export function OpenCaseFolder({
   onShut?: () => void
   /** The player opens the shut folder again. */
   onReopen?: () => void
+  /** The camera is up close on the open folder, so every paper can be read. */
+  expanded?: boolean
+  /** The player asks to see the whole open folder up close. */
+  onExpand?: () => void
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const present = useIsPresent()
@@ -176,20 +191,40 @@ export function OpenCaseFolder({
         />
       </motion.div>
 
-      {/* The open cover, lying to the left: clicking it swings it back over the papers. Under the papers,
-          so one dragged onto the cover is picked up rather than shutting the folder. */}
+      {/* The open cover, lying to the left: clicking it brings the camera up close on the whole open
+          folder. Under the papers, so one dragged onto the cover is picked up instead. Up close it does
+          nothing more (the put-down tab goes back). */}
+      {!shut && coverOpen && onExpand && (
+        <button
+          type="button"
+          aria-label={
+            bundle ? `Read the case file up close: ${bundle.title}` : 'Read the case file up close'
+          }
+          className={`group absolute right-full bottom-0 w-full rounded-[4px] border-0 bg-transparent outline-none focus-visible:ring-4 focus-visible:ring-amber-200/60 ${expanded ? '' : 'cursor-pointer'}`}
+          style={{ top: TAB_HEIGHT, zIndex: 1 }}
+          inert={expanded}
+          onClick={onExpand}
+        >
+          {/* Along the spine, the part of the open cover that is always in view: at its head. */}
+          <span
+            className={`absolute top-8 right-6 rotate-180 font-typewriter text-[13px] tracking-[0.08em] whitespace-nowrap text-ink/45 transition-[color,opacity] duration-200 [writing-mode:vertical-rl] group-hover:text-ink/75 group-focus-visible:text-ink/75 ${expanded ? 'opacity-0' : 'opacity-100'}`}
+          >
+            read the file ⤢
+          </span>
+        </button>
+      )}
+
+      {/* At the foot of the spine, below "read the file": swings the cover back over the papers. Over the
+          cover's own button, so it shuts the file rather than reading it. */}
       {!shut && coverOpen && onShut && (
         <button
           type="button"
           aria-label={bundle ? `Close the case file: ${bundle.title}` : 'Close the case file'}
-          className="group absolute right-full bottom-0 w-full cursor-pointer rounded-[4px] border-0 bg-transparent outline-none focus-visible:ring-4 focus-visible:ring-amber-200/60"
-          style={{ top: TAB_HEIGHT, zIndex: 1 }}
+          className="absolute cursor-pointer rounded-[3px] border-0 bg-transparent px-1 py-2 font-typewriter text-[13px] tracking-[0.08em] whitespace-nowrap text-ink/45 outline-none [writing-mode:vertical-rl] hover:text-ink/75 focus-visible:text-ink/75 focus-visible:ring-4 focus-visible:ring-amber-200/60"
+          style={{ right: 'calc(100% + 29px)', bottom: 24, zIndex: 2, rotate: '180deg' }}
           onClick={onShut}
         >
-          {/* Along the spine, the part of the open cover that is always in view. */}
-          <span className="absolute top-1/2 right-6 -translate-y-1/2 rotate-180 font-typewriter text-[13px] tracking-[0.08em] whitespace-nowrap text-ink/45 transition-colors [writing-mode:vertical-rl] group-hover:text-ink/75 group-focus-visible:text-ink/75">
-            close the file ↶
-          </span>
+          close the file ↶
         </button>
       )}
 
@@ -221,6 +256,8 @@ interface Paper {
   content: ReactNode
   /** Slips in under the papers already there when it first appears (the evidence), not on top. */
   under?: boolean
+  /** A photo or bag fills its own frame: it never scrolls, even on top. */
+  fixed?: boolean
 }
 
 /** The papers lie on the folder's back, below the tab, in folder units. */
@@ -249,10 +286,7 @@ function tuckInside(at: Paper['at']): Offset | undefined {
 function evidenceSpot(item: EvidenceItem, i: number): Paper['at'] {
   if (item.kind === 'bag')
     return { x: -140 + 40 * (i % 2), y: 300 + 30 * (i % 2), width: 300, height: 390, rotate: -6 }
-  if (item.kind === 'image')
-    return { x: 236 - 30 * (i % 2), y: 470, width: 300, height: 252, rotate: 5 - 3 * (i % 2) }
-  const turn = [-2.5, 3, -4.5][i % 3]!
-  return { x: 24 + 36 * (i % 3), y: 90 + 40 * (i % 3), width: 440, height: 560, rotate: turn }
+  return { x: 200 - 30 * (i % 2), y: 440, width: 300, height: 252, rotate: 3 - 2 * (i % 2) }
 }
 
 function papersFor(
@@ -264,7 +298,7 @@ function papersFor(
     {
       id: 'briefing',
       label: 'Briefing',
-      at: { x: 10, y: 26, width: 498, height: 640, rotate: 0.5 },
+      at: { x: 10, y: 26, ...SHEET, rotate: 0.5 },
       style: paperStyle(),
       content: <Briefing current={current} bundle={bundle} />,
     },
@@ -286,20 +320,16 @@ function papersFor(
         content: <EvidenceList bundle={bundle} />,
       })
     }
-    // The evidence itself: papers, photos and bags, under the bureau's papers.
+    // The evidence itself: photos and bags, under the bureau's papers.
     bundle.evidence.forEach((item, i) => {
       papers.push({
         id: `item-${item.id}`,
-        label:
-          item.kind === 'bag'
-            ? `Evidence bag: ${item.title}`
-            : item.kind === 'image'
-              ? `Photo: ${item.title}`
-              : item.title,
+        label: item.kind === 'bag' ? `Evidence bag: ${item.title}` : `Photo: ${item.title}`,
         at: evidenceSpot(item, i),
-        style: item.kind === 'text' ? paperStyle() : { borderRadius: item.kind === 'bag' ? 6 : 0 },
+        style: { borderRadius: item.kind === 'bag' ? 6 : 0 },
         content: <EvidenceContent item={item} number={i + 1} caseNumber={bundle.number} />,
         under: true,
+        fixed: true,
       })
     })
     // Each warrant granted is filed in the case, on top of the pile.
@@ -309,7 +339,7 @@ function papersFor(
       papers.push({
         id: `warrant-${objective.id}`,
         label: 'Search warrant',
-        at: { x: 40, y: 64, width: 440, height: 590, rotate: -2.2 },
+        at: { x: 22, y: 44, ...SHEET, rotate: -2.2 },
         style: paperStyle(),
         content: <WarrantPaper bundle={bundle} objective={objective} checkpoint={checkpoint} />,
       })
@@ -350,8 +380,11 @@ function PaperPile({
   const { checkpoints } = useInvestigation()
   const papers = papersFor(current, bundle, checkpoints)
   const layer = useRef<HTMLDivElement>(null)
-  /** Bottom of the pile first: the briefing starts on top. Papers that arrive later go on top. */
-  const [placed, setOrder] = useState<PaperId[]>(['evidence', 'card', 'briefing'])
+  /**
+   * Bottom of the pile first: the small papers (the evidence list and the case card) start on top of the
+   * briefing. Papers that arrive later go on top.
+   */
+  const [placed, setOrder] = useState<PaperId[]>(['briefing', 'evidence', 'card'])
   const onTopOf = (o: PaperId[]) => {
     const fresh = papers.filter((p) => !o.includes(p.id))
     return [
@@ -566,8 +599,8 @@ function PaperPile({
             onKeyDown={(e) => onKey(paper.id, e)}
           >
             <div
-              data-scroller
-              className={`absolute inset-0 ${onTop ? 'overflow-y-auto' : 'overflow-hidden'} [scrollbar-color:rgba(29,27,24,0.35)_transparent] [scrollbar-width:thin]`}
+              data-scroller={paper.fixed ? undefined : ''}
+              className={`absolute inset-0 ${onTop && !paper.fixed ? 'overflow-y-auto' : 'overflow-hidden'} [scrollbar-color:rgba(29,27,24,0.35)_transparent] [scrollbar-width:thin]`}
               inert={!onTop}
             >
               {paper.content}
@@ -690,9 +723,7 @@ function EvidenceList({ bundle }: { bundle: CaseBundle }) {
             <tr key={item.id} className="border-b border-ink/15">
               <td className="py-1.5 tabular-nums text-ink/70">{String(i + 1).padStart(2, '0')}</td>
               <td className="py-1.5">{item.title}</td>
-              <td className="py-1.5 text-ink/70">
-                {item.kind === 'image' ? 'Photo' : item.kind === 'bag' ? 'Bag' : 'Paper'}
-              </td>
+              <td className="py-1.5 text-ink/70">{item.kind === 'image' ? 'Photo' : 'Bag'}</td>
             </tr>
           ))}
         </tbody>

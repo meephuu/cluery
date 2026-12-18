@@ -16,18 +16,36 @@ const COMPUTER_URL = `${import.meta.env.BASE_URL}art/desk/computer.webp`
 
 /** The desk hologram is the full desktop, scaled down to fit the panel. */
 
-/** Switching on: the hologram rises out of the slot, then its light flickers and steadies (under a second). */
+/**
+ * Switching on, the hologram is projected, not unfolded. First the projector in the slot flickers as it
+ * strikes up (`STRIKE` seconds); then a scan line paints the picture upward out of the slot at its full
+ * size, while it stutters, jitters and catches before it steadies. All of it ends inside Desk's POWER_ON_MS.
+ */
+const STRIKE = 0.3
+const BOOT = 0.7
 const POWER_UP: Transition = {
-  scaleY: { duration: 0.5, ease: [0.2, 0.8, 0.2, 1] },
-  opacity: { duration: 0.75, times: [0, 0.25, 0.4, 0.6, 0.75, 1], ease: 'linear' },
+  clipPath: { delay: STRIKE, duration: 0.32, ease: [0.4, 0.6, 0.3, 1] },
+  opacity: {
+    delay: STRIKE,
+    duration: BOOT,
+    times: [0, 0.15, 0.32, 0.55, 1],
+    ease: 'linear',
+  },
+  x: { delay: STRIKE, duration: 0.35, times: [0, 0.3, 0.65, 1], ease: 'linear' },
 }
+/** The picture's light while it boots: it catches, dips once, then steadies. */
+const BOOT_FLICKER = [0, 0.8, 0.3, 1, 1]
+/** It slips sideways a little before it locks in, as a projection does while it syncs. */
+const BOOT_JITTER = [0, -3, 2, 0]
+const HIDDEN = 'inset(100% 0% 0% 0%)'
+const SHOWN = 'inset(0% 0% 0% 0%)'
 
 /**
  * The agent's computer: a dark terminal with a mechanical keyboard (the art in public/art/desk), and a
  * hologram screen rising out of the projector slot across its top, leaning back so its desktop looks
  * short and wide from above. When the camera dives in, the hologram straightens up to face it.
- * It starts switched off (`on`): no hologram, the slot barely lit. Switched on (`rising`), the hologram
- * rises out of the slot and flickers into full light on the desk before the camera dives in.
+ * It starts switched off (`on`): no hologram, the slot barely lit. Switched on (`rising`), the projector
+ * strikes up and the hologram flickers into full light on the desk before the camera dives in.
  */
 export function Computer({
   current,
@@ -43,9 +61,9 @@ export function Computer({
   /** What is open on the computer, so the desk hologram shows the same desktop. */
   desktop: DesktopState
   onOpen: () => void
-  /** Switched on: the hologram is up. Off, it is folded down into the slot. */
+  /** Switched on: the hologram is up. Off, there is no picture, only the slot's faint light. */
   on?: boolean
-  /** Being switched on right now: the hologram rises and flickers up instead of following the camera. */
+  /** Being switched on right now: the hologram boots (scan, flicker, jitter) instead of following the camera. */
   rising?: boolean
   /** Straighten the hologram up to face the viewer (the camera is diving in). */
   straight?: boolean
@@ -86,8 +104,8 @@ export function Computer({
         className="pointer-events-none select-none"
         style={local(LAYOUT.computer)}
       />
-      {/* The emitter glowing in the slot. */}
-      <div
+      {/* The emitter glowing in the slot: it flares as the projector strikes up. */}
+      <motion.div
         aria-hidden
         className="rounded-full"
         style={{
@@ -97,9 +115,15 @@ export function Computer({
           boxShadow: on
             ? '0 0 10px rgba(240,244,248,0.7), 0 0 26px rgba(240,244,248,0.35)'
             : 'none',
-          opacity: on ? 1 : 0.3,
-          transition: 'opacity 0.3s, box-shadow 0.3s',
+          transition: 'box-shadow 0.3s',
         }}
+        initial={false}
+        animate={{ opacity: !on ? 0.3 : rising ? [0.3, 1, 0.35, 1, 1] : 1 }}
+        transition={
+          rising
+            ? { duration: STRIKE + 0.1, times: [0, 0.25, 0.45, 0.7, 1], ease: 'linear' }
+            : { duration: 0.3 }
+        }
       />
       <motion.div
         style={{
@@ -110,13 +134,16 @@ export function Computer({
         }}
         initial={false}
         // Leaning back without perspective is a squash of its height: a plain 2D scale, which also
-        // keeps it sharper than a 3D turn. Switched off, it is folded flat into the slot.
+        // keeps it sharper than a 3D turn. It keeps its size while it boots: only the camera's dive
+        // straightens it.
         animate={{
-          scaleY: !on ? 0 : straight ? 1 : HOLOGRAM_SQUASH,
-          // Powering up, the light catches, dips and steadies.
-          opacity: !on ? 0 : rising ? [0, 0.9, 0.35, 1, 0.7, 1] : 1,
+          scaleY: straight ? 1 : HOLOGRAM_SQUASH,
+          clipPath: on ? SHOWN : HIDDEN,
+          opacity: !on ? 0 : rising ? BOOT_FLICKER : 1,
+          x: rising ? BOOT_JITTER : 0,
         }}
-        transition={rising ? POWER_UP : transition}
+        // Without the boot (reduced motion), the picture simply fades in: no wipe.
+        transition={rising ? POWER_UP : { ...transition, clipPath: { duration: 0 } }}
       >
         {/* The screen glass: see-through on the desk, turning solid as the camera dives in. */}
         <div
@@ -170,6 +197,46 @@ export function Computer({
             transition: 'opacity 0.8s',
           }}
         />
+        {rising && (
+          <>
+            {/* While it boots, the picture is raw light: coarse scanlines and a pale wash. */}
+            <motion.div
+              aria-hidden
+              data-testid="hologram-boot"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'repeating-linear-gradient(to bottom, rgba(240,244,248,0.22) 0 2px, rgba(240,244,248,0) 2px 5px), rgba(214,226,236,0.16)',
+              }}
+              initial={{ opacity: 0.9 }}
+              animate={{ opacity: [0.9, 0.45, 0] }}
+              transition={{
+                delay: STRIKE,
+                duration: BOOT,
+                times: [0, 0.45, 1],
+                ease: 'easeOut',
+              }}
+            />
+            {/* The scan line that paints the picture upward out of the slot. */}
+            <motion.div
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 h-[4px]"
+              style={{
+                background:
+                  'linear-gradient(90deg, rgba(255,255,255,0), #ffffff 15%, #ffffff 85%, rgba(255,255,255,0))',
+                boxShadow: '0 0 12px rgba(240,244,248,0.9), 0 0 30px rgba(240,244,248,0.5)',
+              }}
+              initial={{ top: '100%', opacity: 0 }}
+              animate={{ top: ['100%', '0%', '0%'], opacity: [1, 1, 0] }}
+              transition={{
+                delay: STRIKE,
+                duration: 0.47,
+                times: [0, 0.68, 1],
+                ease: [0.4, 0.6, 0.3, 1],
+              }}
+            />
+          </>
+        )}
       </motion.div>
     </DeskObject>
   )

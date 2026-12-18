@@ -36,11 +36,12 @@ test('the Canal Street Job can be played start to finish', async ({ page }) => {
   await expect(folder).toBeVisible()
   await expect(folder.getByText('The Canal Street Job').first()).toBeVisible()
 
-  // An evidence bag pokes out from under the briefing: pick it up and turn it over to read the tag.
-  const bag = folder.getByRole('region', { name: /^Evidence bag: Scrap of yellow vinyl sticker/ })
-  await bag.click({ position: { x: 40, y: 200 } })
-  await bag.getByRole('button', { name: 'Turn it over: read the tag' }).click()
-  await expect(bag.getByText('PC Owen Brack')).toBeVisible()
+  // The bridge camera photo pokes out from under the briefing: bring it up and turn it over.
+  const photo = folder.getByRole('region', { name: /^Photo: Canal St bridge camera/ })
+  await photo.focus()
+  await photo.press('Enter')
+  await photo.getByRole('button', { name: 'Turn it over: read the back' }).click()
+  await expect(photo.getByText(/Plate too blurred to read/)).toBeVisible()
 
   // 2. The computer: the hologram boots and the camera dives in (about 1.2 s).
   await page.getByRole('button', { name: 'Use the computer' }).click()
@@ -107,10 +108,10 @@ WHERE plate = 'ASH-7302'
   await expect(memo).toBeVisible({ timeout: 10_000 })
   await expect(memo.getByText(/The file on The Canal Street Job is closed/)).toBeVisible()
 
-  // The shut folder hides what is in it: the evidence bag, which hung out past its edge, is tucked in.
+  // The shut folder hides what is in it: the photo, which hung out past its edge, is tucked in.
   const file = (await folder.boundingBox())!
-  const bagInside = async () => {
-    const b = (await page.locator('[aria-label^="Evidence bag:"]').boundingBox())!
+  const photoInside = async () => {
+    const b = (await page.locator('[aria-label^="Photo:"]').boundingBox())!
     return (
       b.x >= file.x &&
       b.y >= file.y &&
@@ -118,5 +119,5 @@ WHERE plate = 'ASH-7302'
       b.y + b.height <= file.y + file.height
     )
   }
-  await expect.poll(bagInside).toBe(true)
+  await expect.poll(photoInside).toBe(true)
 })

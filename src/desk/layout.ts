@@ -28,6 +28,18 @@ export const LAYOUT = {
   notebook: { x: 905, y: 578, width: 200, height: 300, rotate: -7 },
 } satisfies Record<string, Box>
 
+/**
+ * An A4 document (the briefing, a warrant, the case report, the chief's memo) is the size of the case
+ * briefing. In the open case folder, in the folder's own units:
+ */
+export const SHEET = { width: 498, height: 640 } as const
+/**
+ * The same sheet held up in front of the desk (the report, the memo) or over the computer screen (a
+ * warrant just granted), in scene units. The open folder is drawn about 1.06 times its size and the
+ * tilted desk brings it about 5% nearer, so this is how big the briefing looks on screen.
+ */
+export const SHEET_HELD = { width: 556, height: 714 } as const
+
 /** The size the case folders are drawn at; on the desk they are scaled up to their LAYOUT boxes. */
 export const FOLDER_ART = {
   story: { width: 470, height: 680 },
@@ -180,5 +192,61 @@ export function place(box: Box): React.CSSProperties {
     width: box.width,
     height: box.height,
     rotate: box.rotate ? `${box.rotate}deg` : undefined,
+  }
+}
+
+type Camera = { x: number; y: number; scale: number }
+
+/**
+ * The camera transform that brings a box to the middle and fits all of it in `view` (the part of the
+ * scene the window shows, in scene units), filling `fill` of the limiting side.
+ */
+export function cameraFit(box: Box, view: { width: number; height: number }, fill = 0.94): Camera {
+  const scale = Math.min(view.width / box.width, view.height / box.height) * fill
+  const cx = box.x + box.width / 2
+  const cy = box.y + box.height / 2
+  return {
+    scale,
+    x: (SCENE.width / 2 - cx) * scale,
+    y: (SCENE.height / 2 - cy) * scale,
+  }
+}
+
+/** What a camera shows of the scene, in scene units, for a window showing `view` at the home camera. */
+export function cameraSees(camera: Camera, view: { width: number; height: number }): Box {
+  const width = view.width / camera.scale
+  const height = view.height / camera.scale
+  return {
+    x: SCENE.width / 2 - camera.x / camera.scale - width / 2,
+    y: SCENE.height / 2 - camera.y / camera.scale - height / 2,
+    width,
+    height,
+  }
+}
+
+/** How much the open daily folder is scaled up from its art to lie over `from`, its box on the desk. */
+export function folderScaleOver(from: Box): number {
+  const turn = ((LAYOUT.dailyFolder.rotate ?? 0) * Math.PI) / 180
+  return (
+    from.width /
+    (FOLDER_ART.daily.width * Math.cos(Math.abs(turn)) +
+      FOLDER_ART.daily.height * Math.sin(Math.abs(turn)))
+  )
+}
+
+/**
+ * The whole open folder in scene units: its back where the folder lay, the open cover to its left, and a
+ * margin for the papers poking out. The camera frames this to read the file up close.
+ */
+export function openFolderBounds(from: Box): Box {
+  const scale = folderScaleOver(from)
+  const width = FOLDER_ART.daily.width * scale
+  const height = FOLDER_ART.daily.height * scale
+  const margin = 30 * scale
+  return {
+    x: from.x + from.width / 2 - width * 1.5 - margin,
+    y: from.y + from.height / 2 - height / 2 - margin,
+    width: width * 2 + margin * 2,
+    height: height + margin * 2,
   }
 }

@@ -7,6 +7,7 @@ import { WARRANT_JUDGE } from '../world/organisations'
 import { AGENT, longDate } from './bureau'
 import { Fields, Label } from './forms'
 import { Stamp } from './paper'
+import { SHEET_HELD } from './layout'
 import { paperStyle } from './textures'
 import { warrantNumber, warrantSources } from './warrants'
 
@@ -165,8 +166,9 @@ export function WarrantGranted({
         WARRANT GRANTED · RECORDS UNSEALED
       </p>
       <motion.div
-        className="w-[520px] shadow-[0_24px_60px_rgba(0,0,0,0.7)]"
-        style={paperStyle()}
+        className="shrink-0 shadow-[0_24px_60px_rgba(0,0,0,0.7)]"
+        // An A4 sheet, the size of the case briefing as it looks on the desk.
+        style={{ ...paperStyle(), ...SHEET_HELD }}
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: -40, rotate: 2 }}
         animate={{ opacity: 1, y: 0, rotate: -0.6 }}
         transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.2, 0.7, 0.2, 1] }}

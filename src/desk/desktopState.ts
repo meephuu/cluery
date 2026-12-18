@@ -1,12 +1,27 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { QueryResult, SqlErrorKind } from '../sql'
+import { WINDOW_SIZE, type Frame } from './windowFrame'
 
 export type AppId = 'records' | 'query' | 'schema'
 
-export interface AppWindow {
+export interface AppWindow extends Frame {
   id: AppId
-  x: number
-  y: number
+  /** Filling the screen above the taskbar. Its frame is kept: restoring goes back to it. */
+  maximized: boolean
+  /** Tucked away in the taskbar: still open, out of sight. */
+  minimized: boolean
+}
+
+/** The window the player is working in: the topmost one that isn't minimized. */
+export function frontWindow(windows: AppWindow[]): AppWindow | undefined {
+  return windows.findLast((w) => !w.minimized)
+}
+
+/** `ws` with `id` on top and out of the taskbar. */
+function raise(ws: AppWindow[], id: AppId): AppWindow[] {
+  const w = ws.find((x) => x.id === id)
+  if (!w || (ws.at(-1)?.id === id && !w.minimized)) return ws
+  return [...ws.filter((x) => x.id !== id), { ...w, minimized: false }]
 }
 
 /** The Query Terminal's last run. */
@@ -25,6 +40,8 @@ export function useDesktop() {
   const [selected, setSelected] = useState<AppId | null>(null)
   /** Open windows, back to front. */
   const [windows, setWindows] = useState<AppWindow[]>([])
+  /** Where each closed window was, so it reopens there at the same size, as a real desktop does. */
+  const lastSeen = useRef<Partial<Record<AppId, AppWindow>>>({})
   /** The organisation the Records Request app shows, or null for the first. */
   const [recordsSource, setRecordsSource] = useState<string | null>(null)
   /** The table the Schema Viewer shows, or null for the first on file. */
@@ -43,24 +60,35 @@ export function useDesktop() {
     [],
   )
 
-  const focus = useCallback((id: AppId) => {
-    setWindows((ws) => {
-      const w = ws.find((x) => x.id === id)
-      return w && ws.at(-1)?.id !== id ? [...ws.filter((x) => x.id !== id), w] : ws
-    })
-  }, [])
+  /** Brings a window to the front, out of the taskbar if it was minimized. */
+  const focus = useCallback((id: AppId) => setWindows((ws) => raise(ws, id)), [])
   const open = useCallback((id: AppId) => {
     setWindows((ws) => {
-      const w = ws.find((x) => x.id === id)
-      if (w) return [...ws.filter((x) => x.id !== id), w]
-      // Cascade from just right of the icons, as a real desktop does, clear of the put-down tab.
+      if (ws.some((x) => x.id === id)) return raise(ws, id)
+      const last = lastSeen.current[id]
+      if (last) return [...ws, { ...last, minimized: false }]
+      // The first time, cascade from just right of the icons, clear of the put-down tab.
       const step = ws.length * 28
-      return [...ws, { id, x: 190 + step, y: 72 + step }]
+      return [
+        ...ws,
+        { id, x: 190 + step, y: 72 + step, ...WINDOW_SIZE[id], maximized: false, minimized: false },
+      ]
     })
   }, [])
-  const close = useCallback((id: AppId) => setWindows((ws) => ws.filter((x) => x.id !== id)), [])
-  const move = useCallback((id: AppId, x: number, y: number) => {
-    setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, x, y } : w)))
+  /** Tucks a window into the taskbar. */
+  const minimize = useCallback((id: AppId) => {
+    setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, minimized: true } : w)))
+  }, [])
+  const close = useCallback((id: AppId) => {
+    setWindows((ws) => {
+      const w = ws.find((x) => x.id === id)
+      if (w) lastSeen.current[id] = w
+      return ws.filter((x) => x.id !== id)
+    })
+  }, [])
+  /** Moves, resizes, maximizes or restores a window. */
+  const place = useCallback((id: AppId, change: Partial<Omit<AppWindow, 'id'>>) => {
+    setWindows((ws) => ws.map((w) => (w.id === id ? { ...w, ...change } : w)))
   }, [])
 
   return {
@@ -69,8 +97,9 @@ export function useDesktop() {
     windows,
     open,
     close,
+    minimize,
     focus,
-    move,
+    place,
     recordsSource,
     setRecordsSource,
     schemaTable,

@@ -46,11 +46,11 @@ export interface EvidenceTag {
 export interface EvidenceItem {
   /** From the file name without its order prefix: `01-witness-statement.md` is `witness-statement`. */
   id: string
-  /** A paper's heading, a photo's handwritten caption, the item named on a bag's tag. */
+  /** A photo's handwritten caption, or the item named on a bag's tag. */
   title: string
-  /** A paper (`text`), a photo (`image`) or a physical item in a sealed bag (`bag`). */
-  kind: 'text' | 'image' | 'bag'
-  /** Markdown: a paper's text, what is written on the back of a photo, a bag's officer's note. */
+  /** A photo (`image`) or a physical item in a sealed bag (`bag`). */
+  kind: 'image' | 'bag'
+  /** Markdown: what is written on the back of a photo, or a bag's officer's note. */
   body?: string
   /**
    * Path under the site root of a photo or a bagged item's picture, e.g.

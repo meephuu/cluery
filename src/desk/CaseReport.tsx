@@ -5,13 +5,14 @@ import type { CaseBundle } from '../case/types'
 import type { AnswerKind } from '../lib/answers'
 import { AGENT, ASSIGNED_BY, longDate } from './bureau'
 import { Fields, Label, Letterhead } from './forms'
-import { SCENE, type Box } from './layout'
+import { SCENE, SHEET_HELD, type Box } from './layout'
 import { Stamp } from './paper'
+import { SIGN } from './penMotion'
 import { mainObjective, type CaseReportState } from './reportState'
 import { paperStyle } from './textures'
 
 /** Where the report lands, in scene units: on top of the open case file's papers on the left. */
-const REPORT_BOX: Box = { x: 215, y: 96, width: 540, height: 730 }
+const REPORT_BOX: Box = { x: 207, y: 104, ...SHEET_HELD }
 
 /** Blue-black fountain pen ink, for everything the player writes. */
 const INK = '#1f2a4d'
@@ -62,6 +63,13 @@ export function CaseReport({
   /** The player tried to sign with no answer written: say so. */
   const [tried, setTried] = useState(false)
   const locked = status === 'filing' || status === 'accepted'
+  /** Signed while the form is up: the signature is written out under the pen's nib, not just there. */
+  const [wasSigned, setWasSigned] = useState(signed)
+  const [writing, setWriting] = useState(false)
+  if (wasSigned !== signed) {
+    setWasSigned(signed)
+    setWriting(signed && !reduce)
+  }
 
   // Picking up the form puts the pen on the answer line, or on the form once it's accepted.
   useEffect(() => {
@@ -170,7 +178,7 @@ export function CaseReport({
         <Label className="mt-6 block">3 · Signature of reporting agent</Label>
         <div className="mt-1 flex h-[58px] items-end border-b-[1.5px] border-ink/45">
           {signed ? (
-            <Signature />
+            <Signature writing={writing} />
           ) : (
             <button
               type="button"
@@ -250,14 +258,20 @@ export function CaseReport({
   )
 }
 
-/** The agent's signature in ink, with a flourish under it. */
-function Signature() {
+/**
+ * The agent's signature in ink, with a flourish under it. `writing`: it is being signed now, so the ink
+ * runs out from left to right behind the pen's nib (see penMotion.ts).
+ */
+function Signature({ writing = false }: { writing?: boolean }) {
   return (
-    <span
+    <motion.span
       role="img"
       aria-label={`Signed: Agent ${AGENT}`}
       className="relative mb-0.5 ml-2 inline-block font-hand text-[42px] leading-none"
       style={{ color: INK, rotate: '-4deg' }}
+      initial={writing ? { clipPath: 'inset(-30% 100% -60% 0)' } : false}
+      animate={{ clipPath: 'inset(-30% 0% -60% 0)' }}
+      transition={{ delay: SIGN.approach, duration: SIGN.write, ease: 'linear' }}
     >
       {AGENT}
       <svg
@@ -271,6 +285,6 @@ function Signature() {
       >
         <path d="M2 12 C30 4 60 18 90 9 S128 6 138 13" />
       </svg>
-    </span>
+    </motion.span>
   )
 }

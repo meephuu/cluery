@@ -1,8 +1,9 @@
 // Props on the desk. The pen opens the case report once a case is open (Desk.tsx). Not clickable yet:
 // the mug becomes the hint system (#t28) and the newspaper gets today's teaser (#t31).
-import { useReducedMotion } from 'motion/react'
+import { motion, useReducedMotion } from 'motion/react'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
+import { UNCAP } from './penMotion'
 import { paperStyle } from './textures'
 
 /** Polar point around a centre, in degrees (0 = right, 90 = down). */
@@ -138,15 +139,41 @@ export function Mug() {
   )
 }
 
+/** Pulling the cap off: a small nudge loosens it, it slides off the nib, then it is set down beside. */
+const CAP_OFF = {
+  y: [0, -6, -UNCAP.pull, -UNCAP.pull + 6],
+  x: [0, 0, 0, UNCAP.aside.x],
+  rotate: [0, 0, 0, UNCAP.aside.rotate],
+}
+
+/** Putting it back: picked up and lined up with the pen, then pushed home. */
+const CAP_ON = {
+  y: [-UNCAP.pull + 6, -UNCAP.pull, -UNCAP.pull, 0],
+  x: [UNCAP.aside.x, 0, 0, 0],
+  rotate: [UNCAP.aside.rotate, 0, 0, 0],
+}
+
 /**
- * A capped black-lacquer fountain pen with a gold clip, bands and finial. `fill`: drawn to fill its parent
- * (a DeskObject that places it and casts its shadow) instead of lying in its own spot.
+ * A black-lacquer fountain pen with a gold clip, bands and finial. `fill`: drawn to fill its parent (a
+ * DeskObject that places it and casts its shadow) instead of lying in its own spot. `cap`: on, pulled
+ * off along the pen (showing the gold nib under it), or not drawn at all. `body`: draw the pen itself,
+ * or only its cap (the cap left on the desk while the pen is over on the case report).
  */
-export function Pen({ fill = false }: { fill?: boolean }) {
+export function Pen({
+  fill = false,
+  cap = 'on',
+  body = true,
+}: {
+  fill?: boolean
+  cap?: 'on' | 'off' | 'none'
+  body?: boolean
+}) {
+  const reduce = useReducedMotion()
   return (
     <svg
       aria-hidden
       viewBox="0 0 30 270"
+      overflow="visible"
       className={fill ? 'block h-full w-full' : undefined}
       style={
         fill ? undefined : { ...place(LAYOUT.pen), filter: castShadow(LAYOUT.pen, { height: 0.6 }) }
@@ -172,64 +199,96 @@ export function Pen({ fill = false }: { fill?: boolean }) {
         </linearGradient>
       </defs>
 
-      {/* Cap */}
-      <path d="M5 17 Q5 4 15 4 Q25 4 25 17 V120 H5 Z" fill="url(#pen-lacquer)" />
-      <ellipse cx="15" cy="7.5" rx="5.5" ry="3" fill="url(#pen-gold)" />
-      <rect x="5" y="18" width="20" height="2.5" fill="url(#pen-gold)" />
-      <rect x="5" y="103" width="20" height="13" fill="url(#pen-gold)" />
-      <line
-        x1="5"
-        y1="106.5"
-        x2="25"
-        y2="106.5"
-        stroke="#3a2808"
-        strokeOpacity="0.7"
-        strokeWidth="0.6"
-      />
-      <line
-        x1="5"
-        y1="112.5"
-        x2="25"
-        y2="112.5"
-        stroke="#3a2808"
-        strokeOpacity="0.7"
-        strokeWidth="0.6"
-      />
+      {body && (
+        <g>
+          {/* Under the cap: the grip, tapering to a gold nib with its slit and breather hole. */}
+          <path d="M8 121.6 H22 L20.5 62 Q20 56 15 55 Q10 56 9.5 62 Z" fill="url(#pen-lacquer)" />
+          <path d="M15 24 L19.6 44 Q21 52 19.4 58 H10.6 Q9 52 10.4 44 Z" fill="url(#pen-gold)" />
+          <line x1="15" y1="25" x2="15" y2="47" stroke="#3a2808" strokeWidth="0.7" />
+          <circle cx="15" cy="48.5" r="1.4" fill="#3a2808" />
 
-      {/* Clip, with its own little shadow on the cap. */}
-      <path d="M14.5 22 H18.5 V88 Q18.5 95 16.5 96 Q14.5 95 14.5 88 Z" fill="#000" opacity="0.55" />
-      <path d="M13 20 H17 V86 Q17 93 15 94 Q13 93 13 86 Z" fill="url(#pen-gold)" />
-      <circle cx="15" cy="91" r="3.3" fill="url(#pen-gold)" />
-      <circle cx="14" cy="90" r="1" fill="#fff6d8" opacity="0.8" />
+          {/* Barrel, tapering to a gold end ring and a rounded end. */}
+          <path
+            d="M6 121.6 H24 L22.6 250 Q22 259 15 261 Q8 259 7.4 250 Z"
+            fill="url(#pen-lacquer)"
+          />
+          <path d="M7.5 242 H22.5 L22.4 247 H7.6 Z" fill="url(#pen-gold)" />
+          <line
+            x1="10.2"
+            y1="125"
+            x2="10.6"
+            y2="239"
+            stroke="#fff"
+            strokeOpacity="0.24"
+            strokeWidth="1"
+            strokeLinecap="round"
+          />
+        </g>
+      )}
 
-      {/* Where cap meets barrel */}
-      <rect x="5" y="120" width="20" height="1.6" fill="#000" />
+      {cap !== 'none' && (
+        <motion.g
+          initial={false}
+          animate={cap === 'off' ? CAP_OFF : CAP_ON}
+          transition={
+            reduce
+              ? { duration: 0 }
+              : {
+                  duration: UNCAP.duration,
+                  times: cap === 'off' ? [0, 0.22, 0.62, 1] : [0, 0.38, 0.5, 1],
+                  ease: 'easeInOut',
+                }
+          }
+        >
+          <path d="M5 17 Q5 4 15 4 Q25 4 25 17 V120 H5 Z" fill="url(#pen-lacquer)" />
+          <ellipse cx="15" cy="7.5" rx="5.5" ry="3" fill="url(#pen-gold)" />
+          <rect x="5" y="18" width="20" height="2.5" fill="url(#pen-gold)" />
+          <rect x="5" y="103" width="20" height="13" fill="url(#pen-gold)" />
+          <line
+            x1="5"
+            y1="106.5"
+            x2="25"
+            y2="106.5"
+            stroke="#3a2808"
+            strokeOpacity="0.7"
+            strokeWidth="0.6"
+          />
+          <line
+            x1="5"
+            y1="112.5"
+            x2="25"
+            y2="112.5"
+            stroke="#3a2808"
+            strokeOpacity="0.7"
+            strokeWidth="0.6"
+          />
 
-      {/* Barrel, tapering to a gold end ring and a rounded end. */}
-      <path d="M6 121.6 H24 L22.6 250 Q22 259 15 261 Q8 259 7.4 250 Z" fill="url(#pen-lacquer)" />
-      <path d="M7.5 242 H22.5 L22.4 247 H7.6 Z" fill="url(#pen-gold)" />
+          {/* Clip, with its own little shadow on the cap. */}
+          <path
+            d="M14.5 22 H18.5 V88 Q18.5 95 16.5 96 Q14.5 95 14.5 88 Z"
+            fill="#000"
+            opacity="0.55"
+          />
+          <path d="M13 20 H17 V86 Q17 93 15 94 Q13 93 13 86 Z" fill="url(#pen-gold)" />
+          <circle cx="15" cy="91" r="3.3" fill="url(#pen-gold)" />
+          <circle cx="14" cy="90" r="1" fill="#fff6d8" opacity="0.8" />
 
-      {/* The glint running down its length. */}
-      <line
-        x1="9.6"
-        y1="10"
-        x2="9.6"
-        y2="101"
-        stroke="#fff"
-        strokeOpacity="0.32"
-        strokeWidth="1.1"
-        strokeLinecap="round"
-      />
-      <line
-        x1="10.2"
-        y1="125"
-        x2="10.6"
-        y2="239"
-        stroke="#fff"
-        strokeOpacity="0.24"
-        strokeWidth="1"
-        strokeLinecap="round"
-      />
+          {/* Its open end, where it meets the barrel. */}
+          <rect x="5" y="120" width="20" height="1.6" fill="#000" />
+
+          {/* The glint running down its length. */}
+          <line
+            x1="9.6"
+            y1="10"
+            x2="9.6"
+            y2="101"
+            stroke="#fff"
+            strokeOpacity="0.32"
+            strokeWidth="1.1"
+            strokeLinecap="round"
+          />
+        </motion.g>
+      )}
     </svg>
   )
 }

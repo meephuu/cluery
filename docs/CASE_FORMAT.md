@@ -11,14 +11,12 @@ cases/
   _template/                          a tiny working case; pnpm cases:new copies it
   2027-01-04-the-missing-ledger/
     case.yaml                         metadata, sources, objectives, hints
-    briefing.md                       what the player reads first
+    briefing.md                       what the player reads first, witness accounts included
     evidence/
-      01-witness-statement.md         a paper (markdown)
-      02-parking-receipt.png          a photo (our own art only)
-      02-parking-receipt.md           optional: the photo's caption and what is written on its back
-      03-newspaper-clipping.md
-      04-bag-matchbook.md             an evidence bag: the tag in front matter, the officer's note below
-      04-bag-matchbook.png            optional: the bagged item's picture (else a placeholder)
+      01-parking-receipt.png          a photo (our own art only)
+      01-parking-receipt.md           optional: the photo's caption and what is written on its back
+      02-bag-matchbook.md             an evidence bag: the tag in front matter, the officer's note below
+      02-bag-matchbook.png            optional: the bagged item's picture (else a placeholder)
     data/
       bellmont-national__accounts.sql          one file per table: CREATE TABLE + INSERTs
       bellmont-national__transactions.sql
@@ -37,8 +35,10 @@ cases/
   unique across all sources of a case.
 - Evidence files: `NN-<name>.md` or `NN-<name>.(png|jpg|webp|avif|svg)`. The number sets the order. The
   title is `title:` in a markdown file's front matter, else the name in title case (`02-parking-receipt.png`
-  is "Parking Receipt"). Each piece lies in the case file pile on the desk.
-  - **Paper**: a markdown file on its own, typed out as an enclosure.
+  is "Parking Receipt"). Each piece lies in the case file pile on the desk. Keep the pile small: a photo or
+  two and a bag or two.
+  - **No papers.** A markdown file on its own (a statement, a report, a clipping) is an error: write what
+    it says into `briefing.md` instead, in a sentence or two.
   - **Photo**: an image, shown as a 4x6 print with its title as the handwritten caption. A markdown file
     of the same name (`02-parking-receipt.md`) gives the caption (`title:`) and, as its body, what is
     written on the back; the player turns the photo over to read it.
@@ -162,7 +162,7 @@ logged and the broken case is left out. `pnpm build` leaves drafts out and fails
 ## Writing checklist
 
 - [ ] Briefing states the objective clearly in one sentence.
-- [ ] Each starting fact is in the evidence (time, place, partial plate…).
+- [ ] Each starting fact is in the briefing or the evidence (time, place, partial plate…).
 - [ ] Every table has a reason to exist; at least one table is a red herring or noise.
 - [ ] Data is realistic: 50 to 500 rows per table, varied names, plausible timestamps.
 - [ ] The answer is **unique**: each query in `solution.sql` returns exactly one row.
@@ -182,7 +182,7 @@ logged and the broken case is left out. `pnpm build` leaves drafts out and fails
    source is unlocked by some objective; at least one source is open from the start. A regular
    organisation keeps its name and lists only its own tables; a one-off source uses no regular or bureau
    table name; `bbi` isn't listed.
-3. `briefing.md` exists; evidence files are named as above, at most one picture per name, and every
+3. `briefing.md` exists; evidence files are named as above, at most one picture per name, no markdown file stands alone, and every
    evidence bag has its tag (`found`, `found_at`, `bagged_by`) and a note. Every listed table has a data file and every
    data file is listed. Each data file loads into an empty database and creates exactly its table.
    `bbi__` files name a bureau table the case may supply; rows for a bureau-wide table are INSERTs only.

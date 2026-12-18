@@ -252,11 +252,6 @@ describe('compileCases', () => {
     expect(bundle.sources[1]!.tables[0]!.sql).toContain('CREATE TABLE residents')
     expect(bundle.evidence).toEqual([
       expect.objectContaining({
-        id: 'landlords-note',
-        title: 'Note from the Landlord',
-        kind: 'text',
-      }),
-      expect.objectContaining({
         id: 'bag-charger',
         title: 'Phone charger, white, cable cut',
         kind: 'bag',
@@ -268,7 +263,7 @@ describe('compileCases', () => {
       }),
     ])
     expect(warnings(result)).toContain(
-      'evidence/02-bag-charger.md: no picture of the item (02-bag-charger.png); a placeholder is shown',
+      'evidence/01-bag-charger.md: no picture of the item (01-bag-charger.png); a placeholder is shown',
     )
     expect(result.schedule.cases.map((c) => c.id)).toEqual(['template-copy'])
   })
@@ -421,17 +416,12 @@ describe('compileCases', () => {
 
   it('reads Windows line endings', async () => {
     const dir = await addCase('2027-01-04-crlf')
-    for (const file of [
-      'case.yaml',
-      'solution.md',
-      'solution.sql',
-      'evidence/01-landlords-note.md',
-    ]) {
+    for (const file of ['case.yaml', 'solution.md', 'solution.sql', 'evidence/01-bag-charger.md']) {
       await edit(dir, file, (t) => t.replace(/\n/g, '\r\n'))
     }
     const result = await compileCases(casesDir)
     expect(errors(result)).toEqual([])
-    expect(result.cases[0]!.bundle.evidence[0]!.title).toBe('Note from the Landlord')
+    expect(result.cases[0]!.bundle.evidence[0]!.title).toBe('Phone charger, white, cable cut')
   })
 })
 
@@ -439,7 +429,7 @@ describe('compileCases: evidence', () => {
   it('pairs a photo with its caption, and a bag with its picture', async () => {
     const dir = await addCase('2027-01-04-evidence')
     const evidence = path.join(dir, 'evidence')
-    await writeFile(path.join(evidence, '02-bag-charger.png'), 'not really a png')
+    await writeFile(path.join(evidence, '01-bag-charger.png'), 'not really a png')
     await writeFile(path.join(evidence, '03-cctv.svg'), '<svg/>')
     await writeFile(
       path.join(evidence, '03-cctv.md'),
@@ -450,11 +440,10 @@ describe('compileCases: evidence', () => {
     expect(warnings(result).filter((w) => w.startsWith('evidence/'))).toEqual([])
     const { bundle } = result.cases[0]!
     expect(bundle.evidence.map((e) => [e.id, e.kind, e.src])).toEqual([
-      ['landlords-note', 'text', undefined],
-      ['bag-charger', 'bag', 'cases/evidence/evidence/02-bag-charger.png'],
+      ['bag-charger', 'bag', 'cases/evidence/evidence/01-bag-charger.png'],
       ['cctv', 'image', 'cases/evidence/evidence/03-cctv.svg'],
     ])
-    expect(bundle.evidence[2]).toMatchObject({
+    expect(bundle.evidence[1]).toMatchObject({
       title: 'Canal St camera, 23:54',
       body: 'Plate unreadable.',
     })
@@ -473,6 +462,15 @@ describe('compileCases: evidence', () => {
       'evidence/03-bag-glove.png: an evidence bag needs its tag: add 03-bag-glove.md',
       'evidence/04-bag-key.md: the tag needs found_at, bagged_by (text)',
       "evidence/04-bag-key.md: write the officer's note below the front matter",
+    ])
+  })
+
+  it('refuses a paper: a markdown file with no photo and not a bag', async () => {
+    const dir = await addCase('2027-01-04-paper')
+    await writeFile(path.join(dir, 'evidence', '02-statement.md'), 'Green. A van.\n')
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([
+      'evidence/02-statement.md: a markdown file needs a photo of the same name (02-statement.png) or a bag (NN-bag-name.md); papers are gone, put what it says in the briefing',
     ])
   })
 })
@@ -513,7 +511,7 @@ describe('writeCases', () => {
       const schedule = JSON.parse(
         await readFile(path.join(out, 'schedule.json'), 'utf8'),
       ) as Schedule
-      expect(bundle.evidence[2]).toEqual({
+      expect(bundle.evidence[1]).toEqual({
         id: 'parking-receipt',
         title: 'Parking Receipt',
         kind: 'image',

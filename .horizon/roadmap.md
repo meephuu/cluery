@@ -80,12 +80,18 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Evidence bags: physical items (key, matchbook, phone) in a sealed bag with a printed evidence tag
     Item is our own art; the tag (case no., item no., found where/when, bagged by) is real text, never in the image.
     Pick up and turn over to read the tag. Works with the magnifying glass (#t32).
-  - [x] Every piece of evidence lies in the pile: papers typed out as enclosures, photos as 4x6 prints with a handwritten caption and notes on the back (src/desk/Evidence.tsx)
+  - [x] Every piece of evidence lies in the pile: photos as 4x6 prints with a handwritten caption and notes on the back (src/desk/Evidence.tsx)
+  - [x] Fewer documents per case: no typed papers (enclosures), only the schedule listing the photos and bags; witness accounts go in the briefing, the compiler refuses a lone markdown file
+  - [x] Canal Street Job: sticker-scrap bag taken out for now (the bag feature stays; the porter's account still gives the Quickline sticker)
+  - [x] Read the file up close: a "read the file" label at the head of the open cover's spine ("close the file" at its foot) slides the camera left to frame the whole open folder (cover and all), papers still movable; Esc or the put-down tab goes back
+  - [x] The pen: clicking it pulls its cap off (the cap stays on the desk) and the open pen flies onto the case report beside the answer line; put down, it flies back and is capped again
+  - [x] Signing: the pen writes the signature on the report (ink runs out under the nib), then rests again; the chief's verdict waits for the ink. Cap comes off in steps: loosen, pull, set down beside, then the pen lifts
   - [x] Evidence bag in the case format: evidence/NN-bag-<name>.md with item image and tag fields in front matter, officer's note as body; update CASE_FORMAT.md, schema, validator, template
 - [x] In-game OS shell on the computer {#t17 tags:computer}
   - [x] Bureau desktop: BBI seal, three app icons, taskbar with case and clock, draggable app windows
   - [x] Full-screen dive: the hologram straightens and grows to fill the window, then hands over
   - [x] Real app contents in the windows (#t18, #t19, #t20)
+  - [x] Windows resize from any edge or corner, minimize to the taskbar, maximize (button or double-click), and reopen where they were
 - [x] Records Request app: browse organisations, request tables {#t18 priority:high tags:computer}
   Directory + detail window; tables requested one at a time with a short filing beat, then loaded into
   the case database (src/investigation). Warrant sources are listed but sealed.
