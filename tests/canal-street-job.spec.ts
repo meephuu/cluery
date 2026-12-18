@@ -36,6 +36,12 @@ test('the Canal Street Job can be played start to finish', async ({ page }) => {
   await expect(folder).toBeVisible()
   await expect(folder.getByText('The Canal Street Job').first()).toBeVisible()
 
+  // An evidence bag pokes out from under the briefing: pick it up and turn it over to read the tag.
+  const bag = folder.getByRole('region', { name: /^Evidence bag: Scrap of yellow vinyl sticker/ })
+  await bag.click({ position: { x: 40, y: 200 } })
+  await bag.getByRole('button', { name: 'Turn it over: read the tag' }).click()
+  await expect(bag.getByText('PC Owen Brack')).toBeVisible()
+
   // 2. The computer: the hologram boots and the camera dives in (about 1.2 s).
   await page.getByRole('button', { name: 'Use the computer' }).click()
   await expect(page.getByRole('dialog', { name: 'Computer' })).toBeVisible()

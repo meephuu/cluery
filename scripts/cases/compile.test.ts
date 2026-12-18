@@ -256,7 +256,20 @@ describe('compileCases', () => {
         title: 'Note from the Landlord',
         kind: 'text',
       }),
+      expect.objectContaining({
+        id: 'bag-charger',
+        title: 'Phone charger, white, cable cut',
+        kind: 'bag',
+        tag: {
+          found: 'Bedroom wall socket, 14 Coldwater Lane',
+          foundAt: '09:40, 5 January 2027',
+          baggedBy: 'PC Halloran',
+        },
+      }),
     ])
+    expect(warnings(result)).toContain(
+      'evidence/02-bag-charger.md: no picture of the item (02-bag-charger.png); a placeholder is shown',
+    )
     expect(result.schedule.cases.map((c) => c.id)).toEqual(['template-copy'])
   })
 
@@ -422,6 +435,48 @@ describe('compileCases', () => {
   })
 })
 
+describe('compileCases: evidence', () => {
+  it('pairs a photo with its caption, and a bag with its picture', async () => {
+    const dir = await addCase('2027-01-04-evidence')
+    const evidence = path.join(dir, 'evidence')
+    await writeFile(path.join(evidence, '02-bag-charger.png'), 'not really a png')
+    await writeFile(path.join(evidence, '03-cctv.svg'), '<svg/>')
+    await writeFile(
+      path.join(evidence, '03-cctv.md'),
+      '---\ntitle: Canal St camera, 23:54\n---\n\nPlate unreadable.\n',
+    )
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([])
+    expect(warnings(result).filter((w) => w.startsWith('evidence/'))).toEqual([])
+    const { bundle } = result.cases[0]!
+    expect(bundle.evidence.map((e) => [e.id, e.kind, e.src])).toEqual([
+      ['landlords-note', 'text', undefined],
+      ['bag-charger', 'bag', 'cases/evidence/evidence/02-bag-charger.png'],
+      ['cctv', 'image', 'cases/evidence/evidence/03-cctv.svg'],
+    ])
+    expect(bundle.evidence[2]).toMatchObject({
+      title: 'Canal St camera, 23:54',
+      body: 'Plate unreadable.',
+    })
+  })
+
+  it('refuses a bag without its tag or note', async () => {
+    const dir = await addCase('2027-01-04-bad-bags')
+    const evidence = path.join(dir, 'evidence')
+    await writeFile(path.join(evidence, '03-bag-glove.png'), 'not really a png')
+    await writeFile(path.join(evidence, '04-bag-key.md'), '---\nfound: Under the mat\n---\n')
+    await writeFile(path.join(evidence, '05-photo.png'), 'one')
+    await writeFile(path.join(evidence, '05-photo.jpg'), 'two')
+    const result = await compileCases(casesDir)
+    expect(errors(result)).toEqual([
+      'evidence/05-photo.png: 05-photo.jpg is already the picture for "photo"',
+      'evidence/03-bag-glove.png: an evidence bag needs its tag: add 03-bag-glove.md',
+      'evidence/04-bag-key.md: the tag needs found_at, bagged_by (text)',
+      "evidence/04-bag-key.md: write the officer's note below the front matter",
+    ])
+  })
+})
+
 describe('splitSolutionSql', () => {
   it('splits queries at objective markers', () => {
     const { queries, problems } = splitSolutionSql(
@@ -445,7 +500,7 @@ describe('splitSolutionSql', () => {
 describe('writeCases', () => {
   it('writes bundles, the schedule and evidence images', async () => {
     const dir = await addCase('2027-01-04-with-photo')
-    await writeFile(path.join(dir, 'evidence', '02-parking-receipt.png'), 'not really a png')
+    await writeFile(path.join(dir, 'evidence', '03-parking-receipt.png'), 'not really a png')
     const result = await compileCases(casesDir)
     expect(errors(result)).toEqual([])
 
@@ -458,13 +513,13 @@ describe('writeCases', () => {
       const schedule = JSON.parse(
         await readFile(path.join(out, 'schedule.json'), 'utf8'),
       ) as Schedule
-      expect(bundle.evidence[1]).toEqual({
+      expect(bundle.evidence[2]).toEqual({
         id: 'parking-receipt',
         title: 'Parking Receipt',
         kind: 'image',
-        src: 'cases/with-photo/evidence/02-parking-receipt.png',
+        src: 'cases/with-photo/evidence/03-parking-receipt.png',
       })
-      expect(existsSync(path.join(out, 'with-photo', 'evidence', '02-parking-receipt.png'))).toBe(
+      expect(existsSync(path.join(out, 'with-photo', 'evidence', '03-parking-receipt.png'))).toBe(
         true,
       )
       expect(schedule.cases).toHaveLength(1)

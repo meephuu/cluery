@@ -74,13 +74,14 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
   Falls back to a Cold Case from the archive when the schedule runs out.
   pickCase in src/case/load.ts: daily, cold (a past case, the same all day) or draft; the folder reads COLD CASE. Dev only: ?date= and ?case=.
-- [/] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
+- [x] Case file viewer: briefing and evidence (documents, photos) {#t16 priority:high tags:ui}
   - [x] Open the Daily Case folder in place on the desk; it stays open (opening it starts the case)
   - [x] Bureau paperwork: briefing, case card and schedule of enclosures as formal letterhead forms
-  - [ ] Evidence bags: physical items (key, matchbook, phone) in a sealed bag with a printed evidence tag
+  - [x] Evidence bags: physical items (key, matchbook, phone) in a sealed bag with a printed evidence tag
     Item is our own art; the tag (case no., item no., found where/when, bagged by) is real text, never in the image.
     Pick up and turn over to read the tag. Works with the magnifying glass (#t32).
-  - [ ] Evidence bag in the case format: evidence/NN-bag-<name>.md with item image and tag fields in front matter, officer's note as body; update CASE_FORMAT.md, schema, validator, template
+  - [x] Every piece of evidence lies in the pile: papers typed out as enclosures, photos as 4x6 prints with a handwritten caption and notes on the back (src/desk/Evidence.tsx)
+  - [x] Evidence bag in the case format: evidence/NN-bag-<name>.md with item image and tag fields in front matter, officer's note as body; update CASE_FORMAT.md, schema, validator, template
 - [x] In-game OS shell on the computer {#t17 tags:computer}
   - [x] Bureau desktop: BBI seal, three app icons, taskbar with case and clock, draggable app windows
   - [x] Full-screen dive: the hologram straightens and grows to fill the window, then hands over
@@ -90,6 +91,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   the case database (src/investigation). Warrant sources are listed but sealed.
   - [x] Show every organisation, each with its own emblem (src/desk/OrgEmblem.tsx)
   - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
+- [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {tags:art}
 - [ ] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
   world/filler is a small temporary set (about 10 to 25 rows a table) for now.
 - [x] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
@@ -129,7 +131,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Folder shuts and takes the CLOSED stamp
   - [x] Chief's closing memo with time on the case and queries run
   - [x] Count queries run per case, until solved
-- [ ] E2E test: play the sample case start to finish {#t24 tags:test}
+- [x] E2E test: play the sample case start to finish {#t24 tags:test}
 
 ## v0.4 Daily Habit {#m4 status:planned}
 - [ ] Save progress per case in localStorage {#t25 priority:high tags:state}

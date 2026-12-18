@@ -373,6 +373,12 @@ function checkStructure(meta: CaseYaml, error: Report, warn: Report) {
   if (meta.hints.length === 0) warn('no hints')
 }
 
+/**
+ * Evidence files, in name order. A markdown file is a paper and an image a photo; a markdown file and an
+ * image of the same name are one photo (the markdown gives its caption and the back). `NN-bag-<name>.md`
+ * is an item in an evidence bag: its tag in the front matter, the officer's note as the body, and the
+ * item's picture in an image of the same name.
+ */
 async function readEvidence(dir: string, caseId: string, error: Report, warn: Report) {
   const evidence: EvidenceItem[] = []
   const assets: Asset[] = []
@@ -380,7 +386,9 @@ async function readEvidence(dir: string, caseId: string, error: Report, warn: Re
   const files = existsSync(evidenceDir) ? (await readdir(evidenceDir)).sort() : []
   if (files.length === 0) warn('no evidence files')
 
-  const ids = new Set<string>()
+  /** Files by name without the extension, e.g. `02-bag-matchbook`. */
+  const groups = new Map<string, { id: string; md?: string; image?: string }>()
+  const stemOf = new Map<string, string>()
   for (const file of files) {
     const match = EVIDENCE_FILE.exec(file)
     if (!match) {
@@ -389,26 +397,70 @@ async function readEvidence(dir: string, caseId: string, error: Report, warn: Re
       )
       continue
     }
-    const [, , id, ext] = match as unknown as [string, string, string, string]
-    if (ids.has(id)) error(`evidence/${file}: another evidence file is also called "${id}"`)
-    ids.add(id)
+    const [, order, id, ext] = match as unknown as [string, string, string, string]
+    const stem = `${order}-${id}`
+    if (stemOf.has(id) && stemOf.get(id) !== stem) {
+      error(`evidence/${file}: another evidence file is also called "${id}"`)
+      continue
+    }
+    stemOf.set(id, stem)
+    const group = groups.get(stem) ?? { id }
+    groups.set(stem, group)
+    if (ext === 'md') group.md = file
+    else if (group.image)
+      error(`evidence/${file}: ${group.image} is already the picture for "${id}"`)
+    else group.image = file
+  }
 
-    if (ext === 'md') {
-      const { data, body } = splitFrontMatter(await readText(path.join(evidenceDir, file)))
-      const title = (data as { title?: unknown } | undefined)?.title
-      if (title !== undefined && typeof title !== 'string')
-        error(`evidence/${file}: title must be text`)
-      if (!body.trim()) error(`evidence/${file} is empty`)
+  for (const [stem, { id, md, image }] of groups) {
+    const bag = id.startsWith('bag-')
+    let data: Record<string, unknown> = {}
+    let body = ''
+    if (md) {
+      const split = splitFrontMatter(await readText(path.join(evidenceDir, md)))
+      data = (split.data ?? {}) as Record<string, unknown>
+      body = split.body.trim()
+      if (data.title !== undefined && typeof data.title !== 'string')
+        error(`evidence/${md}: title must be text`)
+    }
+    const title =
+      typeof data.title === 'string' ? data.title : titleFromSlug(bag ? id.slice(4) : id)
+    let src: string | undefined
+    if (image) {
+      const to = `${caseId}/evidence/${image}`
+      assets.push({ from: path.join(evidenceDir, image), to })
+      src = `cases/${to}`
+    }
+
+    if (bag) {
+      if (!md) {
+        error(`evidence/${image}: an evidence bag needs its tag: add ${stem}.md`)
+        continue
+      }
+      const missing = (['found', 'found_at', 'bagged_by'] as const).filter(
+        (key) => typeof data[key] !== 'string' || !(data[key] as string).trim(),
+      )
+      if (missing.length) error(`evidence/${md}: the tag needs ${missing.join(', ')} (text)`)
+      if (!body) error(`evidence/${md}: write the officer's note below the front matter`)
+      if (!image)
+        warn(`evidence/${md}: no picture of the item (${stem}.png); a placeholder is shown`)
       evidence.push({
         id,
-        title: typeof title === 'string' ? title : titleFromSlug(id),
-        kind: 'text',
-        body: body.trim(),
+        title,
+        kind: 'bag',
+        body,
+        ...(src ? { src } : {}),
+        tag: {
+          found: String(data.found ?? ''),
+          foundAt: String(data.found_at ?? ''),
+          baggedBy: String(data.bagged_by ?? ''),
+        },
       })
+    } else if (src) {
+      evidence.push({ id, title, kind: 'image', src, ...(body ? { body } : {}) })
     } else {
-      const to = `${caseId}/evidence/${file}`
-      assets.push({ from: path.join(evidenceDir, file), to })
-      evidence.push({ id, title: titleFromSlug(id), kind: 'image', src: `cases/${to}` })
+      if (!body) error(`evidence/${md} is empty`)
+      evidence.push({ id, title, kind: 'text', body })
     }
   }
   return { evidence, assets }

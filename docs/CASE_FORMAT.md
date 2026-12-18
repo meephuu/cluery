@@ -13,9 +13,12 @@ cases/
     case.yaml                         metadata, sources, objectives, hints
     briefing.md                       what the player reads first
     evidence/
-      01-witness-statement.md         text evidence (markdown)
-      02-parking-receipt.png          image evidence (our own art only)
+      01-witness-statement.md         a paper (markdown)
+      02-parking-receipt.png          a photo (our own art only)
+      02-parking-receipt.md           optional: the photo's caption and what is written on its back
       03-newspaper-clipping.md
+      04-bag-matchbook.md             an evidence bag: the tag in front matter, the officer's note below
+      04-bag-matchbook.png            optional: the bagged item's picture (else a placeholder)
     data/
       bellmont-national__accounts.sql          one file per table: CREATE TABLE + INSERTs
       bellmont-national__transactions.sql
@@ -34,7 +37,17 @@ cases/
   unique across all sources of a case.
 - Evidence files: `NN-<name>.md` or `NN-<name>.(png|jpg|webp|avif|svg)`. The number sets the order. The
   title is `title:` in a markdown file's front matter, else the name in title case (`02-parking-receipt.png`
-  is "Parking Receipt").
+  is "Parking Receipt"). Each piece lies in the case file pile on the desk.
+  - **Paper**: a markdown file on its own, typed out as an enclosure.
+  - **Photo**: an image, shown as a 4x6 print with its title as the handwritten caption. A markdown file
+    of the same name (`02-parking-receipt.md`) gives the caption (`title:`) and, as its body, what is
+    written on the back; the player turns the photo over to read it.
+  - **Evidence bag**: `NN-bag-<name>.md`, a physical item in a sealed bag. Front matter: `title` (the item,
+    as on the tag), `found` (where), `found_at` (when, as written, e.g. `01:10, 4 January 2027`) and
+    `bagged_by`, all text and required. The body is the officer's note. The item's picture is an image of
+    the same name (`NN-bag-<name>.png`); without one the game draws a placeholder (a warning). The player
+    turns the bag over to read the printed tag; the case and item numbers come from the case.
+  - Text is never part of a picture: captions, tags and notes are real text from the markdown.
 - `solution.sql`: one query per objective, each after a line `-- objective: <id>`. Comments may come before
   the first marker. If a block has several statements, the last `SELECT` is the answer.
 
@@ -169,12 +182,13 @@ logged and the broken case is left out. `pnpm build` leaves drafts out and fails
    source is unlocked by some objective; at least one source is open from the start. A regular
    organisation keeps its name and lists only its own tables; a one-off source uses no regular or bureau
    table name; `bbi` isn't listed.
-3. `briefing.md` exists; evidence files are named as above. Every listed table has a data file and every
+3. `briefing.md` exists; evidence files are named as above, at most one picture per name, and every
+   evidence bag has its tag (`found`, `found_at`, `bagged_by`) and a note. Every listed table has a data file and every
    data file is listed. Each data file loads into an empty database and creates exactly its table.
    `bbi__` files name a bureau table the case may supply; rows for a bureau-wide table are INSERTs only.
 4. `solution.md` has a readable answer for every objective, `solution.sql` a query for every objective.
 5. The case is solved the way a player can: starting with the bureau's files and the open sources, each objective's query runs
    with only the tables available so far, and a solved checkpoint adds the sources it unlocks. Every
    objective must be reached, return **exactly one row and one column**, and match its answer.
-6. Warnings: tables outside 50 to 500 rows, no hints, no evidence, gaps in the schedule, no
-   `bbi__persons_of_interest.sql` or `bbi__evidence_log.sql`.
+6. Warnings: tables outside 50 to 500 rows, no hints, no evidence, an evidence bag with no picture,
+   gaps in the schedule, no `bbi__persons_of_interest.sql` or `bbi__evidence_log.sql`.

@@ -3,7 +3,7 @@
 
 import type { AnswerKind } from '../lib/answers.ts'
 
-export const CASE_FORMAT_VERSION = 2
+export const CASE_FORMAT_VERSION = 3
 
 /** SQL concepts a case can list in `concepts:`. Add new ones here. */
 export const SQL_CONCEPTS = [
@@ -33,15 +33,32 @@ export const SQL_CONCEPTS = [
 
 export type SqlConcept = (typeof SQL_CONCEPTS)[number]
 
+/** The printed tag on an evidence bag. The case and item numbers come from the case and the list. */
+export interface EvidenceTag {
+  /** Where the item was found, e.g. "Lantern Alley, by the bins". */
+  found: string
+  /** When, as written on the tag, e.g. "00:45, 4 January 2027". */
+  foundAt: string
+  /** The officer who bagged it. */
+  baggedBy: string
+}
+
 export interface EvidenceItem {
   /** From the file name without its order prefix: `01-witness-statement.md` is `witness-statement`. */
   id: string
+  /** A paper's heading, a photo's handwritten caption, the item named on a bag's tag. */
   title: string
-  kind: 'text' | 'image'
-  /** Markdown, for text evidence. */
+  /** A paper (`text`), a photo (`image`) or a physical item in a sealed bag (`bag`). */
+  kind: 'text' | 'image' | 'bag'
+  /** Markdown: a paper's text, what is written on the back of a photo, a bag's officer's note. */
   body?: string
-  /** Path under the site root, for image evidence, e.g. `cases/<id>/evidence/02-receipt.png`. */
+  /**
+   * Path under the site root of a photo or a bagged item's picture, e.g.
+   * `cases/<id>/evidence/02-receipt.png`. A bag without one shows a placeholder.
+   */
   src?: string
+  /** A bag's tag. */
+  tag?: EvidenceTag
 }
 
 export interface CaseTable {

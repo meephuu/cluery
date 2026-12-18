@@ -9,7 +9,7 @@ import {
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import { caseLabel, type CurrentCase } from '../case/load'
-import type { CaseBundle } from '../case/types'
+import type { CaseBundle, EvidenceItem } from '../case/types'
 import { useInvestigation, type Investigation } from '../investigation/investigation'
 import { FolderCover } from './folders'
 import { ASSIGNED_BY, longDate } from './bureau'
@@ -18,6 +18,7 @@ import { bounds, FOLDER_ART, LAYOUT, OCCUPIED, overlaps, SCENE, type Box } from 
 import { Stamp } from './paper'
 import { manilaStyle, paperStyle } from './textures'
 import { WarrantPaper } from './Warrant'
+import { EvidenceContent } from './Evidence'
 
 const TAB_HEIGHT = 38
 const ART = FOLDER_ART.daily
@@ -218,6 +219,21 @@ interface Paper {
   at: { x: number; y: number; width: number; height: number; rotate: number }
   style: CSSProperties
   content: ReactNode
+  /** Slips in under the papers already there when it first appears (the evidence), not on top. */
+  under?: boolean
+}
+
+/**
+ * Where each piece of evidence lies when the folder opens, in folder units: under the bureau's papers,
+ * the photos and bags poking out at the edges so the player sees there is more in the file.
+ */
+function evidenceSpot(item: EvidenceItem, i: number): Paper['at'] {
+  if (item.kind === 'bag')
+    return { x: -140 + 40 * (i % 2), y: 300 + 30 * (i % 2), width: 300, height: 390, rotate: -6 }
+  if (item.kind === 'image')
+    return { x: 236 - 30 * (i % 2), y: 470, width: 300, height: 252, rotate: 5 - 3 * (i % 2) }
+  const turn = [-2.5, 3, -4.5][i % 3]!
+  return { x: 24 + 36 * (i % 3), y: 90 + 40 * (i % 3), width: 440, height: 560, rotate: turn }
 }
 
 function papersFor(
@@ -251,6 +267,22 @@ function papersFor(
         content: <EvidenceList bundle={bundle} />,
       })
     }
+    // The evidence itself: papers, photos and bags, under the bureau's papers.
+    bundle.evidence.forEach((item, i) => {
+      papers.push({
+        id: `item-${item.id}`,
+        label:
+          item.kind === 'bag'
+            ? `Evidence bag: ${item.title}`
+            : item.kind === 'image'
+              ? `Photo: ${item.title}`
+              : item.title,
+        at: evidenceSpot(item, i),
+        style: item.kind === 'text' ? paperStyle() : { borderRadius: item.kind === 'bag' ? 6 : 0 },
+        content: <EvidenceContent item={item} number={i + 1} caseNumber={bundle.number} />,
+        under: true,
+      })
+    })
     // Each warrant granted is filed in the case, on top of the pile.
     for (const objective of bundle.objectives) {
       const checkpoint = checkpoints[objective.id]
@@ -301,10 +333,14 @@ function PaperPile({
   const layer = useRef<HTMLDivElement>(null)
   /** Bottom of the pile first: the briefing starts on top. Papers that arrive later go on top. */
   const [placed, setOrder] = useState<PaperId[]>(['evidence', 'card', 'briefing'])
-  const onTopOf = (o: PaperId[]) => [
-    ...o,
-    ...papers.map((p) => p.id).filter((id) => !o.includes(id)),
-  ]
+  const onTopOf = (o: PaperId[]) => {
+    const fresh = papers.filter((p) => !o.includes(p.id))
+    return [
+      ...fresh.filter((p) => p.under).map((p) => p.id),
+      ...o,
+      ...fresh.filter((p) => !p.under).map((p) => p.id),
+    ]
+  }
   const order = onTopOf(placed)
   /** Each paper's offset from its starting spot, in folder units. Set directly while dragging. */
   const [positions] = useState(() => new Map<PaperId, Position>())
@@ -374,6 +410,8 @@ function PaperPile({
   const startDrag = (id: PaperId, e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0 || home) return
     bringUp(id)
+    // A button on the paper (turning a photo or bag over) is pressed, not dragged.
+    if ((e.target as HTMLElement).closest('button')) return
     // Leave the briefing's scrollbar to scroll.
     const scroller = (e.target as HTMLElement).closest<HTMLElement>('[data-scroller]')
     if (scroller && scroller.scrollHeight > scroller.clientHeight) {
@@ -615,7 +653,9 @@ function EvidenceList({ bundle }: { bundle: CaseBundle }) {
             <tr key={item.id} className="border-b border-ink/15">
               <td className="py-1.5 tabular-nums text-ink/70">{String(i + 1).padStart(2, '0')}</td>
               <td className="py-1.5">{item.title}</td>
-              <td className="py-1.5 text-ink/70">{item.kind === 'image' ? 'Photo' : 'Paper'}</td>
+              <td className="py-1.5 text-ink/70">
+                {item.kind === 'image' ? 'Photo' : item.kind === 'bag' ? 'Bag' : 'Paper'}
+              </td>
             </tr>
           ))}
         </tbody>
