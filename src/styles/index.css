@@ -13,7 +13,6 @@
 
 /* Colour tokens from docs/ART_DIRECTION.md. Tune here; use as bg-paper, text-ink, etc. */
 @theme {
-  --animate-ember: ember 7s ease-in-out infinite;
   --color-desk-lit: #3b2618;
   --color-desk-shadow: #1a100a;
   --color-paper: #efe6d2;
@@ -84,28 +83,5 @@ body {
 @keyframes blink {
   50% {
     opacity: 0.2;
-  }
-}
-
-/* A cigarette left to burn: it brightens and dims slowly, never quite evenly. */
-@keyframes ember {
-  0%,
-  100% {
-    opacity: 0.72;
-  }
-  18% {
-    opacity: 0.95;
-  }
-  31% {
-    opacity: 0.74;
-  }
-  47% {
-    opacity: 0.86;
-  }
-  64% {
-    opacity: 0.65;
-  }
-  82% {
-    opacity: 1;
   }
 }

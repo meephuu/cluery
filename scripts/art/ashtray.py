@@ -1,14 +1,12 @@
-"""The cut-glass ashtray, built in Blender like the mug.
+"""The cut-glass ashtray, built in Blender like the mug: public/art/desk/ashtray.webp.
 
     blender -b --factory-startup -P scripts/art/ashtray.py -- [--samples N] [--size PIXELS] [--out DIR]
 
-It stands on the desk's own wood, at its own place on the desk, so the grain bends through the glass. Two pictures:
-
-- ashtray.webp: the ashtray, and around it only what it does to the desk (its shadow, the light it gathers)
-- ashtray-ember.webp: the light of the burning cigarette alone, for the game to brighten and dim
+It stands on the desk's own wood, at its own place on the desk, so the grain bends through the glass.
+The picture has the ashtray, and around it only what it does to the desk: its shadow, the light it gathers.
 
 Measured in the ashtray's own units: 140 across its box in src/desk/layout.ts, its middle at (0, 0), y pointing down.
-The pictures show 240 of them. One Blender unit is 10.
+The picture shows 240 of them. One Blender unit is 10.
 """
 
 import math
@@ -25,7 +23,7 @@ from mug import pixels, ripple, save, smooth  # noqa: E402
 OUT = Path(__file__).resolve().parents[2] / "public" / "art" / "desk"
 FRAME = 240
 # Its middle on the desk and the size of a unit there (LAYOUT.ashtray), and how the wood lies (DeskSurface.tsx).
-SPOT, UNIT = (1532, 444), 144 / 140
+SPOT, UNIT = (1544, 444), 144 / 140
 WOOD_AT, WOOD_SIZE = (-700, -450), (3000, 1500)
 WOOD_DARK = np.array([14, 7, 3]) / 255
 
@@ -41,35 +39,30 @@ def zigzag(t):
 
 
 def material(alpha=False):
-    """A material in the colours given to the points; `glow` makes a point burn."""
+    """A material in the colours given to the points."""
     m = mat(0.5, 0.7)
     t = m.node_tree
     b = t.nodes["Principled BSDF"]
-    for name, sockets in (("tint", ["Base Color"]), ("glow", ["Emission Color"]), ("alpha", ["Alpha"])):
+    for name, socket in (("tint", "Base Color"), ("alpha", "Alpha")):
         if name == "alpha" and not alpha:
             continue
         n = t.nodes.new("ShaderNodeAttribute")
         n.attribute_name = name
-        for s in sockets:
-            t.links.new(n.outputs["Fac" if name == "alpha" else "Color"], b.inputs[s])
-    b.inputs["Emission Strength"].default_value = 1
+        t.links.new(n.outputs["Fac" if name == "alpha" else "Color"], b.inputs[socket])
     return m
 
 
-def sheet(x, y, z, m, tint=None, glow=None, alpha=None, around=True, flat=None):
+def sheet(x, y, z, m, tint=None, alpha=None, flat=None):
     """A surface through a grid of points, closed around its second direction."""
     n, k = x.shape
     mesh = bpy.data.meshes.new("s")
     i = np.arange(n * k).reshape(n, k)
     j = np.roll(i, -1, 1)
     f = np.stack([i[:-1], j[:-1], j[1:], i[1:]], -1)
-    if not around:
-        f = f[:, :-1]
     mesh.from_pydata((np.stack([x, -y, z], -1).reshape(-1, 3) / 10).tolist(), [], f.reshape(-1, 4).tolist())
-    for name, v in (("tint", tint), ("glow", glow)):
-        if v is not None:
-            v = np.concatenate([np.broadcast_to(v, (n, k, 3)), np.ones((n, k, 1))], -1)
-            mesh.attributes.new(name, "FLOAT_COLOR", "POINT").data.foreach_set("color", v.astype(np.float32).ravel())
+    if tint is not None:
+        v = np.concatenate([np.broadcast_to(tint, (n, k, 3)), np.ones((n, k, 1))], -1)
+        mesh.attributes.new("tint", "FLOAT_COLOR", "POINT").data.foreach_set("color", v.astype(np.float32).ravel())
     if alpha is not None:
         mesh.attributes.new("alpha", "FLOAT", "POINT").data.foreach_set("value", alpha.astype(np.float32).ravel())
     o = add(mesh, m, smooth=True)
@@ -139,8 +132,8 @@ def blend(a, b, t):
     return a + (b - a) * t[..., None]
 
 
-def stick(path, radius, tint, glow=None, squash=1.0, m=None):
-    """A cigarette: rings around a path. `radius`, `tint` and `glow` are given (along 0..1, around in radians)."""
+def stick(path, radius, tint, squash=1.0):
+    """A cigarette: rings around a path. `radius` and `tint` are given (along 0..1, around in radians)."""
     n, k = 220, 72
     t = np.linspace(0, 1, n)
     p = np.array([path(v) for v in t])
@@ -157,67 +150,13 @@ def stick(path, radius, tint, glow=None, squash=1.0, m=None):
     ends = np.sqrt(np.clip(np.minimum(t, 1 - t) / 0.006, 0, 1))[:, None]
     r = r * ends
     q = p[:, None] + r[..., None] * (np.cos(a)[..., None] * side[:, None] + squash * np.sin(a)[..., None] * up[:, None])
-    g = np.zeros((n, k, 3)) if glow is None else glow(tt, aa)
-    return sheet(q[..., 0], q[..., 1], q[..., 2], m or material(), tint(tt, aa), g)
+    return sheet(q[..., 0], q[..., 1], q[..., 2], material(), tint(tt, aa))
 
 
 def cork(t, a, seed):
     """The filter's paper: cork printed in little flecks."""
     fleck = smooth(0.25, 0.8, ripple(t * 90, a * 9, seed, (9, 5, 3)))
     return blend(np.broadcast_to(CORK, (*t.shape, 3)), CORK * 0.55, 0.75 * fleck)
-
-
-def lit_cigarette():
-    deg = math.radians(RESTS[0])
-    ux, uy = math.cos(deg), math.sin(deg)
-    tip, end = 15.0, 86.0
-    rest = HIGH - 5.5 + CIGARETTE
-    long = end - tip
-
-    def path(t):
-        r = tip + long * t
-        # It lies in the groove and leans a little into the bowl.
-        return (ux * r, uy * r, rest + (r - 51) * 0.13)
-
-    burnt, coal = 9.5 / long, 12.5 / long
-    paper_end = 48 / long
-
-    def edge(a, seed):
-        return 0.010 * ripple(np.cos(a) * 9, np.sin(a) * 9, seed, (17, 9, 5))
-
-    def crust(t, a):
-        return ripple(t * long * 2.2, a * 5, 41, (11, 6, 3.5))
-
-    def radius(t, a):
-        ash = smooth(coal + 0.01, burnt - 0.01, t + edge(a, 42))
-        r = CIGARETTE * (1 - ash * (0.07 + 0.10 * np.abs(crust(t, a))))
-        r = r * (1 - 0.45 * smooth(burnt * 0.45, 0, t))
-        return r + 0.05 * (t > paper_end)
-
-    def tint(t, a):
-        e = t + edge(a, 42)
-        c = np.broadcast_to(PAPER, (*t.shape, 3))
-        # Fine rings in the paper.
-        c = c * (1 - 0.05 * zigzag(t * long / 0.9))[..., None]
-        c = blend(c, np.array([0.20, 0.10, 0.04]), smooth(coal + 0.05, coal + 0.012, e))
-        c = blend(c, SOOT, smooth(coal + 0.018, coal, e))
-        ash = blend(np.broadcast_to(ASH * 1.25, c.shape), SOOT * 5, smooth(0.0, 0.9, -crust(t, a)))
-        c = blend(c, ash, smooth(coal - 0.012, burnt - 0.012, e))
-        return np.where((t > paper_end)[..., None], cork(t, a, 43), c)
-
-    def glow(t, a):
-        e = t + edge(a, 42)
-        ring = smooth(burnt - 0.02, burnt + 0.022, e) * smooth(coal + 0.012, coal - 0.006, e)
-        cracks = smooth(0.15, 0.7, -crust(t, a)) * smooth(0.02, burnt, e) * smooth(coal, burnt, e)
-        heat = np.clip(ring * (0.75 + 0.75 * crust(t, a)) + 0.5 * cracks, 0, 1.5)
-        return EMBER[0] * heat[..., None] ** np.array([1, 1.9, 3.0]) * np.array([1, 0.24, 0.03])
-
-    stick(path, radius, tint, glow)
-    r = tip + long * (burnt + coal) / 2
-    return ux * r, uy * r, path((burnt + coal) / 2)[2]
-
-
-EMBER = [0.0]
 
 
 def butt(x, y, turn, long, seed, lean=0.0, bend=0.5):
@@ -274,7 +213,7 @@ def ashes():
     alpha = np.clip(smooth(0.06, 0.32, heap + 0.10 * grain) + film * (0.6 + 0.4 * grain), 0, 1) * smooth(FLOOR + 2, FLOOR - 7, r)
     c = blend(np.broadcast_to(ASH, (*x.shape, 3)), ASH * 0.55, smooth(0.0, 0.9, -grain))
     c = blend(c, SOOT * 4, 0.7 * smooth(0.6, 1.1, ripple(x, y, 55, (9, 5, 3))))
-    sheet(x, y, z, material(alpha=True), c, np.zeros((n, k, 3)), alpha)
+    sheet(x, y, z, material(alpha=True), c, alpha)
 
     rng = np.random.default_rng(56)
     dust = [mat(tuple(ASH * v), 0.9) for v in (1.45, 1.1, 0.8, 0.3)]
@@ -351,33 +290,27 @@ def camera():
     bpy.context.scene.camera = c
 
 
-def scene(part, lamp_on=True):
+def scene(part):
     """`part`: "all", "desk" (the bare wood) or "shape" (the ashtray's outline)."""
     reset()
     camera()
-    EMBER[0] = 0.0 if lamp_on else 2.6
     if part != "shape":
         wood()
     if part != "desk":
         glass()
         ashes()
-        ember = lit_cigarette()
         butt(18, -14, 28, 30, 61, bend=0.45)
         butt(-20, 12, -57, 28, 71, bend=-0.5)
         butt(-16, -18, 160, 26, 81, lean=0.05, bend=0.35)
-        if not lamp_on:
-            glow = light("POINT", (ember[0] / 10, -ember[1] / 10, ember[2] / 10 + 0.55), (0, 0, 0), 30, 0.3)
-            glow.data.color = (1, 0.27, 0.05)
-    world(0.05 if lamp_on else 0.0)
-    if lamp_on:
-        # The desk lamp, far off to the top left.
-        lamp = light("AREA", (-34, 18.7, 47), (0, 0, 0), 26000, 5)
-        lamp.data.color = (1, 0.88, 0.72)
-        lamp.visible_glossy = lamp.visible_transmission = True
-        # The hologram over the computer, to the left; the lamp's shade; a window behind the chair.
-        card((-26, 3, 22), 16, 5200, (0.82, 0.93, 1), 90)
-        card((8, 26, 26), 20, 9000, (1, 0.86, 0.68), 15)
-        card((24, -14, 24), 14, 2600, (1, 0.80, 0.58), -55)
+    world(0.05)
+    # The desk lamp, far off to the top left.
+    lamp = light("AREA", (-34, 18.7, 47), (0, 0, 0), 26000, 5)
+    lamp.data.color = (1, 0.88, 0.72)
+    lamp.visible_glossy = lamp.visible_transmission = True
+    # The hologram over the computer, to the left; the lamp's shade; a window behind the chair.
+    card((-26, 3, 22), 16, 5200, (0.82, 0.93, 1), 90)
+    card((8, 26, 26), 20, 9000, (1, 0.86, 0.68), 15)
+    card((24, -14, 24), 14, 2600, (1, 0.80, 0.58), -55)
 
 
 def srgb(v):
@@ -402,13 +335,8 @@ def main():
     samples, size, out = option("--samples", 1024), option("--size", 640), Path(option("--out", str(OUT)))
     tmp = Path(bpy.app.tempdir)
     shots = {}
-    for name, part, lamp_on, n, cutout in (
-        ("bare", "desk", True, 64, False),
-        ("shape", "shape", True, 32, True),
-        ("lit", "all", True, samples, False),
-        ("ember", "all", False, samples, False),
-    ):
-        scene(part, lamp_on)
+    for name, part, n, cutout in (("bare", "desk", 64, False), ("shape", "shape", 32, True), ("lit", "all", samples, False)):
+        scene(part)
         path = tmp / f"ash-{name}.{'png' if cutout else 'exr'}"
         shoot(path, n, cutout, (size, size), clamp=0)
         shots[name] = pixels(path)
@@ -446,10 +374,6 @@ def main():
     colour = (np.clip(l, 0, 1) * m[..., None] + around * (a * (1 - m))[..., None]) / np.maximum(alpha, 1e-4)[..., None]
     out.mkdir(parents=True, exist_ok=True)
     save(np.concatenate([colour, alpha[..., None]], -1), out / "ashtray.webp")
-
-    e = np.clip(srgb(shots["ember"][..., :3] * 1.0), 0, 1) * fade[..., None]
-    a = e.max(-1)
-    save(np.concatenate([e / np.maximum(a, 1e-3)[..., None], a[..., None]], -1), out / "ashtray-ember.webp")
 
 
 main()

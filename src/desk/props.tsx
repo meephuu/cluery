@@ -7,7 +7,6 @@ import { pictureAt, pictureSpot, SHEET_SIZE } from './coffee'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
 import { UNCAP } from './penMotion'
-import { Smoke } from './Smoke'
 import { Tag } from './Tag'
 import { paperStyle } from './textures'
 
@@ -236,31 +235,23 @@ export function Pen({
   )
 }
 
-/** Where the cigarette burns, in the ashtray's box. */
-const EMBER = { x: LAYOUT.ashtray.width * 0.436, y: LAYOUT.ashtray.height * 0.675 }
-
 /**
- * A heavy cut-glass ashtray with a burning cigarette, rendered on the desk's own wood
+ * A heavy cut-glass ashtray with a few stubbed-out cigarettes, rendered on the desk's own wood
  * (scripts/art/ashtray.py): the picture reaches past the box, with the shadow and the light on the desk
- * around it. The cigarette's light is a picture of its own, so it can brighten and dim. It smokes while the
- * player is looking at the desk (`watched`).
+ * around it.
  */
-export function Ashtray({ watched }: { watched: boolean }) {
-  const reduce = useReducedMotion()
-  const picture = (name: string) => ({
-    // 240 of the ashtray's units across, where its box is 140.
-    inset: `${(-50 / 140) * 100}%`,
-    backgroundImage: `url(${import.meta.env.BASE_URL}art/desk/${name}.webp)`,
-    backgroundSize: '100% 100%',
-  })
+export function Ashtray() {
   return (
     <div aria-hidden className="pointer-events-none" style={place(LAYOUT.ashtray)}>
-      <div className="absolute" style={picture('ashtray')} />
       <div
-        className="absolute animate-ember motion-reduce:animate-none"
-        style={picture('ashtray-ember')}
+        className="absolute"
+        style={{
+          // 240 of the ashtray's units across, where its box is 140.
+          inset: `${(-50 / 140) * 100}%`,
+          backgroundImage: `url(${import.meta.env.BASE_URL}art/desk/ashtray.webp)`,
+          backgroundSize: '100% 100%',
+        }}
       />
-      {!reduce && <Smoke from={EMBER} rising={watched} />}
     </div>
   )
 }

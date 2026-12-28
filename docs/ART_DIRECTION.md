@@ -122,7 +122,7 @@ The papers still lie at a slight tilt and keep the red stamp.
   No outlines; edges come from shading. The mug is chipped cream enamel, straight-sided (its floor is
   nearly as wide as its rim), rendered in Blender at sixteen heights of coffee (`scripts/art/mug.py`), from a last
   puddle and two drops to the rim. The pen is a capped black-lacquer
-  fountain pen, the ashtray heavy cut glass, rendered in Blender on the desk's own wood (`scripts/art/ashtray.py`), so the grain bends through it: render it again if it moves on the desk or the wood changes. Its cigarette's light is a picture of its own that brightens and dims, under a thin ribbon of smoke; with reduced motion both keep still or stay away.
+  fountain pen, the ashtray heavy cut glass, rendered in Blender on the desk's own wood (`scripts/art/ashtray.py`), so the grain bends through it: render it again if it moves on the desk or the wood changes.
 - Photos are polaroid or 4x6 prints with white borders and handwritten captions. The pictures are black and white
   with film grain and a warm tone, built and rendered in Blender by `scripts/art/evidence.py` (add a scene there for
   a new case). Bagged items are in colour, cut out on nothing. Evidence bags have square corners.

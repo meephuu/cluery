@@ -478,8 +478,7 @@ function CaseDesk({
                 onOpen={loading === 'loading' ? () => onWant('welcome') : readWelcome}
                 away={memoAway}
               />
-              {/* After the memo, so its smoke drifts over the paper. */}
-              <Ashtray watched={view === 'desk'} />
+              <Ashtray />
               <Notebook
                 at={notebookAt}
                 onMove={setNotebookAt}
