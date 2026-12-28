@@ -49,6 +49,9 @@ import { Stage } from './Stage'
  */
 type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'result'
 
+/** What the player picked while the case was still loading: it opens when the case arrives. */
+type Wanted = 'folder' | 'computer' | 'hints'
+
 const DIVE = { duration: 0.8, ease: [0.5, 0, 0.2, 1] as const }
 
 /** Switching the computer on: the hologram lights up fully on the desk, then the camera dives in. */
@@ -77,18 +80,17 @@ export function Desk() {
   const current = useCurrentCase()
   const caseId = current.status === 'ready' ? current.bundle.id : undefined
   const [attempt, setAttempt] = useState(0)
-  /** The folder was clicked while the case was still loading: it opens when the case arrives. */
-  const [wanted, setWanted] = useState(false)
+  const [wanted, setWanted] = useState<Wanted>()
   return (
     <CaseDesk
       key={`${caseId ?? ''}#${attempt}`}
       current={current}
       again={attempt > 0}
       wanted={wanted}
-      onWant={() => setWanted(true)}
+      onWant={setWanted}
       onStartOver={() => {
         if (caseId) clearProgress(caseId)
-        setWanted(false)
+        setWanted(undefined)
         setAttempt((n) => n + 1)
       }}
     />
@@ -105,8 +107,8 @@ function CaseDesk({
   current: CurrentCase
   /** The player has just started the case over. */
   again: boolean
-  wanted: boolean
-  onWant: () => void
+  wanted: Wanted | undefined
+  onWant: (what: Wanted) => void
   onStartOver: () => void
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
@@ -177,9 +179,6 @@ function CaseDesk({
     setOpenedAt(Date.now())
   }
   const { status: loading } = current
-  useEffect(() => {
-    if (wanted && loading !== 'loading' && !caseOpen) openCase()
-  }, [wanted, loading, caseOpen])
   // Started over: the keyboard is on the folder, ready to open it.
   useEffect(() => {
     if (again) folderRef.current?.focus({ preventScroll: true })
@@ -235,6 +234,15 @@ function CaseDesk({
     setPadAway(true)
     setView('hints')
   }
+  useEffect(() => {
+    if (loading === 'loading') return
+    if (wanted === 'folder' && !caseOpen) openCase()
+    // The case arriving is the outside event here, not a render.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (wanted === 'computer') goToComputer()
+    if (wanted === 'hints') readHints()
+    // Once, when the case has arrived.
+  }, [wanted, loading]) // oxlint-disable-line react-hooks/exhaustive-deps
   const putDown = () => {
     setScreenOn(false)
     setView('desk')
@@ -395,18 +403,23 @@ function CaseDesk({
                 <Pen />
               )}
               <Ashtray />
-              <Notebook at={notebookAt} onMove={setNotebookAt} onOpen={readHints} away={padAway} />
+              <Notebook
+                at={notebookAt}
+                onMove={setNotebookAt}
+                onOpen={loading === 'loading' ? () => onWant('hints') : readHints}
+                away={padAway}
+              />
               <StoryFolder />
               <WeeklyFolder
                 ref={folderRef}
                 current={current}
-                onOpen={loading === 'loading' ? onWant : openCase}
+                onOpen={loading === 'loading' ? () => onWant('folder') : openCase}
                 hidden={caseOpen}
               />
               <Computer
                 current={current}
                 desktop={desktop}
-                onOpen={goToComputer}
+                onOpen={loading === 'loading' ? () => onWant('computer') : goToComputer}
                 on={computerOn}
                 rising={poweringUp && !reduce}
                 straight={view === 'computer'}

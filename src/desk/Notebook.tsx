@@ -1,5 +1,5 @@
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useInvestigation } from '../investigation/investigation'
 import { bounds, LAYOUT, NOTEBOOK_BLOCKED, overlaps, place, SCENE, type Box } from './layout'
 import { castShadow } from './light'
@@ -51,8 +51,6 @@ export function Notebook({
   const { bundle, hintsRead } = useInvestigation()
   const hints = bundle?.hints ?? []
   const left = hints.length - hintsRead
-  /** The last press moved the pad, so the click that ends it doesn't pick it up. */
-  const dragged = useRef(false)
   const reduce = useReducedMotion()
   /** The pad's offset from its starting spot, in scene units. Set directly while dragging. */
   const x = useMotionValue(at.x - HOME.x)
@@ -68,7 +66,6 @@ export function Notebook({
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
-    dragged.current = false
     e.preventDefault()
     const el = e.currentTarget
     el.focus({ preventScroll: true })
@@ -89,7 +86,6 @@ export function Notebook({
       if (!moved && Math.hypot(dx, dy) * perUnit < 4) return
       if (!moved) {
         moved = true
-        dragged.current = true
         setDragging(true)
       }
       const next = { x: from.x + dx, y: from.y + dy }
@@ -99,13 +95,17 @@ export function Notebook({
       x.set(next.x)
       y.set(next.y)
     }
-    const end = () => {
+    const end = (ev: PointerEvent) => {
       el.removeEventListener('pointermove', move)
       el.removeEventListener('pointerup', end)
       el.removeEventListener('pointercancel', end)
       setDragging(false)
       setBlocked(false)
-      if (!moved) return
+      if (!moved) {
+        // Pressed and let go in place. Not left to the click: on iPads a touch here never becomes one.
+        if (ev.type === 'pointerup') onOpen()
+        return
+      }
       if (!free) {
         void animate(x, lastFree.x, { duration: reduce ? 0 : HOMING, ease: 'easeOut' })
         void animate(y, lastFree.y, { duration: reduce ? 0 : HOMING, ease: 'easeOut' })
@@ -150,8 +150,9 @@ export function Notebook({
       className={`touch-none ${dragging ? 'cursor-grabbing' : 'cursor-pointer'}`}
       style={{ ...place(HOME), x, y, opacity: away ? 0 : blocked ? 0.6 : 1 }}
       onPointerDown={startDrag}
-      onClick={() => {
-        if (!dragged.current) onOpen()
+      // A click with no press behind it, as screen readers send.
+      onClick={(e) => {
+        if (e.detail === 0) onOpen()
       }}
       onKeyDown={onKey}
       onHoverStart={() => setHot(true)}

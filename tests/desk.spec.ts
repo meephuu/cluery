@@ -55,7 +55,9 @@ test('the camera dives into the computer and back out with Escape', async ({ pag
 
 test('the notebook moves about on free desk and slides back off the computer', async ({ page }) => {
   await page.goto('/')
-  const notebook = page.getByRole('button', { name: /^Hints/ })
+  // Named with its count once the case has loaded, which lays the desk out again.
+  const notebook = page.getByRole('button', { name: 'Hints: 3 of 3 left' })
+  await expect(notebook).toBeVisible()
   const start = (await notebook.boundingBox())!
   const centre = { x: start.x + start.width / 2, y: start.y + start.height / 2 }
 
@@ -113,4 +115,21 @@ test('"close the file" at the foot of the open cover shuts the case file', async
   await page.getByRole('button', { name: /close the case file/i }).click()
   await expect(page.getByRole('button', { name: /open the case file again/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /back to the desk/i })).toBeHidden()
+})
+
+test('what the player picks while the case is still loading opens once it arrives', async ({
+  page,
+}) => {
+  await page.route('**/cases/canal-street-job.json', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Use the computer' }).click()
+  // The slow download, then the computer lighting up and the dive.
+  await expect(page.getByRole('dialog', { name: 'Computer' })).toBeVisible({ timeout: 15_000 })
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Open the weekly case folder', exact: true }).click()
+  await expect(page.getByRole('region', { name: 'Case file: The Canal Street Job' })).toBeVisible()
 })
