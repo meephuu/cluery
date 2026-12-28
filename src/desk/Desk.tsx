@@ -10,6 +10,7 @@ import {
   usePlayClock,
   useSaveProgress,
 } from '../state/progress'
+import { usePlayerStore } from '../state/player'
 import { CaseClosed } from './CaseClosed'
 import { ACCEPTED_BEAT_MS, MEMO_AFTER_MS, REDUCED, STAMP_AT_S } from './closing'
 import { CaseReport } from './CaseReport'
@@ -42,15 +43,17 @@ import { SIGN_MS } from './penMotion'
 import { REPORT_FILING_MS, useCaseReport } from './reportState'
 import { useFit } from './fit'
 import { Stage } from './Stage'
+import { WelcomeMemo, WelcomeMemoHeld } from './WelcomeMemo'
 
 /**
  * What the player is looking at: the desk, the computer screen up close, the whole open case file up
- * close, the case report held up, the hint pad held up, or the chief's memo on a closed case.
+ * close, the case report, the hint pad or the chief's welcome memo (how to play) held up, or the chief's memo on
+ * a closed case.
  */
-type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'result'
+type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'welcome' | 'result'
 
 /** What the player picked while the case was still loading: it opens when the case arrives. */
-type Wanted = 'folder' | 'computer' | 'hints'
+type Wanted = 'folder' | 'computer' | 'hints' | 'welcome'
 
 const DIVE = { duration: 0.8, ease: [0.5, 0, 0.2, 1] as const }
 
@@ -165,6 +168,8 @@ function CaseDesk({
   })
   /** The hint pad is off the desk: from being picked up until it is back down. */
   const [padAway, setPadAway] = useState(false)
+  /** The welcome memo is off the desk, likewise. */
+  const [memoAway, setMemoAway] = useState(false)
   /** The cap comes off as soon as the report is picked up, and goes back on once the pen is home. */
   const capOff = view === 'report' || penAway
   /** Up close on the case file, the camera slides left and frames the whole open folder, cover and all. */
@@ -234,13 +239,33 @@ function CaseDesk({
     setPadAway(true)
     setView('hints')
   }
+  const readWelcome = () => {
+    returnFocus.current = document.activeElement as HTMLElement | null
+    setMemoAway(true)
+    setView('welcome')
+  }
+  // Read once it is put down: reloaded before that, it comes up again.
+  useEffect(() => {
+    if (view !== 'welcome') return
+    return () => {
+      usePlayerStore.setState({ welcomed: true })
+    }
+  }, [view])
   useEffect(() => {
     if (loading === 'loading') return
     if (wanted === 'folder' && !caseOpen) openCase()
     // The case arriving is the outside event here, not a render.
+    // A new player reads how to play before anything else; putting it down leads to the case folder.
+    if (!usePlayerStore.getState().welcomed) {
+      // oxlint-disable-next-line react/set-state-in-effect
+      readWelcome()
+      returnFocus.current = folderRef.current
+      return
+    }
     // oxlint-disable-next-line react/set-state-in-effect
     if (wanted === 'computer') goToComputer()
     if (wanted === 'hints') readHints()
+    if (wanted === 'welcome') readWelcome()
     // Once, when the case has arrived.
   }, [wanted, loading]) // oxlint-disable-line react-hooks/exhaustive-deps
   const putDown = () => {
@@ -304,6 +329,9 @@ function CaseDesk({
           frontRef={frontRef}
           front={
             <>
+              <AnimatePresence onExitComplete={() => setMemoAway(false)}>
+                {view === 'welcome' && <WelcomeMemoHeld key="welcome" />}
+              </AnimatePresence>
               <AnimatePresence onExitComplete={() => setPadAway(false)}>
                 {view === 'hints' && (
                   <HintPad
@@ -403,6 +431,10 @@ function CaseDesk({
                 <Pen />
               )}
               <Ashtray />
+              <WelcomeMemo
+                onOpen={loading === 'loading' ? () => onWant('welcome') : readWelcome}
+                away={memoAway}
+              />
               <Notebook
                 at={notebookAt}
                 onMove={setNotebookAt}
@@ -486,7 +518,7 @@ function CaseDesk({
 
         {/* Held up, the report dims the desk behind it; clicking the desk puts it down. */}
         <AnimatePresence>
-          {(view === 'report' || view === 'hints' || view === 'result') && (
+          {(view === 'report' || view === 'hints' || view === 'welcome' || view === 'result') && (
             <motion.div
               key="dim"
               aria-hidden

@@ -111,7 +111,7 @@ The papers still lie at a slight tilt and keep the red stamp.
   the left (plain manila inside) and three loose papers (briefing, case card, evidence list) lie in a
   messy pile on the right half. Pressing a paper brings it to the top; dragging moves it to free desk:
   the left side, below the computer, left of the pen and mug (`OCCUPIED` in `src/desk/layout.ts`). Dropped
-  on the computer, ashtray, newspaper, pen or mug, it slides back to the last free spot. The desk is not
+  on the computer, ashtray, welcome memo, newspaper, pen or mug, it slides back to the last free spot. The desk is not
   dimmed. Opening it is the start of play, so it **stays open**: nothing closes it, and diving into the
   computer and back leaves it (and wherever the papers were moved) as it was.
 - Solving a case: the **CLOSED stamp** slams onto the folder (motion + sound).

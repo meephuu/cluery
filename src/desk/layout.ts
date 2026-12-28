@@ -24,6 +24,8 @@ export const LAYOUT = {
   newspaper: { x: 1200, y: 660, width: 430, height: 330, rotate: -6 },
   /** Right of the computer. */
   ashtray: { x: 1466, y: 380, width: 128, height: 128 },
+  /** The chief's welcome memo (how to play), above the ashtray: the shape of a held sheet. */
+  welcome: { x: 1470, y: 204, width: 104, height: 133.5, rotate: 4 },
   /** A pocket reporter's pad, lying open under the computer. The player can move it about. */
   notebook: { x: 905, y: 578, width: 200, height: 300, rotate: -7 },
 } satisfies Record<string, Box>
@@ -127,6 +129,7 @@ export function overlaps(a: Box, b: Box): boolean {
 export const OCCUPIED: Box[] = [
   COMPUTER_BOX,
   LAYOUT.ashtray,
+  bounds(LAYOUT.welcome),
   bounds(LAYOUT.newspaper),
   bounds(LAYOUT.pen),
   LAYOUT.mug,
