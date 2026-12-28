@@ -103,7 +103,8 @@ function HowToPlay({ titleId }: { titleId?: string }) {
           They’re in the notebook, one to a page.
         </Step>
         <Step title="Watch the coffee" art={<MugSketch />}>
-          The fuller the mug, the closer you are to the answer.
+          The fuller the mug, the closer you are to the answer. Point at it to see how far you’ve
+          come.
         </Step>
       </ol>
       <div className="mt-auto flex items-end justify-between gap-6">

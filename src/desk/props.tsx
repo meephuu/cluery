@@ -1,12 +1,13 @@
 // Props on the desk. The pen opens the case report once a case is open (Desk.tsx). The mug fills with coffee as
 // the player gets closer to an answer. Not clickable yet: the newspaper gets this week's teaser (#t31).
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useInvestigation } from '../investigation/investigation'
 import { pictureAt, pictureSpot, SHEET_SIZE } from './coffee'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
 import { UNCAP } from './penMotion'
+import { Tag } from './Tag'
 import { paperStyle } from './textures'
 
 /** Polar point around a centre, in degrees (0 = right, 90 = down). */
@@ -20,14 +21,26 @@ function facingLamp(deg: number): number {
   return Math.cos(((deg - 225) * Math.PI) / 180)
 }
 
+/** How long the mug's tag stays up after a tap. */
+const TAG_AFTER_TAP_MS = 2500
+
 /**
  * Coffee mug from straight above: a chipped cream enamel camp mug, straight-sided, black coffee, handle to the
  * right. The coffee shows how close the player is to an answer: a last puddle at first, up to the rim once
  * they've found it. It rises while the player is looking at the desk (`watched`), so what they did at the
- * computer shows on the way out.
+ * computer shows on the way out. Pointed at or tapped, its tag gives the progress as a number.
  */
 export function Mug({ watched }: { watched: boolean }) {
-  const { closeness } = useInvestigation()
+  const { bundle, closeness } = useInvestigation()
+  const percent = Math.round(closeness * 100)
+  const [pointed, setPointed] = useState(false)
+  /** Tapped: a finger can't stay pointing at it, so the tag stays up a moment by itself. Counts the taps. */
+  const [tapped, setTapped] = useState(0)
+  useEffect(() => {
+    if (!tapped) return
+    const t = window.setTimeout(() => setTapped(0), TAG_AFTER_TAP_MS)
+    return () => window.clearTimeout(t)
+  }, [tapped])
   const reduce = useReducedMotion()
   const picture = useMotionValue(pictureAt(closeness))
   useEffect(() => {
@@ -50,9 +63,14 @@ export function Mug({ watched }: { watched: boolean }) {
   }
 
   return (
-    <div
+    <motion.div
       role="img"
-      aria-label={`Coffee mug, ${Math.round(closeness * 100)}% full. It fills up as you get closer to an answer.`}
+      onHoverStart={() => setPointed(true)}
+      onHoverEnd={() => setPointed(false)}
+      onPointerUp={(e) => {
+        if (e.pointerType !== 'mouse') setTapped((n) => n + 1)
+      }}
+      aria-label={`Coffee mug, ${percent}% full. It fills up as you get closer to an answer.`}
       style={{
         ...place(LAYOUT.mug),
         filter: `brightness(1.18) ${castShadow(LAYOUT.mug, { height: 1.6 })}`,
@@ -67,7 +85,10 @@ export function Mug({ watched }: { watched: boolean }) {
         className="absolute inset-0"
         style={{ ...sheet, backgroundPosition: over, opacity: mix }}
       />
-    </div>
+      <Tag at={{ x: 30, y: 176 }} shown={watched && (pointed || tapped > 0)}>
+        {bundle ? `Case progress · ${percent}%` : 'Coffee'}
+      </Tag>
+    </motion.div>
   )
 }
 

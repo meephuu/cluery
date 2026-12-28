@@ -51,4 +51,10 @@ test('the coffee rises with the evidence the case needs', async ({ page }) => {
   await expect(mug).toHaveAccessibleName(/, 27% full/)
   // The seventh: it covers most of the floor.
   await expect(coffee).toHaveCSS('background-position', /^66\.6\d*% 33\.3\d*%$/, { timeout: 8000 })
+  // Pointed at, it says so in numbers.
+  const tag = page.locator('[data-tag]')
+  await mug.hover()
+  await expect(tag).toHaveText('Case progress · 27%')
+  await page.mouse.move(5, 400)
+  await expect(tag).toHaveCount(0)
 })
