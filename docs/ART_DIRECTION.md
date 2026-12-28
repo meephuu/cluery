@@ -71,6 +71,16 @@ The case papers are bureau forms, formal and orderly: a letterhead (seal, bureau
 rule, small-caps labels with their values aligned in a column, numbered sections, and tables for lists.
 The papers still lie at a slight tilt and keep the red stamp.
 
+## Alerts
+
+- Anything that asks "are you sure?" is an `Alert` (`src/desk/Alert.tsx`): a slip of paper, straight, in the middle of
+  the screen, with everything behind it tinted black. Escape and a click on the tint say no.
+
+## Name tags
+
+- Pointed at, an object shows its typed name tag (`src/desk/Tag.tsx`) in front of the whole desk and its light, never
+  under another object or past the window's edge. Picking the object up puts the tag away.
+
 ## The archive box
 
 - An open, pale yellow cardboard box of case files, wide and low, along the top of the case folders: only its

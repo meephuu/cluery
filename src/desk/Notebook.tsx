@@ -3,6 +3,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useInvestigation } from '../investigation/investigation'
 import { bounds, LAYOUT, NOTEBOOK_BLOCKED, overlaps, place, SCENE, type Box } from './layout'
 import { castShadow } from './light'
+import { Tag } from './Tag'
 import { paperStyle } from './textures'
 
 const HOME = LAYOUT.notebook
@@ -178,23 +179,9 @@ export function Notebook({
       </motion.div>
 
       {/* The typed tag, as on everything else on the desk. */}
-      <motion.span
-        aria-hidden
-        className="pointer-events-none absolute z-10 whitespace-nowrap px-3 py-1 font-typewriter text-[17px] text-ink"
-        style={{
-          left: HOME.width - 70,
-          top: HOME.height - 26,
-          rotate: -(HOME.rotate ?? 0) - 3,
-          background: '#ece2c9',
-          boxShadow: '3px 4px 6px rgba(0,0,0,0.45)',
-          clipPath: 'polygon(0 0, 100% 3%, 98% 100%, 2% 96%)',
-        }}
-        initial={false}
-        animate={{ opacity: hot && !dragging ? 1 : 0, y: hot && !dragging ? 0 : 6 }}
-        transition={{ duration: 0.18 }}
-      >
+      <Tag at={{ x: HOME.width - 70, y: HOME.height - 26 }} shown={hot && !dragging && !away}>
         {bundle ? `Hints · ${left} left` : 'Hints'}
-      </motion.span>
+      </Tag>
     </motion.div>
   )
 }

@@ -2,6 +2,7 @@ import { motion, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { place, type Box } from './layout'
 import { castShadow } from './light'
+import { Tag } from './Tag'
 
 interface DeskObjectProps {
   box: Box
@@ -36,17 +37,26 @@ export function DeskObject({
 }: DeskObjectProps) {
   const reduce = useReducedMotion()
   const [hot, setHot] = useState(false)
+  /** Its tag shows. Picked up, it needs no name any more, even while it is still pointed at. */
+  const [named, setNamed] = useState(false)
+  const point = (at: boolean) => {
+    setHot(at)
+    setNamed(at)
+  }
 
   return (
     <motion.button
       ref={ref}
       type="button"
       aria-label={label}
-      onClick={onActivate}
-      onHoverStart={() => setHot(true)}
-      onHoverEnd={() => setHot(false)}
-      onFocus={() => setHot(true)}
-      onBlur={() => setHot(false)}
+      onClick={() => {
+        setNamed(false)
+        onActivate()
+      }}
+      onHoverStart={() => point(true)}
+      onHoverEnd={() => point(false)}
+      onFocus={() => point(true)}
+      onBlur={() => point(false)}
       className={`cursor-pointer border-0 bg-transparent p-0 text-left ${className ?? ''}`}
       style={{ ...place(box), rotate: box.rotate ?? 0 }}
       animate={{
@@ -57,23 +67,9 @@ export function DeskObject({
       transition={{ type: 'spring', stiffness: 320, damping: 26 }}
     >
       {children}
-      <motion.span
-        aria-hidden
-        className="pointer-events-none absolute z-10 whitespace-nowrap px-3 py-1 font-typewriter text-[17px] text-ink"
-        style={{
-          left: tagAt.x,
-          top: tagAt.y,
-          rotate: -(box.rotate ?? 0) - 3,
-          background: '#ece2c9',
-          boxShadow: '3px 4px 6px rgba(0,0,0,0.45)',
-          clipPath: 'polygon(0 0, 100% 3%, 98% 100%, 2% 96%)',
-        }}
-        initial={false}
-        animate={{ opacity: hot ? 1 : 0, y: hot ? 0 : 6 }}
-        transition={{ duration: 0.18 }}
-      >
+      <Tag at={tagAt} shown={named}>
         {tag}
-      </motion.span>
+      </Tag>
     </motion.button>
   )
 }

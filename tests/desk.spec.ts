@@ -133,3 +133,16 @@ test('what the player picks while the case is still loading opens once it arrive
   await page.getByRole('button', { name: 'Open the weekly case folder', exact: true }).click()
   await expect(page.getByRole('region', { name: 'Case file: The Canal Street Job' })).toBeVisible()
 })
+
+test('an object’s name shows in front of the desk while it is pointed at', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Hints: 3 of 3 left' })).toBeVisible()
+  const memo = page.getByRole('button', { name: 'How to play' })
+  await memo.hover()
+  const tag = page.locator('[data-tag]')
+  await expect(tag).toHaveText('How to play')
+  // Not among the things on the desk: the computer, lying over the memo's edge, would cover it.
+  await expect(page.locator('[data-scene] [data-tag]')).toHaveCount(0)
+  await memo.click()
+  await expect(tag).toHaveCount(0)
+})
