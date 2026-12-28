@@ -38,7 +38,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Vite plugin: compile cases on dev and build, recompile on edit
 - [x] Write a sample case for development {#t5 tags:cases}
   Small Monday-level case with 2 organisations, used to build and test every feature.
-  cases/draft-canal-street-job: a checkpoint that unlocks a warrant, three text evidence files, a red herring.
+  cases/2027-01-04-canal-street-job: a checkpoint that unlocks a warrant, three text evidence files, a red herring.
 
 ## v0.2 The Desk {#m2 status:done}
 - [x] Name the world: city, districts and recurring organisations {#t51 priority:high tags:docs,cases}
@@ -70,7 +70,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Desk art assets (own art, layered WebP) {#t13 tags:art}
   Own art for the computer and the wood (public/art/desk); the other props are drawn in code.
 
-## v0.3 Playable Daily Case {#m3 status:active start:2026-12-17}
+## v0.3 Playable Case {#m3 status:done start:2026-12-17}
 - [x] Load today's case from the schedule by local date {#t15 priority:high tags:cases}
   Falls back to a Cold Case from the archive when the schedule runs out.
   pickCase in src/case/load.ts: daily, cold (a past case, the same all day) or draft; the folder reads COLD CASE. Dev only: ?date= and ?case=.
@@ -97,7 +97,6 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   the case database (src/investigation). Warrant sources are listed but sealed.
   - [x] Show every organisation, each with its own emblem (src/desk/OrgEmblem.tsx)
   - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
-- [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {tags:art}
 - [x] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
   world/filler is one simulated city: 50 to 490 rows a table, with habits (commuters, payday, night burglaries) and links between tables.
 - [x] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
@@ -139,44 +138,56 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Count queries run per case, until solved
 - [x] E2E test: play the sample case start to finish {#t24 tags:test}
 
-## v0.4 Daily Habit {#m4 status:planned}
+## v1.0 Launch {#m5 status:active}
+- [x] Go weekly: a new case every Monday, on the desk until Sunday {priority:high tags:cases}
+  Weekly first, not daily. A week with no new case brings back a Cold Case, oldest first (pickCase in src/case/load.ts).
+- [ ] Write the first 5 cases {priority:high tags:cases}
+  Easy to hard, one a week from Monday 4 January 2027. Folder dates must be Mondays.
+  - [x] Case 1: The Canal Street Job (4 January): WHERE and LIKE
+  - [ ] Case 2 (11 January): sorting, BETWEEN and a first JOIN
+  - [ ] Case 3 (18 January): JOINs across organisations
+  - [ ] Case 4 (25 January): GROUP BY and HAVING
+  - [ ] Case 5 (1 February): subqueries, CTEs or window functions
+- [ ] Put the code on GitHub {priority:high tags:setup}
+- [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
+- [ ] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
 - [ ] Save progress per case in localStorage {#t25 priority:high tags:state}
+  A reload loses the report, warrants, received tables and verdicts for now.
+- [ ] Coffee mug hint system {#t28 priority:high tags:ui}
+  Each hint is a sip; the coffee level shows hints left. The hints are already written in each case.
+- [ ] Onboarding for first-time players (short how-to-play) {#t39 priority:high tags:ui}
+- [ ] Small-screen message: best on a bigger screen {#t14 tags:ui}
+- [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {tags:art}
+  Only what the five launch cases need.
+- [ ] README for visitors: GIF, live link, how it's built {tags:docs}
+
+## Later {#m4 status:planned}
+- [ ] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}
+- [ ] Keep the weekly cases coming after the first five {#t36 tags:cases}
 - [ ] Stats: time, queries run, hints used, wrong answers {#t26 tags:state}
 - [ ] Streak tracking {#t27 tags:state}
-- [ ] Coffee mug hint system {#t28 priority:high tags:ui}
-  Each hint is a sip; the coffee level shows hints left; cups shown on the share card.
 - [ ] Spoiler-free share card {#t29 tags:ui}
-- [ ] Archive of past cases (filing cabinet) {#t30 tags:ui}
-- [ ] Newspaper: today's teaser, yesterday's solution {#t31 priority:high tags:ui,cases}
+  Cups of coffee show the hints used.
+- [ ] Newspaper: this week's teaser, last week's solution {#t31 tags:ui,cases}
   - [ ] Headline and teaser fields in the case format
-  - [ ] Show yesterday's solution write-up inside
-  - [ ] Ship each solution.md write-up only once its day is over (it holds the answer)
-- [ ] Magnifying glass on photo evidence {#t32 priority:high tags:ui}
+  - [ ] Show last week's solution write-up inside
+  - [ ] Ship each solution.md write-up only once its week is over (it holds the answer)
+- [ ] Magnifying glass on photo evidence {#t32 tags:ui}
   Drag over a photo to reveal small hidden details (plate, time, name) used as query inputs.
   - [ ] Hidden detail regions in the case format
-- [ ] Evidence board with red string {#t33 priority:high tags:ui}
+- [ ] Evidence board with red string {#t33 tags:ui}
   Either its own view (corkboard on the office wall) or the result/stats screen showing the
   investigation path: sources requested, key rows pinned, string between them. Decide when building.
 - [ ] Notebook with pinned query results {#t34 tags:ui}
-- [ ] Sound effects and settings (sound, motion, scanlines) {#t35 priority:low tags:audio}
-
-## v0.5 Launch {#m5 status:planned}
-- [ ] Write a 30-day case backlog {#t36 priority:high tags:cases}
-  Weekday difficulty curve: Monday easy to Sunday hard.
-- [ ] CI: typecheck, lint, test, validate cases {#t37 tags:setup}
-- [ ] Deploy to Cloudflare Pages {#t38 tags:setup}
-- [ ] Onboarding for first-time players (short how-to-play) {#t39 tags:ui}
-- [ ] Small-screen fallback layout {#t14 priority:low tags:ui}
+- [ ] iPad and touch pass {tags:ui}
+  Hover tags don't show on touch, and the on-screen keyboard can cover the report's signature line.
 - [ ] Performance pass: WASM and art loading {#t40 tags:perf}
-
-## v1.x Accounts and Leaderboard {#m6 status:planned}
-- [ ] Supabase auth and cloud saves {#t41 tags:online}
-- [ ] Global stats per case {#t42 tags:online}
-- [ ] Leaderboards {#t43 tags:online}
-
-## Story Mode {#m7 status:planned}
-- [ ] Story outline: the long case and its chapters {#t44 tags:story}
-- [ ] SQL curriculum mapped to chapters {#t45 tags:story,sql}
-- [ ] Detective's Manual (in-game SQL reference) {#t46 tags:story}
-- [ ] Chapter progression and saves {#t47 tags:story,state}
-- [ ] Write chapters {#t48 tags:story}
+- [ ] Sound effects and settings (sound, motion, scanlines) {#t35 priority:low tags:audio}
+- [ ] Supabase auth and cloud saves {#t41 priority:low tags:online}
+- [ ] Global stats per case {#t42 priority:low tags:online}
+- [ ] Leaderboards {#t43 priority:low tags:online}
+- [ ] Story Mode: outline the long case and its chapters {#t44 priority:low tags:story}
+- [ ] Story Mode: SQL curriculum mapped to chapters {#t45 priority:low tags:story,sql}
+- [ ] Story Mode: Detective's Manual (in-game SQL reference) {#t46 priority:low tags:story}
+- [ ] Story Mode: chapter progression and saves {#t47 priority:low tags:story,state}
+- [ ] Story Mode: write chapters {#t48 priority:low tags:story}
