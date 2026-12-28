@@ -22,8 +22,8 @@ export const LAYOUT = {
   pen: { x: 1265, y: 625, width: 30, height: 270, rotate: 12 },
   mug: { x: 1320, y: 550, width: 220, height: 190 },
   newspaper: { x: 1200, y: 660, width: 430, height: 330, rotate: -6 },
-  /** Right of the computer. */
-  ashtray: { x: 1466, y: 380, width: 128, height: 128 },
+  /** Right of the computer, filling the gap to the scene's edge. Moved or resized: render it again (ashtray.py). */
+  ashtray: { x: 1460, y: 372, width: 144, height: 144 },
   /** The case archive: a box of files above the case folders, most of it past the scene's top edge. */
   archive: { x: 0, y: -289, width: 614, height: 335 },
   /** The chief's welcome memo (how to play), above the ashtray: the shape of a held sheet. */

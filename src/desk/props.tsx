@@ -237,7 +237,7 @@ export function Pen({
 }
 
 /** Where the cigarette burns, in the ashtray's box. */
-const EMBER = { x: 55.5, y: 87 }
+const EMBER = { x: LAYOUT.ashtray.width * 0.436, y: LAYOUT.ashtray.height * 0.675 }
 
 /**
  * A heavy cut-glass ashtray with a burning cigarette, rendered on the desk's own wood

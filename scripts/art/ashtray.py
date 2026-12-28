@@ -25,14 +25,14 @@ from mug import pixels, ripple, save, smooth  # noqa: E402
 OUT = Path(__file__).resolve().parents[2] / "public" / "art" / "desk"
 FRAME = 240
 # Its middle on the desk and the size of a unit there (LAYOUT.ashtray), and how the wood lies (DeskSurface.tsx).
-SPOT, UNIT = (1530, 444), 128 / 140
+SPOT, UNIT = (1532, 444), 144 / 140
 WOOD_AT, WOOD_SIZE = (-700, -450), (3000, 1500)
 WOOD_DARK = np.array([14, 7, 3]) / 255
 
 FOOT, TOP, BOWL, FLOOR = 66.0, 52.0, 45.0, 37.0  # radii: the foot, the rim's outer and inner edge, the floor
 HIGH, THICK = 27.0, 7.0  # the rim, and the glass under the bowl
 RESTS = (110, 230, 350)  # where the cigarette rests are cut, in degrees, clockwise from the right
-CIGARETTE = 3.7
+CIGARETTE = 4.2
 
 
 def zigzag(t):
@@ -170,7 +170,7 @@ def cork(t, a, seed):
 def lit_cigarette():
     deg = math.radians(RESTS[0])
     ux, uy = math.cos(deg), math.sin(deg)
-    tip, end = 17.0, 82.0
+    tip, end = 15.0, 86.0
     rest = HIGH - 5.5 + CIGARETTE
     long = end - tip
 
@@ -180,7 +180,7 @@ def lit_cigarette():
         return (ux * r, uy * r, rest + (r - 51) * 0.13)
 
     burnt, coal = 9.5 / long, 12.5 / long
-    paper_end = 44 / long
+    paper_end = 48 / long
 
     def edge(a, seed):
         return 0.010 * ripple(np.cos(a) * 9, np.sin(a) * 9, seed, (17, 9, 5))
@@ -362,9 +362,9 @@ def scene(part, lamp_on=True):
         glass()
         ashes()
         ember = lit_cigarette()
-        butt(17, -14, 28, 27, 61, bend=0.45)
-        butt(-20, 13, -57, 25, 71, bend=-0.5)
-        butt(-16, -17, 160, 23, 81, lean=0.05, bend=0.35)
+        butt(18, -14, 28, 30, 61, bend=0.45)
+        butt(-20, 12, -57, 28, 71, bend=-0.5)
+        butt(-16, -18, 160, 26, 81, lean=0.05, bend=0.35)
         if not lamp_on:
             glow = light("POINT", (ember[0] / 10, -ember[1] / 10, ember[2] / 10 + 0.55), (0, 0, 0), 30, 0.3)
             glow.data.color = (1, 0.27, 0.05)
