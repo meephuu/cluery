@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { caseLabel, localDate, pickCase, readOverrides } from './load'
+import {
+  archiveCases,
+  caseLabel,
+  fromArchive,
+  LAUNCH_CASES,
+  localDate,
+  pickCase,
+  readOverrides,
+} from './load'
 import { CASE_FORMAT_VERSION, type Schedule, type ScheduleEntry } from './types'
 
 const entry = (id: string, date: string | null): ScheduleEntry => ({
@@ -14,6 +22,34 @@ const entry = (id: string, date: string | null): ScheduleEntry => ({
 const schedule = (...cases: ScheduleEntry[]): Schedule => ({
   formatVersion: CASE_FORMAT_VERSION,
   cases,
+})
+
+describe('the archive', () => {
+  const s = schedule(
+    ...['2027-01-04', '2027-01-11', '2027-01-18', '2027-01-25', '2027-02-01', '2027-02-08'].map(
+      (date, i) => ({ ...entry(`c${i + 1}`, date), number: i + 1 }),
+    ),
+    { ...entry('draft', null), number: 9 },
+  )
+  const ids = (today: string) => archiveCases(s, today).map((c) => c.id)
+
+  it('holds every launch case from the first day, but later cases only from their week on', () => {
+    expect(LAUNCH_CASES).toBe(5)
+    expect(ids('2026-12-29')).toEqual(['c1', 'c2', 'c3', 'c4', 'c5'])
+    expect(ids('2027-02-07')).not.toContain('c6')
+    expect(ids('2027-02-08')).toContain('c6')
+  })
+
+  it('has this week’s case in front, then the rest by number', () => {
+    expect(ids('2027-01-20')).toEqual(['c3', 'c1', 'c2', 'c4', 'c5'])
+  })
+
+  it('gives out what is in it, this week’s case as itself', () => {
+    expect(fromArchive(s, '2027-01-04', 'c4')).toMatchObject({ kind: 'archive' })
+    expect(fromArchive(s, '2027-01-04', 'c1')).toMatchObject({ kind: 'weekly' })
+    expect(fromArchive(s, '2027-01-04', 'c6')).toBeUndefined()
+    expect(fromArchive(s, '2027-01-04', 'draft')).toBeUndefined()
+  })
 })
 
 describe('pickCase', () => {

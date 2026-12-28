@@ -99,7 +99,10 @@ export function CaseClosed({
             Your report holds up and I’ve signed it off. The file on {bundle.title} is closed and
             goes down to the archive.
           </p>
-          <p>There will be another file on your desk on Monday.</p>
+          <p>
+            There will be another file on your desk on Monday. Until then, there are more in the
+            archive box.
+          </p>
         </div>
 
         <Label className="mt-6 block">Record of the investigation</Label>

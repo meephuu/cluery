@@ -5,12 +5,17 @@ import { useEffect, useRef } from 'react'
 export function PutDownHandle({
   onClick,
   label = 'Put it down',
+  focus = true,
 }: {
   onClick: () => void
   label?: string
+  /** Takes the keyboard when it comes in. Not where what is held up needs the arrow keys. */
+  focus?: boolean
 }) {
   const ref = useRef<HTMLButtonElement>(null)
-  useEffect(() => ref.current?.focus({ preventScroll: true }), [])
+  useEffect(() => {
+    if (focus) ref.current?.focus({ preventScroll: true })
+  }, [focus])
 
   return (
     <motion.button

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useCurrentCase, type CurrentCase } from '../case/load'
+import { useDeskCases, type CurrentCase, type DeskCases } from '../case/load'
 import { FILING_MS } from '../investigation/investigation'
 import { InvestigationProvider } from '../investigation/InvestigationProvider'
 import {
@@ -11,6 +11,7 @@ import {
   useSaveProgress,
 } from '../state/progress'
 import { usePlayerStore } from '../state/player'
+import { ArchiveBox, ArchiveBoxOpen } from './ArchiveBox'
 import { CaseClosed } from './CaseClosed'
 import { ACCEPTED_BEAT_MS, MEMO_AFTER_MS, REDUCED, STAMP_AT_S } from './closing'
 import { CaseReport } from './CaseReport'
@@ -47,13 +48,13 @@ import { WelcomeMemo, WelcomeMemoHeld } from './WelcomeMemo'
 
 /**
  * What the player is looking at: the desk, the computer screen up close, the whole open case file up
- * close, the case report, the hint pad or the chief's welcome memo (how to play) held up, or the chief's memo on
- * a closed case.
+ * close, the case report, the hint pad or the chief's welcome memo (how to play) held up, the archive box up close, or
+ * the chief's memo on a closed case.
  */
-type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'welcome' | 'result'
+type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'welcome' | 'archive' | 'result'
 
 /** What the player picked while the case was still loading: it opens when the case arrives. */
-type Wanted = 'folder' | 'computer' | 'hints' | 'welcome'
+type Wanted = 'folder' | 'computer' | 'hints' | 'welcome' | 'archive'
 
 const DIVE = { duration: 0.8, ease: [0.5, 0, 0.2, 1] as const }
 
@@ -80,20 +81,32 @@ function measureInScene(el: HTMLElement | null, scene: HTMLElement | null): Box 
  * that case, and again when they start one over.
  */
 export function Desk() {
-  const current = useCurrentCase()
+  const cases = useDeskCases()
+  const { current } = cases
   const caseId = current.status === 'ready' ? current.bundle.id : undefined
   const [attempt, setAttempt] = useState(0)
   const [wanted, setWanted] = useState<Wanted>()
+  /** The case on the desk has just come out of the archive box. */
+  const [fromBox, setFromBox] = useState(false)
   return (
     <CaseDesk
       key={`${caseId ?? ''}#${attempt}`}
-      current={current}
+      cases={{
+        ...cases,
+        choose: async (id) => {
+          setFromBox(true)
+          setWanted(undefined)
+          return cases.choose(id)
+        },
+      }}
+      fromBox={fromBox}
       again={attempt > 0}
       wanted={wanted}
       onWant={setWanted}
       onStartOver={() => {
         if (caseId) clearProgress(caseId)
         setWanted(undefined)
+        setFromBox(false)
         setAttempt((n) => n + 1)
       }}
     />
@@ -101,19 +114,23 @@ export function Desk() {
 }
 
 function CaseDesk({
-  current,
+  cases,
+  fromBox,
   again,
   wanted,
   onWant,
   onStartOver,
 }: {
-  current: CurrentCase
+  cases: DeskCases
+  /** The case was just taken out of the archive box: the desk is laid out for it as the box goes back. */
+  fromBox: boolean
   /** The player has just started the case over. */
   again: boolean
   wanted: Wanted | undefined
   onWant: (what: Wanted) => void
   onStartOver: () => void
 }) {
+  const current: CurrentCase = cases.current
   const bundle = current.status === 'ready' ? current.bundle : undefined
   /** The desk as the player left it, if they've been on this case before. */
   const [saved] = useState(() => readProgress(bundle?.id).desk)
@@ -126,7 +143,7 @@ function CaseDesk({
   const desktop = useDesktop(bundle?.id, seen)
   /** Diving in, the camera grows the hologram until it covers the whole window, edge to edge. */
   const computerCamera = cameraCover(HOLOGRAM_PANEL, seen)
-  const [view, setView] = useState<View>('desk')
+  const [view, setView] = useState<View>(fromBox ? 'archive' : 'desk')
   /** The computer starts switched off: its hologram first rises when the player uses it. */
   const [computerOn, setComputerOn] = useState(saved?.computerOn ?? false)
   /** The computer is lighting up on the desk; the camera dives in when it's done. */
@@ -168,6 +185,15 @@ function CaseDesk({
   })
   /** The hint pad is off the desk: from being picked up until it is back down. */
   const [padAway, setPadAway] = useState(false)
+  /** The archive box is up close, likewise. */
+  const [boxAway, setBoxAway] = useState(fromBox)
+  useEffect(() => {
+    if (!fromBox) return
+    // The box goes back to its place, off the case it gave.
+    returnFocus.current = folderRef.current
+    // oxlint-disable-next-line react/set-state-in-effect
+    setView('desk')
+  }, [fromBox])
   /** The welcome memo is off the desk, likewise. */
   const [memoAway, setMemoAway] = useState(false)
   /** The cap comes off as soon as the report is picked up, and goes back on once the pen is home. */
@@ -244,6 +270,11 @@ function CaseDesk({
     setMemoAway(true)
     setView('welcome')
   }
+  const openBox = () => {
+    returnFocus.current = document.activeElement as HTMLElement | null
+    setBoxAway(true)
+    setView('archive')
+  }
   // Read once it is put down: reloaded before that, it comes up again.
   useEffect(() => {
     if (view !== 'welcome') return
@@ -266,6 +297,7 @@ function CaseDesk({
     if (wanted === 'computer') goToComputer()
     if (wanted === 'hints') readHints()
     if (wanted === 'welcome') readWelcome()
+    if (wanted === 'archive') openBox()
     // Once, when the case has arrived.
   }, [wanted, loading]) // oxlint-disable-line react-hooks/exhaustive-deps
   const putDown = () => {
@@ -329,6 +361,18 @@ function CaseDesk({
           frontRef={frontRef}
           front={
             <>
+              {/* Not brought in on the first draw: the box is already up when a case has come out of it. */}
+              <AnimatePresence initial={false} onExitComplete={() => setBoxAway(false)}>
+                {view === 'archive' && (
+                  <ArchiveBoxOpen
+                    key="archive"
+                    cases={cases.archive}
+                    thisWeek={cases.thisWeek}
+                    onDesk={bundle?.id}
+                    onChoose={cases.choose}
+                  />
+                )}
+              </AnimatePresence>
               <AnimatePresence onExitComplete={() => setMemoAway(false)}>
                 {view === 'welcome' && <WelcomeMemoHeld key="welcome" />}
               </AnimatePresence>
@@ -431,6 +475,10 @@ function CaseDesk({
                 <Pen />
               )}
               <Ashtray />
+              <ArchiveBox
+                onOpen={loading === 'loading' ? () => onWant('archive') : openBox}
+                away={boxAway}
+              />
               <WelcomeMemo
                 onOpen={loading === 'loading' ? () => onWant('welcome') : readWelcome}
                 away={memoAway}
@@ -447,6 +495,7 @@ function CaseDesk({
                 current={current}
                 onOpen={loading === 'loading' ? () => onWant('folder') : openCase}
                 hidden={caseOpen}
+                arriving={fromBox}
               />
               <Computer
                 current={current}
@@ -517,8 +566,8 @@ function CaseDesk({
         </AnimatePresence>
 
         {/* Held up, the report dims the desk behind it; clicking the desk puts it down. */}
-        <AnimatePresence>
-          {(view === 'report' || view === 'hints' || view === 'welcome' || view === 'result') && (
+        <AnimatePresence initial={false}>
+          {['report', 'hints', 'welcome', 'archive', 'result'].includes(view) && (
             <motion.div
               key="dim"
               aria-hidden
@@ -532,12 +581,19 @@ function CaseDesk({
           )}
         </AnimatePresence>
 
-        <AnimatePresence>
+        <AnimatePresence initial={false}>
           {view !== 'desk' && (
             <PutDownHandle
               key="handle"
               onClick={putDown}
-              label={view === 'folder' ? 'Back to the desk' : undefined}
+              label={
+                view === 'folder'
+                  ? 'Back to the desk'
+                  : view === 'archive'
+                    ? 'Put it back'
+                    : undefined
+              }
+              focus={view !== 'archive'}
             />
           )}
         </AnimatePresence>

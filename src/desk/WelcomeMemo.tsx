@@ -82,7 +82,8 @@ function HowToPlay({ titleId }: { titleId?: string }) {
         How to play
       </h2>
       <p className="mt-3 font-typed text-[15px] leading-[1.45]">
-        Welcome, agent. A new case lands on this desk every Monday. Find the answer and close it.
+        Welcome, agent. A new case lands on this desk every Monday, and there are more in the
+        archive box. Find the answer and close it.
       </p>
       <ol className="mt-4 flex list-none flex-col gap-[13px] p-0">
         <Step title="Read the case file" art={<FolderSketch />}>
@@ -107,8 +108,7 @@ function HowToPlay({ titleId }: { titleId?: string }) {
       </ol>
       <div className="mt-auto flex items-end justify-between gap-6">
         <p className="m-0 max-w-[290px] text-[13px] text-ink/70">
-          Take your time: your progress is saved in this browser. This memo stays beside the
-          computer.
+          Take your time: your progress is saved in this browser. This memo stays on the desk.
         </p>
         <p className="m-0 rotate-[-3deg] font-hand text-[34px] leading-none text-[#26221d]">
           D. Vane

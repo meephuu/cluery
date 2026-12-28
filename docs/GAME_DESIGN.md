@@ -23,7 +23,9 @@
   `GROUP BY`, subqueries and date logic. Later weeks mix the levels.
 - In a week with no new case, a past one comes back as a **Cold Case**, oldest first.
 - It may go daily later, once there are enough cases.
-- Past cases go into an **archive** (the filing cabinet) so new players can catch up.
+- Past cases go into the **archive** (a box of files on the desk) so new players can catch up. The five launch
+  cases are in it from the first day; later ones go in when their week begins. A case taken out of it stays on the
+  desk until the player chooses another or a new week begins, and each case keeps its own progress.
 
 **Core loop**
 
@@ -102,21 +104,21 @@ Top-down view of a detective's desk, lit by a lamp. Based on the owner's sketch
 
 ### Desk objects and what they do
 
-| Object                     | Role                                                                    | Priority           |
-| -------------------------- | ----------------------------------------------------------------------- | ------------------ |
-| Weekly Case folder         | Opens this week's case: briefing, evidence, report form                 | Core               |
-| Story Mode folder          | Sealed until Story Mode ships                                           | Core (placeholder) |
-| Computer                   | SQL terminal, records requests, schema browser                          | Core               |
-| Coffee mug                 | **How close you are**: dregs at first, full once you find the answer    | Core               |
-| Pen                        | Opens the **case report** to submit an answer                           | Core               |
-| Notebook                   | **Hints**: one handwritten hint to a page, read in order                | Core               |
-| Filing cabinet / drawer    | Archive of past cases, stats, streak                                    | Soon               |
-| Welcome memo               | **How to play**: comes up on the first visit, then lies by the computer | Core               |
-| Newspaper                  | The headline teases the case; last week's solution is printed in it     | Soon               |
-| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")            | Nice               |
-| Corkboard / evidence board | Pin people, places and results; connect them with red string            | Later              |
-| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats      | Later              |
-| Radio                      | Ambient jazz / rain sounds toggle                                       | Later              |
+| Object                     | Role                                                                             | Priority           |
+| -------------------------- | -------------------------------------------------------------------------------- | ------------------ |
+| Weekly Case folder         | Opens this week's case: briefing, evidence, report form                          | Core               |
+| Story Mode folder          | Sealed until Story Mode ships                                                    | Core (placeholder) |
+| Computer                   | SQL terminal, records requests, schema browser                                   | Core               |
+| Coffee mug                 | **How close you are**: dregs at first, full once you find the answer             | Core               |
+| Pen                        | Opens the **case report** to submit an answer                                    | Core               |
+| Notebook                   | **Hints**: one handwritten hint to a page, read in order                         | Core               |
+| Archive box                | Every case so far: how it stands, and the player's time, wrong answers and hints | Core               |
+| Welcome memo               | **How to play**: comes up on the first visit, then lies by the computer          | Core               |
+| Newspaper                  | The headline teases the case; last week's solution is printed in it              | Soon               |
+| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")                     | Nice               |
+| Corkboard / evidence board | Pin people, places and results; connect them with red string                     | Later              |
+| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats               | Later              |
+| Radio                      | Ambient jazz / rain sounds toggle                                                | Later              |
 
 **The welcome memo** is from the chief: five short steps, each beside a sketch of the thing on the desk that does it.
 It names the SQL needed but teaches none (that is Story Mode's job). It comes up by itself until the player has

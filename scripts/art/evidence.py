@@ -768,7 +768,7 @@ KEY = {"cctv-still": 0.055, "coal-store": 0.14, "dressing-room": 0.075, "back-ro
 # --- Taking and developing the pictures ---------------------------------------------------------------
 
 
-def shoot(path, samples, cutout):
+def shoot(path, samples, cutout, size=None):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -786,7 +786,7 @@ def shoot(path, samples, cutout):
     s.cycles.samples = samples
     s.cycles.use_denoising = True
     s.cycles.sample_clamp_indirect = 4
-    s.render.resolution_x, s.render.resolution_y = (900, 600) if cutout else PHOTO
+    s.render.resolution_x, s.render.resolution_y = size or ((900, 600) if cutout else PHOTO)
     s.render.film_transparent = cutout
     s.view_settings.view_transform = "Standard"
     s.render.image_settings.file_format = "PNG" if cutout else "OPEN_EXR"
@@ -865,4 +865,5 @@ def main():
         print(f"## {name}: {time.time() - start:.0f}s, {final.stat().st_size // 1024} KB")
 
 
-main()
+if __name__ == "__main__":
+    main()

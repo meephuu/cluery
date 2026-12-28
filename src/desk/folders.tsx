@@ -58,7 +58,11 @@ export function FolderCover({
           borderRadius: '10px 10px 0 0',
         }}
       >
-        {cold ? 'COLD CASE' : 'WEEKLY CASE'}
+        {current.status === 'ready' && current.kind === 'archive'
+          ? 'ARCHIVE CASE'
+          : cold
+            ? 'COLD CASE'
+            : 'WEEKLY CASE'}
       </div>
       {/* Body */}
       <div
@@ -74,7 +78,9 @@ export function FolderCover({
         <div className="absolute inset-x-10 top-[430px] space-y-4 font-typed text-[19px]">
           {current.status === 'loading' && <p className="text-ink/60">Fetching the file…</p>}
           {current.status === 'none' && (
-            <p className="text-ink/70">No case on file this week. Check back on Monday, agent.</p>
+            <p className="text-ink/70">
+              No case on file this week. There are others in the archive box, agent.
+            </p>
           )}
           {bundle && (
             <>
@@ -154,23 +160,30 @@ function FieldLine({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** The case folder lying on the desk: this week's case, or a Cold Case reopened from the archive. */
+/** The case folder lying on the desk: this week's case, a Cold Case, or one the player took out of the archive. */
 export function WeeklyFolder({
   current,
   onOpen,
   hidden,
+  arriving = false,
   ref,
 }: {
   current: CurrentCase
+  /** Just taken out of the archive box: it slides from there onto its place. */
+  arriving?: boolean
   onOpen: () => void
   hidden: boolean
   ref?: React.Ref<HTMLButtonElement>
 }) {
   const box = LAYOUT.weeklyFolder
-  const kind = current.status === 'ready' && current.kind === 'cold' ? 'Cold' : 'Weekly'
+  const kind =
+    current.status !== 'ready'
+      ? 'Weekly'
+      : { weekly: 'Weekly', draft: 'Weekly', cold: 'Cold', archive: 'Archive' }[current.kind]
   const tag =
     current.status === 'ready' ? `${kind} ${caseLabel(current.bundle.number)}` : `${kind} Case`
-  return (
+  const reduce = useReducedMotion()
+  const folder = (
     <DeskObject
       ref={ref}
       box={box}
@@ -185,6 +198,15 @@ export function WeeklyFolder({
         <PaperClip style={{ right: 60, top: 30 }} />
       </ScaledArt>
     </DeskObject>
+  )
+  return (
+    <motion.div
+      initial={arriving && !reduce ? { x: 380, y: 60, rotate: 7, opacity: 0 } : false}
+      animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+      transition={{ duration: 0.55, ease: [0.2, 0.7, 0.2, 1] }}
+    >
+      {folder}
+    </motion.div>
   )
 }
 

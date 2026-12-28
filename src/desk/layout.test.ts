@@ -67,9 +67,16 @@ describe('overlaps', () => {
   })
 
   it('keeps the computer clear of the props around it, and its hologram on the stage', () => {
-    const props = [LAYOUT.ashtray, bounds(LAYOUT.welcome), LAYOUT.mug, bounds(LAYOUT.newspaper)]
+    const props = [
+      LAYOUT.ashtray,
+      LAYOUT.archive,
+      bounds(LAYOUT.welcome),
+      LAYOUT.mug,
+      bounds(LAYOUT.newspaper),
+    ]
     for (const prop of props) expect(overlaps(COMPUTER_BOX, prop)).toBe(false)
-    expect(overlaps(bounds(LAYOUT.welcome), LAYOUT.ashtray)).toBe(false)
+    expect(overlaps(LAYOUT.archive, LAYOUT.ashtray)).toBe(false)
+    expect(overlaps(bounds(LAYOUT.welcome), bounds(LAYOUT.weeklyFolder))).toBe(false)
     expect(HOLOGRAM.y).toBeGreaterThanOrEqual(0)
   })
 })

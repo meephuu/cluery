@@ -1,0 +1,24 @@
+import type { CaseProgress } from './progress'
+
+/** How the player stands on a case, as its folder in the archive shows it. */
+export interface CaseRecord {
+  status: 'new' | 'open' | 'closed'
+  /** Time on the case with the game in view, in ms. */
+  playedMs: number | undefined
+  wrong: number
+  hintsRead: number
+}
+
+export function caseRecord(progress: CaseProgress | undefined): CaseRecord {
+  return {
+    status:
+      progress?.report?.status === 'accepted'
+        ? 'closed'
+        : progress?.desk?.openedAt !== undefined
+          ? 'open'
+          : 'new',
+    playedMs: progress?.playedMs,
+    wrong: progress?.report?.wrong ?? 0,
+    hintsRead: progress?.investigation?.hintsRead ?? 0,
+  }
+}

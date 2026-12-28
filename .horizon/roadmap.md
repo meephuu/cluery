@@ -165,7 +165,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
 
 ## Later {#m4 status:planned}
-- [ ] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}
+- [x] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}
 - [ ] Keep the weekly cases coming after the first five {#t36 tags:cases}
 - [ ] Stats: time, queries run, hints used, wrong answers {#t26 tags:state}
 - [ ] Streak tracking {#t27 tags:state}
