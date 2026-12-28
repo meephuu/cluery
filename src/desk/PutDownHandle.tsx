@@ -20,7 +20,7 @@ export function PutDownHandle({
         e.stopPropagation()
         onClick()
       }}
-      className="fixed top-0 left-1/2 z-50 -translate-x-1/2 cursor-pointer border-0 px-6 pt-3 pb-2 font-typewriter text-[16px] text-ink"
+      className="fixed top-0 left-1/2 z-50 -translate-x-1/2 cursor-pointer border-0 px-6 pt-3 pb-2 font-typewriter text-[16px] whitespace-nowrap text-ink"
       style={{
         background: '#ece2c9',
         boxShadow: '0 4px 10px rgba(0,0,0,0.5)',

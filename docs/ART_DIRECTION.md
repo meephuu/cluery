@@ -21,8 +21,8 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 - Hover: the object lifts, its shadow softens, and a small typed paper tag names it.
 - Back from the computer: click the desk around the screen, press Esc, or use the "put it down" tab. The
   case file has no way back: once opened it stays open.
-- Desktop first (min ~1280 px wide). On small screens, show a simplified stacked layout (folders, then
-  computer) rather than a shrunken desk.
+- Desktop first (min ~1280 px wide), and tablets. On phones a card says the game is best on a bigger screen;
+  "Play anyway" shows the shrunken desk.
 
 ## Lighting (the most important part)
 

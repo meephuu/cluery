@@ -15,7 +15,8 @@ export const test = base.extend<{ today: Date; newcomer: boolean }>({
     if (!newcomer) {
       await page.addInitScript(() => {
         const welcomed = JSON.stringify({ state: { welcomed: true }, version: 1 })
-        localStorage.setItem('cluery:player', welcomed)
+        // Runs on every load: what the player has chosen since stays.
+        if (!localStorage.getItem('cluery:player')) localStorage.setItem('cluery:player', welcomed)
       })
     }
     await page.addInitScript((ahead) => {
