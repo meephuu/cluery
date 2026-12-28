@@ -23,6 +23,7 @@ beforeAll(async () => {
     tagline: '',
     briefing: '',
     evidence: [],
+    keyTables: [],
     hints: [],
     objectives: [
       {

@@ -32,6 +32,7 @@ import {
   type Box,
 } from './layout'
 import { Lighting } from './Lighting'
+import { HintPad } from './HintPad'
 import { Notebook } from './Notebook'
 import { OpenCaseFolder } from './OpenCaseFolder'
 import { Ashtray, CoffeeRings, Mug, Newspaper, Pen } from './props'
@@ -44,9 +45,9 @@ import { Stage } from './Stage'
 
 /**
  * What the player is looking at: the desk, the computer screen up close, the whole open case file up
- * close, the case report held up, or the chief's memo on a closed case.
+ * close, the case report held up, the hint pad held up, or the chief's memo on a closed case.
  */
-type View = 'desk' | 'computer' | 'folder' | 'report' | 'result'
+type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'result'
 
 const DIVE = { duration: 0.8, ease: [0.5, 0, 0.2, 1] as const }
 
@@ -160,6 +161,8 @@ function CaseDesk({
     y: LAYOUT.pen.y + LAYOUT.pen.height / 2,
     scale: 1,
   })
+  /** The hint pad is off the desk: from being picked up until it is back down. */
+  const [padAway, setPadAway] = useState(false)
   /** The cap comes off as soon as the report is picked up, and goes back on once the pen is home. */
   const capOff = view === 'report' || penAway
   /** Up close on the case file, the camera slides left and frames the whole open folder, cover and all. */
@@ -227,6 +230,11 @@ function CaseDesk({
     }
     setView(caseClosed ? 'result' : 'report')
   }
+  const readHints = () => {
+    returnFocus.current = document.activeElement as HTMLElement | null
+    setPadAway(true)
+    setView('hints')
+  }
   const putDown = () => {
     setScreenOn(false)
     setView('desk')
@@ -288,6 +296,16 @@ function CaseDesk({
           frontRef={frontRef}
           front={
             <>
+              <AnimatePresence onExitComplete={() => setPadAway(false)}>
+                {view === 'hints' && (
+                  <HintPad
+                    key="hints"
+                    from={notebookAt}
+                    ready={caseOpen}
+                    solved={report.status === 'accepted'}
+                  />
+                )}
+              </AnimatePresence>
               <AnimatePresence>
                 {view === 'report' && bundle && (
                   <CaseReport key="report" bundle={bundle} state={report} seen={seen} />
@@ -359,7 +377,7 @@ function CaseDesk({
               <DeskSurface seen={seen} reach={reach} />
               <CoffeeRings />
               <Newspaper />
-              <Mug />
+              <Mug watched={view === 'desk'} />
               {/* Once the case is open, the pen writes its report. */}
               {caseOpen && bundle ? (
                 <DeskObject
@@ -377,7 +395,7 @@ function CaseDesk({
                 <Pen />
               )}
               <Ashtray />
-              <Notebook at={notebookAt} onMove={setNotebookAt} />
+              <Notebook at={notebookAt} onMove={setNotebookAt} onOpen={readHints} away={padAway} />
               <StoryFolder />
               <WeeklyFolder
                 ref={folderRef}
@@ -455,7 +473,7 @@ function CaseDesk({
 
         {/* Held up, the report dims the desk behind it; clicking the desk puts it down. */}
         <AnimatePresence>
-          {(view === 'report' || view === 'result') && (
+          {(view === 'report' || view === 'hints' || view === 'result') && (
             <motion.div
               key="dim"
               aria-hidden

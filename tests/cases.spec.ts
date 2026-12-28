@@ -94,6 +94,8 @@ for (const folder of scheduled) {
 
       await solve('main')
       await page.getByRole('button', { name: /put it down/i }).click()
+      // The answer found: the coffee is up to the rim.
+      await expect(page.getByRole('img', { name: /^Coffee mug, 100% full/ })).toBeVisible()
       await expect(page.getByRole('dialog', { name: 'Computer' })).toBeHidden()
       await page.getByRole('button', { name: 'Write the case report' }).click()
       const report = page.getByRole('dialog', { name: 'Case report' })

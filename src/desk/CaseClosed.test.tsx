@@ -19,13 +19,14 @@ const BUNDLE: CaseBundle = {
   briefing: '',
   evidence: [],
   objectives: [],
-  hints: [],
+  keyTables: [],
+  hints: ['One', 'Two', 'Three'],
   sources: [],
 }
 
 /** Just enough of the investigation for the memo and the folder. */
 const investigation = (queriesRun: number) =>
-  ({ bundle: BUNDLE, queriesRun, checkpoints: {} }) as unknown as Investigation
+  ({ bundle: BUNDLE, queriesRun, hintsRead: 1, checkpoints: {} }) as unknown as Investigation
 
 describe('CaseClosed', () => {
   it("is the chief's memo with the record of the investigation", () => {
@@ -49,6 +50,7 @@ describe('CaseClosed', () => {
     expect(memo).toHaveTextContent('File closed09:55')
     expect(memo).toHaveTextContent('Time on the case8 min 05 s')
     expect(memo).toHaveTextContent('Queries run9')
+    expect(memo).toHaveTextContent('Hints read1 of 3')
   })
 
   it('leaves the times blank if they were never taken', () => {

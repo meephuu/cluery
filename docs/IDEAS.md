@@ -10,20 +10,20 @@ When an idea is picked, add it to the roadmap and mark it ✅ here.
 
 ## Chosen ✅
 
-| Idea               | Where on the roadmap | Notes                                                                                                                                                                                                                                                                                   |
-| ------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Coffee mug = hints | v1.0 Launch          | Each hint is a sip; the level shows hints left; cups appear on the share card.                                                                                                                                                                                                          |
-| Warrants           | v0.3 Playable Case   | Protected sources (bank, telecom) unlock by solving a checkpoint question.                                                                                                                                                                                                              |
-| Newspaper          | Later                | Headline teases this week's case; last week's solution printed inside.                                                                                                                                                                                                                  |
-| Magnifying glass   | Later                | Drag over photo evidence to reveal small details used in queries.                                                                                                                                                                                                                       |
-| Evidence board     | Later                | Its own view (a corkboard on the office wall, reached by "looking up" from the desk), **or** used as the result/stats screen: after solving, the board shows the investigation path (sources requested, key rows pinned, red string between them) plus the stats. Decide when building. |
+| Idea                           | Where on the roadmap | Notes                                                                                                                                                                                                                                                                                   |
+| ------------------------------ | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coffee mug = how close you are | v1.0 Launch          | Fills with the evidence, to the top when a query finds the answer. Hints are in the notebook.                                                                                                                                                                                           |
+| Warrants                       | v0.3 Playable Case   | Protected sources (bank, telecom) unlock by solving a checkpoint question.                                                                                                                                                                                                              |
+| Newspaper                      | Later                | Headline teases this week's case; last week's solution printed inside.                                                                                                                                                                                                                  |
+| Magnifying glass               | Later                | Drag over photo evidence to reveal small details used in queries.                                                                                                                                                                                                                       |
+| Evidence board                 | Later                | Its own view (a corkboard on the office wall, reached by "looking up" from the desk), **or** used as the result/stats screen: after solving, the board shows the investigation path (sources requested, key rows pinned, red string between them) plus the stats. Decide when building. |
 
 ## Desk tools and props
 
 - ⭐ **Rolodex as the Records Request app.** Organisations are cards in a Rolodex; flip to one and request
   its tables. Makes "request a table" feel physical.
-- ✅ **Coffee mug = hints.** Each hint is a sip; the level drops. Empty mug = no hints left. Shown on the share
-  card as cups of coffee.
+- ✅ **Coffee mug = how close you are.** Dregs at first; it fills with the evidence and to the top when a query
+  finds the answer. The hints are in the notebook instead, one to a page.
 - ⭐ **Notebook.** Free-text notes plus a "pin to notebook" button on any query result row. Saved per case.
 - ✅ **Newspaper.** The paper teases this week's case in the headline; last week's case solution is printed
   inside. Builds a weekly ritual.
@@ -48,7 +48,7 @@ When an idea is picked, add it to the roadmap and mark it ✅ here.
 - ✅ **Warrants.** Some organisations (bank, telecom) need a warrant. You earn it by solving a checkpoint
   question, which turns one case into a short chain of discoveries.
 - ⭐ **Weekday difficulty.** Monday easy to Sunday hard, like a newspaper crossword. Only if the game goes daily.
-- ⭐ **Spoiler-free share card.** `Cluery #042 CLOSED 14:02  9 queries  1 coffee`, with a small icon row.
+- ⭐ **Spoiler-free share card.** `Cluery #042 CLOSED 14:02  9 queries  1 hint`, with a small icon row.
 - **Detective rank.** Titles earned over time (Rookie, Gumshoe, Inspector, Chief) from cases solved and
   efficiency.
 - **Efficiency badges.** Solved with no hints, solved in 5 queries or fewer, solved in under 10 minutes.

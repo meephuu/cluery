@@ -32,7 +32,7 @@ const RUN_KEYS = isMac ? '⌘ ↵' : 'Ctrl ↵'
  * On the desk hologram it is only a picture (`live` false): the same text and results, no controls.
  */
 export function QueryTerminal({ live, state }: { live: boolean; state: DesktopState }) {
-  const { bundle, requests, sql, isLocked, countQuery } = useInvestigation()
+  const { bundle, requests, sql, isLocked, countQuery, checkResult } = useInvestigation()
   const { queryText, setQueryText, queryRun, setQueryRun } = state
   const schema = useMemo(() => completionSchema(bundle, requests), [bundle, requests])
   const voice = useMemo<VoiceContext>(
@@ -92,6 +92,7 @@ export function QueryTerminal({ live, state }: { live: boolean; state: DesktopSt
       sql()
         .query(text)
         .then((result) => {
+          checkResult(result)
           if (id === latest.current) setQueryRun({ status: 'done', result })
         })
         .catch((error: unknown) => {
@@ -101,7 +102,7 @@ export function QueryTerminal({ live, state }: { live: boolean; state: DesktopSt
           setQueryRun({ status: 'failed', kind, message })
         })
     },
-    [sql, setQueryRun, bundle, remember, countQuery],
+    [sql, setQueryRun, bundle, remember, countQuery, checkResult],
   )
 
   const restore = useCallback(() => {

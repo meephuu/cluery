@@ -36,6 +36,8 @@ export interface CaseProgress {
     /** Applications the court has answered, by objective id. */
     checkpoints: Partial<Record<string, Checkpoint>>
     queriesRun: number
+    found?: boolean
+    hintsRead?: number
   }
   report?: {
     answer: string

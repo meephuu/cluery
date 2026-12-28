@@ -3,7 +3,7 @@
 // in InvestigationProvider; components read it with useInvestigation().
 import { createContext, useContext } from 'react'
 import type { CaseBundle, CaseObjective, CaseSource } from '../case/types'
-import type { ColumnSchema, SqlClient, SqlValue } from '../sql'
+import type { ColumnSchema, QueryResult, SqlClient, SqlValue } from '../sql'
 
 /** How many rows of each received table the Schema Viewer shows. */
 export const SAMPLE_ROWS = 5
@@ -63,6 +63,14 @@ export interface Investigation {
   queriesRun: number
   /** The Query Terminal ran a query. Not counted once the case is solved. */
   countQuery(): void
+  /** The Query Terminal got a result: notices when it turns up the answer. */
+  checkResult(result: QueryResult): void
+  /** How close the player is to answering, from 0 to 1 (see closeness.ts). The coffee mug shows it. */
+  closeness: number
+  /** Hints read on this case until it was solved: they are read in order. */
+  hintsRead: number
+  /** The player has read the hints up to this one, counting from 1. */
+  readHint(number: number): void
   /** The case database: holds exactly the tables received so far. Started on first use. */
   sql(): SqlClient
   /** How long a request takes to come back, in ms. */

@@ -21,6 +21,7 @@ beforeAll(async () => {
     tagline: '',
     briefing: '',
     evidence: [],
+    keyTables: [],
     hints: [],
     sources: [],
     objectives: [

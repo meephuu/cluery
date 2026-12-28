@@ -3,7 +3,7 @@
 
 import type { AnswerKind } from '../lib/answers.ts'
 
-export const CASE_FORMAT_VERSION = 3
+export const CASE_FORMAT_VERSION = 4
 
 /** SQL concepts a case can list in `concepts:`. Add new ones here. */
 export const SQL_CONCEPTS = [
@@ -105,7 +105,9 @@ export interface CaseBundle {
   evidence: EvidenceItem[]
   objectives: CaseObjective[]
   sources: CaseSource[]
-  /** Shown in order, one per sip of coffee. */
+  /** Outside tables the case can't be solved without, from the reference queries: they fill the coffee mug. */
+  keyTables: string[]
+  /** Shown in order, one to a page of the hint pad. */
   hints: string[]
 }
 

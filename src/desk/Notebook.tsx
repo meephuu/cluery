@@ -1,5 +1,6 @@
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react'
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useInvestigation } from '../investigation/investigation'
 import { bounds, LAYOUT, NOTEBOOK_BLOCKED, overlaps, place, SCENE, type Box } from './layout'
 import { castShadow } from './light'
 import { paperStyle } from './textures'
@@ -31,12 +32,27 @@ function isFree(x: number, y: number): boolean {
 const layer = (style: CSSProperties): CSSProperties => ({ position: 'absolute', ...style })
 
 /**
- * A pocket reporter's pad, lying open on the desk: spiral along the top, blank ruled pages, one corner
- * turned down. The player can drag it to any free part of the desk (dropped somewhere
- * taken, it slides back to where it last lay free), or move it with the arrow keys. Later it holds pinned
- * query results (#t34).
+ * The hint pad: a pocket reporter's pad, lying open on the desk at the last hint read, one hint to a page.
+ * Clicking it (or Enter) picks it up to read. The player can drag it to any free part of the desk (dropped
+ * somewhere taken, it slides back to where it last lay free), or move it with the arrow keys.
  */
-export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }) {
+export function Notebook({
+  at,
+  onMove,
+  onOpen,
+  away = false,
+}: {
+  at: Box
+  onMove: (box: Box) => void
+  onOpen: () => void
+  /** Picked up: it isn't on the desk. */
+  away?: boolean
+}) {
+  const { bundle, hintsRead } = useInvestigation()
+  const hints = bundle?.hints ?? []
+  const left = hints.length - hintsRead
+  /** The last press moved the pad, so the click that ends it doesn't pick it up. */
+  const dragged = useRef(false)
   const reduce = useReducedMotion()
   /** The pad's offset from its starting spot, in scene units. Set directly while dragging. */
   const x = useMotionValue(at.x - HOME.x)
@@ -52,6 +68,7 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return
+    dragged.current = false
     e.preventDefault()
     const el = e.currentTarget
     el.focus({ preventScroll: true })
@@ -72,6 +89,7 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
       if (!moved && Math.hypot(dx, dy) * perUnit < 4) return
       if (!moved) {
         moved = true
+        dragged.current = true
         setDragging(true)
       }
       const next = { x: from.x + dx, y: from.y + dy }
@@ -101,6 +119,11 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
   }
 
   const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onOpen()
+      return
+    }
     const step = e.shiftKey ? STEP * 3 : STEP
     const moves: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -122,12 +145,14 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
     <motion.div
       role="button"
       tabIndex={0}
-      aria-label="Notebook"
-      aria-roledescription="movable notebook"
-      aria-description="Drag it, or use the arrow keys, to move it on the desk."
-      className={`touch-none ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
-      style={{ ...place(HOME), x, y, opacity: blocked ? 0.6 : 1 }}
+      aria-label={bundle ? `Hints: ${left} of ${hints.length} left` : 'Hints'}
+      aria-description="Enter picks it up to read. Drag it, or use the arrow keys, to move it on the desk."
+      className={`touch-none ${dragging ? 'cursor-grabbing' : 'cursor-pointer'}`}
+      style={{ ...place(HOME), x, y, opacity: away ? 0 : blocked ? 0.6 : 1 }}
       onPointerDown={startDrag}
+      onClick={() => {
+        if (!dragged.current) onOpen()
+      }}
       onKeyDown={onKey}
       onHoverStart={() => setHot(true)}
       onHoverEnd={() => setHot(false)}
@@ -135,6 +160,7 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
       onBlur={() => setHot(false)}
     >
       <motion.div
+        aria-hidden
         className="absolute inset-0"
         initial={false}
         animate={{
@@ -143,7 +169,11 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
         }}
         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
       >
-        <PadArt />
+        <PadArt>
+          {hintsRead > 0 && (
+            <HintPage number={hintsRead} of={hints.length} text={hints[hintsRead - 1] ?? ''} />
+          )}
+        </PadArt>
       </motion.div>
 
       {/* The typed tag, as on everything else on the desk. */}
@@ -162,17 +192,48 @@ export function Notebook({ at, onMove }: { at: Box; onMove: (box: Box) => void }
         animate={{ opacity: hot && !dragging ? 1 : 0, y: hot && !dragging ? 0 : 6 }}
         transition={{ duration: 0.18 }}
       >
-        Notebook
+        {bundle ? `Hints · ${left} left` : 'Hints'}
       </motion.span>
     </motion.div>
   )
 }
 
-/** The pad itself, in its own 200×300 units. */
-function PadArt() {
+/** One hint, handwritten on a page of the pad, its lines on the rules. In the pad's units. */
+export function HintPage({ number, of, text }: { number?: number; of?: number; text: string }) {
+  return (
+    <div className="absolute inset-0" style={{ ...paperStyle(), ...RULED }}>
+      {number !== undefined && (
+        <h2
+          className="absolute m-0 font-typewriter text-[9px] font-normal tracking-[0.06em] text-ink/60"
+          style={{ left: 10, top: HEAD - 17 }}
+        >
+          Hint {number} of {of}
+        </h2>
+      )}
+      <p
+        className="absolute m-0 font-hand text-[16.5px] leading-[15px] text-[#1f2a4d]"
+        // Lowered so the letters stand on the rules.
+        style={{ left: 11, right: 9, top: HEAD + 3 }}
+      >
+        {text}
+      </p>
+    </div>
+  )
+}
+
+/** The head rule in red, then the lines, 15 units apart. */
+const RULED: CSSProperties = {
+  backgroundImage: `linear-gradient(rgba(178,58,48,0.5), rgba(178,58,48,0.5)), repeating-linear-gradient(to bottom, transparent 0 14px, rgba(74,112,160,0.32) 14px 15px)`,
+  backgroundSize: '100% 1.2px, 100% auto',
+  backgroundPosition: `0 ${HEAD - 2}px, 0 ${HEAD}px`,
+  backgroundRepeat: 'no-repeat',
+}
+
+/** The pad itself, in its own 200×300 units, with what is written on its top page. */
+export function PadArt({ children }: { children?: ReactNode }) {
   const { width, height } = HOME
   return (
-    <div aria-hidden className="absolute inset-0">
+    <div className="absolute inset-0">
       {/* The kraft cover, folded back under the pad: its edge shows along the right and the bottom. */}
       <div
         style={layer({
@@ -207,7 +268,7 @@ function PadArt() {
         })}
       />
 
-      {/* The top page: blank and ruled; the bottom right corner turned down. */}
+      {/* The top page, ruled, with what is written on it; the bottom right corner turned down. */}
       <div
         style={layer({
           left: 0,
@@ -218,6 +279,8 @@ function PadArt() {
           clipPath: `polygon(0 0, 100% 0, 100% calc(100% - ${DOG_EAR}px), calc(100% - ${DOG_EAR}px) 100%, 0 100%)`,
         })}
       >
+        <div style={layer({ inset: 0, ...RULED })} />
+        {children}
         {/* Punched holes for the spiral: the desk shows through. */}
         {COILS.map((cx) => (
           <span
@@ -233,26 +296,6 @@ function PadArt() {
             })}
           />
         ))}
-        {/* The head rule, then the lines. */}
-        <div
-          style={layer({
-            left: 0,
-            right: 0,
-            top: HEAD - 2,
-            height: 1.2,
-            background: 'rgba(178,58,48,0.5)',
-          })}
-        />
-        <div
-          style={layer({
-            left: 0,
-            right: 0,
-            top: HEAD,
-            bottom: 0,
-            backgroundImage:
-              'repeating-linear-gradient(to bottom, transparent 0 14px, rgba(74,112,160,0.32) 14px 15px)',
-          })}
-        />
       </div>
 
       {/* The turned-down corner: the back of the page folded over, its shadow falling away from the lamp
@@ -277,6 +320,7 @@ function PadArt() {
 
       {/* The spiral: wire coils looping over the top edge, out of the holes. */}
       <svg
+        aria-hidden
         className="absolute left-0 overflow-visible"
         style={{ top: -6 }}
         width={width}

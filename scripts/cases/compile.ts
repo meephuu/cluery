@@ -297,12 +297,22 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
     evidence,
     objectives,
     sources,
+    keyTables: keyTables(meta, queries),
     hints: meta.hints,
   }
   return { compiled: { folder, bundle, assets }, issues }
 }
 
 type Report = (message: string) => void
+
+/** The tables from outside the bureau that the reference queries read. */
+function keyTables(meta: CaseYaml, queries: Map<string, string>): string[] {
+  const sql = [...queries.values()].join('\n').replace(/--.*$/gm, '')
+  const read = new Set(
+    [...sql.matchAll(/\b(?:from|join)\s+"?(\w+)/gi)].map(([, name]) => name!.toLowerCase()),
+  )
+  return meta.sources.flatMap((s) => s.tables).filter((name) => read.has(name.toLowerCase()))
+}
 
 /** Ids, references between objectives and sources, warrants. */
 function checkStructure(meta: CaseYaml, error: Report, warn: Report) {

@@ -23,6 +23,7 @@ const BUNDLE: CaseBundle = {
   briefing: '',
   evidence: [],
   objectives: [],
+  keyTables: [],
   hints: [],
   sources: [
     {

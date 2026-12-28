@@ -84,7 +84,7 @@ sources: # organisations shown in the Records Request app
     tables: [subscribers, calls]
     requires_warrant: true # locked until an objective with unlocks: [lyrebird] is solved
 
-hints: # each costs one sip of coffee, shown in order
+hints: # one to a page of the hint pad, read in order. Keep each under about 220 characters
   - Penn paid for parking the night he vanished. The receipt has a time on it.
   - The bank's transactions table has a merchant column. Try the parking garage.
   - Join calls to subscribers on the phone number to turn numbers into names.

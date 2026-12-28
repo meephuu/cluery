@@ -38,7 +38,7 @@ export function CaseClosed({
   seen: { width: number; height: number }
 }) {
   const reduce = useReducedMotion()
-  const { queriesRun } = useInvestigation()
+  const { queriesRun, hintsRead } = useInvestigation()
   const sheet = useRef<HTMLDivElement>(null)
 
   useEffect(() => sheet.current?.focus({ preventScroll: true }), [])
@@ -111,6 +111,7 @@ export function CaseClosed({
             ['File closed', closed],
             ['Time on the case', playedMs === undefined ? '—' : formatDuration(playedMs)],
             ['Queries run', String(queriesRun)],
+            ['Hints read', `${hintsRead} of ${bundle.hints.length}`],
           ]}
         />
 

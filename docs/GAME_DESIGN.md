@@ -63,7 +63,7 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
   clears that case, after asking.
 - Streak of consecutive weeks solved.
 - A **shareable result card** with no spoilers, e.g.
-  `Cluery #042  CLOSED  14:02  9 queries  1 coffee`.
+  `Cluery #042  CLOSED  14:02  9 queries  1 hint`.
 
 ### 2.2 Story Mode (later, design notes only)
 
@@ -102,20 +102,27 @@ Top-down view of a detective's desk, lit by a lamp. Based on the owner's sketch
 
 ### Desk objects and what they do
 
-| Object                     | Role                                                                   | Priority           |
-| -------------------------- | ---------------------------------------------------------------------- | ------------------ |
-| Weekly Case folder         | Opens this week's case: briefing, evidence, report form                | Core               |
-| Story Mode folder          | Sealed until Story Mode ships                                          | Core (placeholder) |
-| Computer                   | SQL terminal, records requests, schema browser                         | Core               |
-| Coffee mug                 | **Hint system**: each hint is a sip; the coffee level shows hints left | Core               |
-| Pen                        | Opens the **case report** to submit an answer                          | Core               |
-| Notebook                   | Player notes and saved query results ("pin to notebook")               | Soon               |
-| Filing cabinet / drawer    | Archive of past cases, stats, streak                                   | Soon               |
-| Newspaper                  | The headline teases the case; last week's solution is printed in it    | Soon               |
-| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")           | Nice               |
-| Corkboard / evidence board | Pin people, places and results; connect them with red string           | Later              |
-| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats     | Later              |
-| Radio                      | Ambient jazz / rain sounds toggle                                      | Later              |
+| Object                     | Role                                                                 | Priority           |
+| -------------------------- | -------------------------------------------------------------------- | ------------------ |
+| Weekly Case folder         | Opens this week's case: briefing, evidence, report form              | Core               |
+| Story Mode folder          | Sealed until Story Mode ships                                        | Core (placeholder) |
+| Computer                   | SQL terminal, records requests, schema browser                       | Core               |
+| Coffee mug                 | **How close you are**: dregs at first, full once you find the answer | Core               |
+| Pen                        | Opens the **case report** to submit an answer                        | Core               |
+| Notebook                   | **Hints**: one handwritten hint to a page, read in order             | Core               |
+| Filing cabinet / drawer    | Archive of past cases, stats, streak                                 | Soon               |
+| Newspaper                  | The headline teases the case; last week's solution is printed in it  | Soon               |
+| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")         | Nice               |
+| Corkboard / evidence board | Pin people, places and results; connect them with red string         | Later              |
+| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats   | Later              |
+| Radio                      | Ambient jazz / rain sounds toggle                                    | Later              |
+
+**The coffee** rises with each table the case needs (the ones its reference queries read) and each warrant won,
+up to 80%. It fills to the top when a query, run with every warrant in hand, gives a column holding only the
+answer. Tables the case doesn't need leave it where it is.
+
+**The hints** are read by clicking the notebook on the desk. It opens on the first hint, or on the last one read,
+and turning the page reads the next, without asking. Hints read are counted in the chief's memo.
 
 More ideas: [IDEAS.md](IDEAS.md).
 

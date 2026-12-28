@@ -281,6 +281,13 @@ describe('compileCases', () => {
     expect(json).not.toContain('ORDER BY c.started_at DESC') // solution.sql
   })
 
+  it('lists the outside tables the solution needs, and no others', async () => {
+    const dir = await addCase('2027-01-04-template-copy')
+    await edit(dir, 'solution.sql', (sql) => `${sql}\n-- not needed: FROM persons_of_interest\n`)
+    const { bundle } = (await compileCases(casesDir)).cases[0]!
+    expect(bundle.keyTables.toSorted()).toEqual(['calls', 'residents'])
+  })
+
   it('leaves drafts out unless asked', async () => {
     await addCase('draft-template-copy')
     expect((await compileCases(casesDir)).cases).toHaveLength(0)

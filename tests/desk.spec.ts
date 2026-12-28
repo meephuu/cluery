@@ -55,7 +55,7 @@ test('the camera dives into the computer and back out with Escape', async ({ pag
 
 test('the notebook moves about on free desk and slides back off the computer', async ({ page }) => {
   await page.goto('/')
-  const notebook = page.getByRole('button', { name: 'Notebook' })
+  const notebook = page.getByRole('button', { name: /^Hints/ })
   const start = (await notebook.boundingBox())!
   const centre = { x: start.x + start.width / 2, y: start.y + start.height / 2 }
 

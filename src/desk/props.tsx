@@ -1,6 +1,8 @@
-// Props on the desk. The pen opens the case report once a case is open (Desk.tsx). Not clickable yet:
-// the mug becomes the hint system (#t28) and the newspaper gets this week's teaser (#t31).
+// Props on the desk. The pen opens the case report once a case is open (Desk.tsx). The mug fills with coffee as
+// the player gets closer to an answer. Not clickable yet: the newspaper gets this week's teaser (#t31).
 import { motion, useReducedMotion } from 'motion/react'
+import { useState } from 'react'
+import { useInvestigation } from '../investigation/investigation'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
 import { UNCAP } from './penMotion'
@@ -32,11 +34,23 @@ function EnamelChip({ at, r, size = 1 }: { at: number; r: number; size?: number 
   )
 }
 
-/** Coffee mug from straight above: a chipped cream enamel camp mug, black coffee, handle to the right. */
-export function Mug() {
+/** How wide the coffee lies, against how it is drawn: only the mug's floor when low, near the rim when full. */
+const COFFEE = { dregs: 0.6, full: 1.09 }
+
+/**
+ * Coffee mug from straight above: a chipped cream enamel camp mug, black coffee, handle to the right. The
+ * coffee shows how close the player is to an answer: dregs at first, up to the rim once they've found it. It
+ * rises while the player is looking at the desk (`watched`), so what they did at the computer shows on the
+ * way out.
+ */
+export function Mug({ watched }: { watched: boolean }) {
+  const { closeness } = useInvestigation()
+  const [level, setLevel] = useState(closeness)
+  if (watched && level !== closeness) setLevel(closeness)
   return (
     <svg
-      aria-hidden
+      role="img"
+      aria-label={`Coffee mug, ${Math.round(closeness * 100)}% full. It fills up as you get closer to an answer.`}
       viewBox="0 0 220 190"
       style={{ ...place(LAYOUT.mug), filter: castShadow(LAYOUT.mug, { height: 1.6 }) }}
     >
@@ -52,6 +66,11 @@ export function Mug() {
           <stop offset="0" stopColor="#f3e9d4" />
           <stop offset="0.6" stopColor="#cdbfa4" />
           <stop offset="1" stopColor="#7d705c" />
+        </radialGradient>
+        {/* Darker the deeper it goes. */}
+        <radialGradient id="mug-depth">
+          <stop offset="0.5" stopColor="#2a1a0c" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#2a1a0c" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="mug-coffee" cx="55%" cy="58%" r="62%">
           <stop offset="0" stopColor="#3b2112" />
@@ -86,46 +105,62 @@ export function Mug() {
       <circle cx="95" cy="95" r="80" fill="url(#mug-inner)" />
       <circle cx="95" cy="95" r="80" fill="none" stroke="#000" strokeOpacity="0.18" />
 
-      {/* Coffee, with the rim's shadow on it and a crema line where it meets the wall. */}
-      <circle cx="95" cy="95" r="67" fill="url(#mug-coffee)" />
-      <circle cx="95" cy="95" r="67" fill="url(#mug-coffee-shade)" />
-      <circle
-        cx="95"
-        cy="95"
-        r="65.5"
-        fill="none"
-        stroke="#8a5530"
-        strokeOpacity="0.55"
-        strokeWidth="2.5"
-      />
-      {[
-        [148, 112, 1.6],
-        [152, 101, 1.1],
-        [141, 128, 1.3],
-        [136, 136, 0.9],
-      ].map(([x, y, r]) => (
+      {/* Down inside: the floor of the mug, and the tide marks of earlier cups on the wall. */}
+      <circle cx="95" cy="95" r="80" fill="url(#mug-depth)" />
+      <circle cx="95" cy="95" r="71" fill="none" stroke="#7a4d2a" strokeOpacity="0.28" />
+      <circle cx="95" cy="95" r="59" fill="none" stroke="#7a4d2a" strokeOpacity="0.2" />
+      <circle cx="95" cy="95" r="46" fill="#a89879" />
+      <circle cx="95" cy="95" r="46" fill="none" stroke="#3a2412" strokeOpacity="0.45" />
+
+      {/* Coffee, with the rim's shadow on it and a crema line where it meets the wall. Seen from above, a
+          higher level is a wider circle. */}
+      <motion.g
+        data-testid="coffee"
+        style={{ originX: 0.5, originY: 0.5 }}
+        initial={false}
+        animate={{ scale: COFFEE.dregs + (COFFEE.full - COFFEE.dregs) * level }}
+        transition={{ delay: 0.8, duration: 1.4, ease: [0.3, 0, 0.3, 1] }}
+      >
+        <circle cx="95" cy="95" r="67" fill="url(#mug-coffee)" />
+        <circle cx="95" cy="95" r="67" fill="url(#mug-coffee-shade)" />
         <circle
-          key={`${x}-${y}`}
-          cx={x}
-          cy={y}
-          r={r}
+          cx="95"
+          cy="95"
+          r="65.5"
           fill="none"
-          stroke="#c08a5a"
-          strokeOpacity="0.5"
-          strokeWidth="0.7"
+          stroke="#8a5530"
+          strokeOpacity="0.55"
+          strokeWidth="2.5"
         />
-      ))}
-      {/* The lamp caught in the coffee. */}
-      <ellipse
-        cx="118"
-        cy="118"
-        rx="20"
-        ry="8"
-        fill="#ffd9a0"
-        opacity="0.12"
-        transform="rotate(-40 118 118)"
-      />
-      <circle cx="113" cy="114" r="2.2" fill="#ffe6c0" opacity="0.55" />
+        {[
+          [148, 112, 1.6],
+          [152, 101, 1.1],
+          [141, 128, 1.3],
+          [136, 136, 0.9],
+        ].map(([x, y, r]) => (
+          <circle
+            key={`${x}-${y}`}
+            cx={x}
+            cy={y}
+            r={r}
+            fill="none"
+            stroke="#c08a5a"
+            strokeOpacity="0.5"
+            strokeWidth="0.7"
+          />
+        ))}
+        {/* The lamp caught in the coffee. */}
+        <ellipse
+          cx="118"
+          cy="118"
+          rx="20"
+          ry="8"
+          fill="#ffd9a0"
+          opacity="0.12"
+          transform="rotate(-40 118 118)"
+        />
+        <circle cx="113" cy="114" r="2.2" fill="#ffe6c0" opacity="0.55" />
+      </motion.g>
 
       {/* A dried drip over the rim, and the light along the rim's lit edge. */}
       <path d="M163 120 q6 2 9 7 q1 4 -3 4 q-3 -3 -8 -6z" fill="#4a2814" opacity="0.75" />

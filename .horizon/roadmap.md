@@ -154,9 +154,11 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Save progress per case in localStorage {#t25 priority:high tags:state}
   A reload brings the desk back as it was: report, warrants, tables, windows and papers. "Start over" on the
   open folder clears one case. Time on the case counts only while the game is in view.
-- [ ] Coffee mug hint system {#t28 priority:high tags:ui}
-  Each hint is a sip; the coffee level shows hints left. The hints are already written in each case.
+- [x] Hints in the notebook; the coffee shows how close you are {#t28 priority:high tags:ui}
+  One hint to a page. The mug starts at the dregs and fills with the evidence, then to the top when a query
+  finds the answer.
 - [ ] Onboarding for first-time players (short how-to-play) {#t39 priority:high tags:ui}
+  - [ ] Say what the coffee shows, and that the notebook holds the hints
 - [ ] Small-screen message: best on a bigger screen {#t14 tags:ui}
 - [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
   Only what the five launch cases need.

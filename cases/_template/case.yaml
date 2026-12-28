@@ -30,7 +30,7 @@ sources: # organisations in the Records Request app; table names are unique acro
     tables: [calls]
     requires_warrant: true # locked until an objective with unlocks: [lyrebird] is solved
 
-hints: # each costs one sip of coffee, shown in order
+hints: # one to a page of the hint pad, read in order
   - Ida Marsh is in the city's residents table, phone number and all.
   - In the calls table, caller is the number that dialled.
   - Join calls to residents on the phone number to turn numbers into names.
