@@ -22,8 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from evidence import add, bevel, box, develop, grid, light, mat, reset, shoot, tube, world  # noqa: E402
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "art" / "desk"
-# What the pictures keep of their frames (the layout in src/desk/ArchiveBox.tsx is measured on the full frame).
-DESK_CROP = (0.05, 0.90, 0.10, 0.87)
+# What the close pictures keep of their frames (the layout in src/desk/ArchiveBox.tsx is measured on the full frame).
 CLOSE_CROP = (0.19, 0.81, 0.22, 0.79)
 W, D, H, T = 8.6, 9.4, 5.2, 0.09  # width, depth, height, thickness of the cardboard
 
@@ -54,7 +53,7 @@ def tinted(color, spread=0.12, rough=0.85, scale=1.6, bump=0.12, stretch=(1, 1, 
 
 
 def board():
-    return tinted((0.50, 0.30, 0.155), 0.07, scale=1.4, bump=0.05)
+    return tinted((0.78, 0.60, 0.29), 0.06, scale=1.4, bump=0.05)
 
 
 def front_wall(card, band, white):
@@ -108,7 +107,7 @@ def folder_colours():
 
 def pack(first, last, step, high=(4.45, 4.9), skip_tabs=False):
     colours = folder_colours()
-    tabs = (-2.7, -0.9, 0.9, 2.7)
+    tabs = [t * W for t in (-0.31, -0.105, 0.105, 0.31)]
     y, i = first, 0
     while y < last:
         m = random.choice(colours)
@@ -144,7 +143,8 @@ def frame(loc, at, lens, size, shift=(0, 0), crop=None):
 
 
 def desk():
-    """From above, as the desk is seen: the player sits towards -Y, so the front wall shows a little."""
+    """From above, as the desk is seen: the player sits towards -Y, so the front wall shows a little.
+    It is wider and less deep than up close: it stands across the top of the case folder."""
     world(0.12)
     card, band, white = board(), tinted((0.22, 0.035, 0.028), 0.12), tinted((0.78, 0.73, 0.62), 0.05)
     shell(card, band, True, white)
@@ -153,12 +153,30 @@ def desk():
     warm("AREA", (4, -14, 14), (0, 0, 1), 1300, 8)
     # Straight down, but standing off towards the player and to the right: shifted, not turned.
     cam = (5, -17, 46)
-    size = (1100, 1516)
-    lens = 100
+    size = (1700, 1516)
+    lens = 100 * 1516 / 1700
     unit = lens / 36 / 46  # how much of the picture's longer side one unit takes, on the floor
     top = 46 / (46 - H)
     mid = (-cam[0] * (1 + top) / 2, -cam[1] * (1 + top) / 2)
-    return frame(cam, (cam[0], cam[1], 0), lens, size, (mid[0] * unit, mid[1] * unit), crop=DESK_CROP)
+    shift = (mid[0] * unit, mid[1] * unit)
+    c = frame(cam, (cam[0], cam[1], 0), lens, size, shift)
+
+    def seen(x, y, z):
+        v = world_to_camera_view(bpy.context.scene, c, Vector((x, y, z)))
+        return v.x, 1 - v.y
+
+    corners = [
+        seen(x * (W / 2 + 0.1), y * (D / 2 + 0.1), z)
+        for x in (-1, 1)
+        for y in (-1, 1)
+        for z in (0, H)
+    ]
+    left, right = min(p[0] for p in corners) - 0.004, max(p[0] for p in corners) + 0.004
+    top, foot = min(p[1] for p in corners) - 0.004, max(p[1] for p in corners) + 0.004
+    label = seen(0, -D / 2, 2.3)
+    print(f"## label's middle: {(label[0] - left) / (right - left):.3f}, {(label[1] - top) / (foot - top):.3f}")
+    bpy.data.objects.remove(c)
+    return frame(cam, (cam[0], cam[1], 0), lens, size, shift, crop=(left, right, top, foot))
 
 
 def close(front_only):
@@ -188,10 +206,13 @@ def close(front_only):
         print(f"## {name}: {v.x:.4f}, {1 - v.y:.4f}")
 
 
+# The box is wider and less deep on the desk than up close.
+SIZES = {"desk": (12.8, 6.7), "back": (W, D), "front": (W, D)}
 LAYERS = {"desk": desk, "back": lambda: close(False), "front": lambda: close(True)}
 
 
 def main():
+    global W, D
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     samples, out = 256, OUT
     if "--samples" in args:
@@ -204,6 +225,7 @@ def main():
         del args[i : i + 2]
     for name in args or LAYERS:
         reset()
+        W, D = SIZES[name]
         LAYERS[name]()
         size = bpy.context.scene.render.resolution_x, bpy.context.scene.render.resolution_y
         raw = Path(bpy.app.tempdir) / f"{name}.png"

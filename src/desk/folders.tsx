@@ -51,9 +51,9 @@ export function FolderCover({
   const cold = current.status === 'ready' && current.kind === 'cold'
   return (
     <div className="absolute inset-0">
-      {/* Tab */}
+      {/* Tab, to the right of the archive box that stands over the folder's corner */}
       <div
-        className="absolute top-0 left-6 flex items-center px-5 font-typewriter text-[15px] tracking-[0.2em] text-ink/80"
+        className="absolute top-0 left-[222px] flex items-center px-5 font-typewriter text-[15px] tracking-[0.2em] text-ink/80"
         style={{
           ...manilaStyle(),
           height: TAB_HEIGHT + 6,

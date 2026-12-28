@@ -73,7 +73,7 @@ The papers still lie at a slight tilt and keep the red stamp.
 
 ## The archive box
 
-- An open cardboard box of case files in the top left corner, above the case folders, half of it past the
+- An open, pale yellow cardboard box of case files, wide and low, in the top left corner, above the case folders, half of it past the
   scene's edge. It is pushed back when the case file opens, clear of the open cover. Up close the player
   looks down into it: the pictures of its back and front walls (`scripts/art/archive_box.py`, Blender) with the case
   folders, real text and all, standing between them.

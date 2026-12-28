@@ -14,7 +14,7 @@ export interface Box {
 
 export const LAYOUT = {
   /** The case folders are drawn at FOLDER_ART size and scaled up to these boxes (see folders.tsx). */
-  storyFolder: { x: 5, y: 125, width: 517, height: 748, rotate: -5 },
+  storyFolder: { x: 5, y: 95, width: 517, height: 748, rotate: -5 },
   weeklyFolder: { x: 200, y: 50, width: 572, height: 803, rotate: 1.5 },
   /** The computer itself (public/art/desk/computer.webp); its hologram rises from the slot. */
   computer: { x: 840, y: 144, width: 620, height: 404 },
@@ -25,7 +25,7 @@ export const LAYOUT = {
   /** Right of the computer. */
   ashtray: { x: 1466, y: 380, width: 128, height: 128 },
   /** The case archive: a box of files in the top left corner, above the case folders, half past the scene's edge. */
-  archive: { x: -105, y: -238, width: 355, height: 443 },
+  archive: { x: -88, y: -179, width: 514, height: 335 },
   /** The chief's welcome memo (how to play), above the ashtray: the shape of a held sheet. */
   welcome: { x: 1470, y: 204, width: 104, height: 133.5, rotate: 4 },
   /** A pocket reporter's pad, lying open under the computer. The player can move it about. */
@@ -33,7 +33,7 @@ export const LAYOUT = {
 } satisfies Record<string, Box>
 
 /** How far the archive box is pushed back once the case file is open, clear of its open cover. */
-export const ARCHIVE_PUSHED = -150
+export const ARCHIVE_PUSHED = -101
 
 /**
  * An A4 document (the briefing, a warrant, the case report, the chief's memo) is the size of the case

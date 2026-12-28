@@ -38,7 +38,7 @@ export function ArchiveBox({
         box={LAYOUT.archive}
         label="Look through the case archive"
         tag="Case archive"
-        tagAt={{ x: 135, y: 448 }}
+        tagAt={{ x: 205, y: 340 }}
         height={1.6}
         onActivate={onOpen}
         className={away ? 'opacity-0' : undefined}
@@ -52,8 +52,8 @@ export function ArchiveBox({
         {/* On its label. */}
         <span
           aria-hidden
-          className="absolute font-stamp text-[17px] leading-none tracking-[0.08em] text-ink/75"
-          style={{ left: 160, top: 403, scale: '1 0.85' }}
+          className="absolute -translate-x-1/2 font-stamp text-[19px] leading-none tracking-[0.08em] text-ink/75"
+          style={{ left: 272, top: 294, scale: '1 0.85' }}
         >
           ARCHIVE
         </span>
