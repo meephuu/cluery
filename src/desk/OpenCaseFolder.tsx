@@ -12,6 +12,7 @@ import { caseLabel, type CurrentCase } from '../case/load'
 import type { CaseBundle, EvidenceItem } from '../case/types'
 import { useInvestigation, type Investigation } from '../investigation/investigation'
 import { readProgress, saveProgress, useSaveProgress } from '../state/progress'
+import { Alert } from './Alert'
 import { FolderCover } from './folders'
 import { ASSIGNED_BY, longDate } from './bureau'
 import { Fields, Label, Letterhead } from './forms'
@@ -27,7 +28,6 @@ import {
   type Box,
 } from './layout'
 import { Stamp } from './paper'
-import { StartOverSlip } from './StartOver'
 import { manilaStyle, paperStyle } from './textures'
 import { WarrantPaper } from './Warrant'
 import { EvidenceContent } from './Evidence'
@@ -117,7 +117,7 @@ export function OpenCaseFolder({
   const [homed, setHomed] = useState(settled && shut)
   const region = useRef<HTMLDivElement>(null)
 
-  /** The player asked to start over: the slip asks if they're sure. */
+  /** The player asked to start over: an alert asks if they're sure. */
   const [asking, setAsking] = useState(false)
   const startOver = useRef<HTMLButtonElement>(null)
 
@@ -261,14 +261,19 @@ export function OpenCaseFolder({
         </button>
       )}
       {asking && !shut && onStartOver && (
-        <StartOverSlip
-          title={bundle?.title ?? 'this case'}
-          onKeep={() => {
+        <Alert
+          title="Start this case over?"
+          no="Keep it"
+          yes="Start over"
+          onNo={() => {
             setAsking(false)
             startOver.current?.focus({ preventScroll: true })
           }}
-          onStartOver={onStartOver}
-        />
+          onYes={onStartOver}
+        >
+          Everything you did on {bundle?.title ?? 'this case'} goes in the bin: tables, warrants,
+          queries and your report. You can’t get it back.
+        </Alert>
       )}
 
       {shut && onReopen && (

@@ -95,8 +95,26 @@ test('a solved case stays closed after a reload, and can be started over', async
 
   // Starting over asks first, then clears the desk for good.
   await page.getByRole('button', { name: /open the case file again/i }).click()
-  await page.getByRole('button', { name: /start the case over/i }).click()
-  await page.getByRole('button', { name: 'Keep it' }).click()
+  const startOver = page.getByRole('button', { name: /start the case over/i })
+  const alert = page.getByRole('alertdialog', { name: 'Start this case over?' })
+  await startOver.click()
+  await expect(alert.getByRole('button', { name: 'Keep it' })).toBeFocused()
+  // In the middle of the screen.
+  const view = page.viewportSize()!
+  await expect(async () => {
+    const at = (await alert.boundingBox())!
+    expect(Math.abs(at.x + at.width / 2 - view.width / 2)).toBeLessThan(2)
+    expect(Math.abs(at.y + at.height / 2 - view.height / 2)).toBeLessThan(2)
+  }).toPass()
+  // Escape, a click beside it and "Keep it" all leave the case alone.
+  await page.keyboard.press('Escape')
+  await expect(alert).toBeHidden()
+  await expect(startOver).toBeFocused()
+  await startOver.click()
+  await page.mouse.click(20, view.height / 2)
+  await expect(alert).toBeHidden()
+  await startOver.click()
+  await alert.getByRole('button', { name: 'Keep it' }).click()
   await expect(page.getByTestId('closed-stamp')).toBeVisible()
   await page.getByRole('button', { name: /start the case over/i }).click()
   await page.getByRole('button', { name: 'Start over', exact: true }).click()
