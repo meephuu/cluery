@@ -98,8 +98,8 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Show every organisation, each with its own emblem (src/desk/OrgEmblem.tsx)
   - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
 - [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {tags:art}
-- [ ] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
-  world/filler is a small temporary set (about 10 to 25 rows a table) for now.
+- [x] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
+  world/filler is one simulated city: 50 to 490 rows a table, with habits (commuters, payday, night burglaries) and links between tables.
 - [x] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
   Editor above, results below. CodeMirror loads with the terminal (a plain text box if it can't);
   Ctrl/Cmd+Enter runs; writes stay until "Restore tables"; errors in voice with SQLite's message and close names.
