@@ -768,7 +768,7 @@ KEY = {"cctv-still": 0.055, "coal-store": 0.14, "dressing-room": 0.075, "back-ro
 # --- Taking and developing the pictures ---------------------------------------------------------------
 
 
-def shoot(path, samples, cutout, size=None):
+def shoot(path, samples, cutout, size=None, clamp=4):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     prefs = bpy.context.preferences.addons["cycles"].preferences
@@ -785,7 +785,7 @@ def shoot(path, samples, cutout, size=None):
             break
     s.cycles.samples = samples
     s.cycles.use_denoising = True
-    s.cycles.sample_clamp_indirect = 4
+    s.cycles.sample_clamp_indirect = clamp
     s.render.resolution_x, s.render.resolution_y = size or ((900, 600) if cutout else PHOTO)
     s.render.film_transparent = cutout
     s.view_settings.view_transform = "Standard"

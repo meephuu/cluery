@@ -7,19 +7,9 @@ import { pictureAt, pictureSpot, SHEET_SIZE } from './coffee'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
 import { UNCAP } from './penMotion'
+import { Smoke } from './Smoke'
 import { Tag } from './Tag'
 import { paperStyle } from './textures'
-
-/** Polar point around a centre, in degrees (0 = right, 90 = down). */
-function polar(cx: number, cy: number, r: number, deg: number): [number, number] {
-  const a = (deg * Math.PI) / 180
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)]
-}
-
-/** How much a surface facing `deg` faces the lamp (top left, so 225°): 1 = straight at it, -1 = away. */
-function facingLamp(deg: number): number {
-  return Math.cos(((deg - 225) * Math.PI) / 180)
-}
 
 /** How long the mug's tag stays up after a tap. */
 const TAG_AFTER_TAP_MS = 2500
@@ -246,184 +236,31 @@ export function Pen({
   )
 }
 
-/** The cut facets around the ashtray's outer slope, each lit by how much it faces the lamp. */
-const ASHTRAY_FACETS = Array.from({ length: 28 }, (_, i) => {
-  const step = 360 / 28
-  const a0 = i * step
-  const a1 = a0 + step
-  const pts = [
-    polar(70, 70, 51, a0),
-    polar(70, 70, 64, a0),
-    polar(70, 70, 64, a1),
-    polar(70, 70, 51, a1),
-  ]
-  const lit = facingLamp(a0 + step / 2)
-  const fill =
-    i % 2 === 0
-      ? `rgba(255,252,240,${(0.03 + 0.16 * Math.max(0, lit)).toFixed(2)})`
-      : `rgba(10,22,20,${(0.02 + 0.05 * Math.max(0, -lit)).toFixed(2)})`
-  return { d: `M${pts.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join(' L')} Z`, fill }
-})
+/** Where the cigarette burns, in the ashtray's box. */
+const EMBER = { x: 55.5, y: 87 }
 
-/** Where the three cigarette rests are cut into the rim, in degrees. */
-const ASHTRAY_RESTS = [110, 230, 350]
-
-/** A heavy cut-glass ashtray: the desk shows through it, its facets catch the lamp, a cigarette burns in a rest. */
-export function Ashtray() {
+/**
+ * A heavy cut-glass ashtray with a burning cigarette, rendered on the desk's own wood
+ * (scripts/art/ashtray.py): the picture reaches past the box, with the shadow and the light on the desk
+ * around it. The cigarette's light is a picture of its own, so it can brighten and dim. It smokes while the
+ * player is looking at the desk (`watched`).
+ */
+export function Ashtray({ watched }: { watched: boolean }) {
   const reduce = useReducedMotion()
-  const [emberX, emberY] = polar(70, 70, 21, ASHTRAY_RESTS[0])
+  const picture = (name: string) => ({
+    // 240 of the ashtray's units across, where its box is 140.
+    inset: `${(-50 / 140) * 100}%`,
+    backgroundImage: `url(${import.meta.env.BASE_URL}art/desk/${name}.webp)`,
+    backgroundSize: '100% 100%',
+  })
   return (
-    <div aria-hidden style={place(LAYOUT.ashtray)}>
-      {/* The lamp's light bent through the glass onto the desk, on the side away from the lamp. */}
+    <div aria-hidden className="pointer-events-none" style={place(LAYOUT.ashtray)}>
+      <div className="absolute" style={picture('ashtray')} />
       <div
-        className="absolute mix-blend-screen"
-        style={{
-          left: 40,
-          top: 50,
-          width: 130,
-          height: 120,
-          background:
-            'radial-gradient(ellipse 50% 45% at 60% 60%, rgba(255,220,160,0.16), rgba(255,220,160,0) 70%)',
-        }}
+        className="absolute animate-ember motion-reduce:animate-none"
+        style={picture('ashtray-ember')}
       />
-      <svg
-        viewBox="0 0 140 140"
-        className="absolute inset-0 overflow-visible"
-        style={{ filter: castShadow(LAYOUT.ashtray, { height: 0.9 }) }}
-      >
-        <defs>
-          <radialGradient id="ashtray-glass" cx="45%" cy="45%" r="60%">
-            <stop offset="0" stopColor="#d4e2dd" stopOpacity="0.1" />
-            <stop offset="1" stopColor="#a9bfb8" stopOpacity="0.3" />
-          </radialGradient>
-          <radialGradient id="ashtray-floor" cx="58%" cy="60%" r="60%">
-            <stop offset="0" stopColor="#3a3c38" stopOpacity="0.12" />
-            <stop offset="1" stopColor="#141614" stopOpacity="0.32" />
-          </radialGradient>
-          <linearGradient id="ashtray-rim" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
-            <stop offset="0.5" stopColor="#e8f2ee" stopOpacity="0.25" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.4" />
-          </linearGradient>
-          {/* The inner wall: in shadow on the lamp side, lit on the far side. */}
-          <linearGradient id="ashtray-wall" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#0c1210" stopOpacity="0.6" />
-            <stop offset="0.6" stopColor="#9fb5ae" stopOpacity="0.25" />
-            <stop offset="1" stopColor="#f2faf6" stopOpacity="0.7" />
-          </linearGradient>
-          <radialGradient id="ashtray-ember">
-            <stop offset="0" stopColor="#ffd27a" />
-            <stop offset="0.4" stopColor="#ff6a2a" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#ff4a10" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        {/* Body, facets and the flat top of the rim. */}
-        <circle cx="70" cy="70" r="66" fill="url(#ashtray-glass)" />
-        {ASHTRAY_FACETS.map((f) => (
-          <path key={f.d} d={f.d} fill={f.fill} />
-        ))}
-        <circle cx="70" cy="70" r="65" fill="none" stroke="url(#ashtray-rim)" strokeWidth="2.6" />
-        <circle cx="70" cy="70" r="66.5" fill="none" stroke="#0a0e0d" strokeOpacity="0.5" />
-
-        {/* The rests: grooves cut through the rim. */}
-        {ASHTRAY_RESTS.map((deg) => (
-          <g key={deg} transform={`rotate(${deg} 70 70)`}>
-            <rect
-              x="116"
-              y="64.5"
-              width="22"
-              height="11"
-              rx="5.5"
-              fill="#0e1312"
-              fillOpacity="0.4"
-            />
-            <line x1="118" y1="65.5" x2="136" y2="65.5" stroke="#fff" strokeOpacity="0.35" />
-          </g>
-        ))}
-
-        {/* Bowl: the wall, then the floor with a star cut into its underside. */}
-        <circle cx="70" cy="70" r="49" fill="none" stroke="url(#ashtray-wall)" strokeWidth="4" />
-        <circle cx="70" cy="70" r="47" fill="url(#ashtray-floor)" />
-        {Array.from({ length: 8 }, (_, i) => {
-          const [x, y] = polar(70, 70, 38, i * 22.5)
-          const [x2, y2] = polar(70, 70, 38, i * 22.5 + 180)
-          return (
-            <line
-              key={i}
-              x1={x}
-              y1={y}
-              x2={x2}
-              y2={y2}
-              stroke="#dfeee9"
-              strokeOpacity="0.1"
-              strokeWidth="0.8"
-            />
-          )
-        })}
-
-        {/* Ash, and two stubbed-out butts. */}
-        <path
-          d="M48 72 q6 -12 20 -10 q14 -4 18 8 q6 10 -6 16 q-12 8 -24 2 q-12 -4 -8 -16z"
-          fill="#6c6964"
-          opacity="0.85"
-        />
-        <path d="M56 70 q8 -6 16 -2 q6 4 0 8 q-8 4 -14 0z" fill="#8f8b84" opacity="0.7" />
-        {[
-          { x: 78, y: 54, r: 28 },
-          { x: 50, y: 84, r: -52 },
-        ].map((b) => (
-          <g key={b.x} transform={`translate(${b.x} ${b.y}) rotate(${b.r})`}>
-            <rect x="-11" y="-3.5" width="22" height="7" rx="2" fill="#ece5d4" />
-            <rect x="2" y="-3.5" width="9" height="7" rx="1.5" fill="#c3864a" />
-            <path d="M-11 -3.5 q-4 1 -5 3.5 q1 3 5 3.5z" fill="#4a4743" />
-            <rect x="-11" y="-3.5" width="22" height="2" fill="#fff" opacity="0.35" />
-          </g>
-        ))}
-
-        {/* The lit cigarette resting in a groove, ember over the bowl. */}
-        <g transform={`rotate(${ASHTRAY_RESTS[0]} 70 70)`}>
-          <rect x="93" y="66" width="52" height="8" rx="2" fill="#f1ebdd" />
-          <rect x="93" y="66" width="52" height="2.4" fill="#fff" opacity="0.5" />
-          <rect x="128" y="66" width="18" height="8" rx="1.5" fill="#c98b4a" />
-          <line x1="128" y1="66" x2="128" y2="74" stroke="#d9b98a" strokeWidth="0.8" />
-          <rect x="88" y="66" width="7" height="8" rx="2" fill="#8d8880" />
-          <circle cx="89" cy="70" r="11" fill="url(#ashtray-ember)" opacity="0.85" />
-          <circle cx="88.5" cy="70" r="3" fill="#ff9a4a" />
-          <circle cx="88" cy="69.5" r="1.2" fill="#ffe3a0" />
-        </g>
-
-        {/* Glints on the lit edge. */}
-        <path
-          d={`M${polar(70, 70, 61, 196).join(' ')} A61 61 0 0 1 ${polar(70, 70, 61, 248).join(' ')}`}
-          fill="none"
-          stroke="#fff"
-          strokeOpacity="0.7"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-        />
-        <circle cx={polar(70, 70, 58, 222)[0]} cy={polar(70, 70, 58, 222)[1]} r="1.8" fill="#fff" />
-        <circle
-          cx={polar(70, 70, 50, 300)[0]}
-          cy={polar(70, 70, 50, 300)[1]}
-          r="1.1"
-          fill="#fff"
-          opacity="0.7"
-        />
-      </svg>
-      {!reduce && (
-        <div
-          className="absolute h-[90px] w-[40px]"
-          style={{
-            left: emberX - 20,
-            top: emberY - 88,
-            background:
-              'radial-gradient(ellipse at 50% 80%, rgba(220,220,215,0.35), transparent 70%)',
-            filter: 'blur(6px)',
-            animation: 'smoke-rise 6s ease-in-out infinite',
-          }}
-        />
-      )}
+      {!reduce && <Smoke from={EMBER} rising={watched} />}
     </div>
   )
 }

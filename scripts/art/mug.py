@@ -341,4 +341,5 @@ def main():
         save(np.concatenate(rows[::-1], 0), out / "mug.webp")
 
 
-main()
+if __name__ == "__main__":
+    main()
