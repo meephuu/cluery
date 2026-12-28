@@ -1,5 +1,5 @@
 // Development only (App leaves it out of production builds): a small panel in the bottom right corner to
-// pick which case is on the desk, drafts included, instead of the one scheduled for today.
+// pick which case is on the desk, drafts included, instead of the one scheduled for this week.
 import { useEffect, useState } from 'react'
 import { caseLabel, chooseDevCase, devCaseChoice, readOverrides } from '../case/load'
 import type { Schedule, ScheduleEntry } from '../case/types'

@@ -32,7 +32,7 @@ function ScaledArt({
   )
 }
 
-/** The front of the daily case folder. Used on the desk and as the cover of the open folder. */
+/** The front of the weekly case folder. Used on the desk and as the cover of the open folder. */
 export function FolderCover({
   current,
   closed,
@@ -55,7 +55,7 @@ export function FolderCover({
           borderRadius: '10px 10px 0 0',
         }}
       >
-        {cold ? 'COLD CASE' : 'DAILY CASE'}
+        {cold ? 'COLD CASE' : 'WEEKLY CASE'}
       </div>
       {/* Body */}
       <div
@@ -71,7 +71,7 @@ export function FolderCover({
         <div className="absolute inset-x-10 top-[430px] space-y-4 font-typed text-[19px]">
           {current.status === 'loading' && <p className="text-ink/60">Fetching the file…</p>}
           {current.status === 'none' && (
-            <p className="text-ink/70">No case on file today. Check back tomorrow, agent.</p>
+            <p className="text-ink/70">No case on file this week. Check back on Monday, agent.</p>
           )}
           {bundle && (
             <>
@@ -151,8 +151,8 @@ function FieldLine({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** The case folder lying on the desk: today's case, or a Cold Case reopened from the archive. */
-export function DailyFolder({
+/** The case folder lying on the desk: this week's case, or a Cold Case reopened from the archive. */
+export function WeeklyFolder({
   current,
   onOpen,
   hidden,
@@ -163,8 +163,8 @@ export function DailyFolder({
   hidden: boolean
   ref?: React.Ref<HTMLButtonElement>
 }) {
-  const box = LAYOUT.dailyFolder
-  const kind = current.status === 'ready' && current.kind === 'cold' ? 'Cold' : 'Daily'
+  const box = LAYOUT.weeklyFolder
+  const kind = current.status === 'ready' && current.kind === 'cold' ? 'Cold' : 'Weekly'
   const tag =
     current.status === 'ready' ? `${kind} ${caseLabel(current.bundle.number)}` : `${kind} Case`
   return (
@@ -177,7 +177,7 @@ export function DailyFolder({
       onActivate={onOpen}
       className={hidden ? 'invisible' : undefined}
     >
-      <ScaledArt art={FOLDER_ART.daily} box={box}>
+      <ScaledArt art={FOLDER_ART.weekly} box={box}>
         <FolderCover current={current} />
         <PaperClip style={{ right: 60, top: 30 }} />
       </ScaledArt>
@@ -229,7 +229,7 @@ export function StoryFolder() {
                 boxShadow: 'inset 0 0 40px rgba(20,30,20,0.4)',
               }}
             >
-              {/* Only the left ~200 units show past the daily folder. */}
+              {/* Only the left ~200 units show past the weekly folder. */}
               <p
                 className="absolute top-[300px] left-[52px] origin-left -rotate-90 font-stamp text-[40px] tracking-[0.15em] whitespace-nowrap text-[#2b3326]/75"
                 style={{ translate: '0 0' }}

@@ -10,7 +10,7 @@ cool on the right. Old-world paper meets modern agency tech. References are in
   edge is narrower than its near edge (`TILT` in `src/desk/layout.ts`). Style from the flat-lay
   references (`mood/01-*` and `mood/04-*`).
 - **Desk surface**: the wood photo in `public/art/desk/wood.webp` (grain running across), darkened.
-- Left half: the two case folders (Daily Case on top, Story Mode peeking out behind).
+- Left half: the two case folders (Weekly Case on top, Story Mode peeking out behind).
   Right half: the computer, with the notebook (an open reporter's spiral pad the player can move about
   on free desk), pen and coffee mug in front of it.
 - Interaction = **camera moves**: clicking an object zooms or slides it towards the viewer. No page changes.
@@ -107,7 +107,7 @@ The papers still lie at a slight tilt and keep the red stamp.
 - Photos are polaroid or 4x6 prints with white borders and handwritten captions.
 - Case folders: manila with a tab, the BBI seal, typed title/ref/grade lines, and a "STATUS: OPEN / CLOSED"
   stamp. No stamped title across the top: the case number is on the Ref line.
-- The Daily Case folder **opens where it lies**: it does not slide to the middle. The cover swings over to
+- The Weekly Case folder **opens where it lies**: it does not slide to the middle. The cover swings over to
   the left (plain manila inside) and three loose papers (briefing, case card, evidence list) lie in a
   messy pile on the right half. Pressing a paper brings it to the top; dragging moves it to free desk:
   the left side, below the computer, left of the pen and mug (`OCCUPIED` in `src/desk/layout.ts`). Dropped

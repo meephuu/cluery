@@ -165,12 +165,12 @@ function checkAcrossCases(cases: CompiledCase[]): Issue[] {
     .filter((date): date is string => date !== null)
     .sort()
   for (let i = 1; i < dates.length; i++) {
-    const gap = (Date.parse(dates[i]!) - Date.parse(dates[i - 1]!)) / 86_400_000 - 1
+    const gap = (Date.parse(dates[i]!) - Date.parse(dates[i - 1]!)) / (7 * 86_400_000) - 1
     if (gap > 0) {
       issues.push({
         case: 'cases',
         level: 'warning',
-        message: `schedule gap: no case for ${gap} day(s) between ${dates[i - 1]} and ${dates[i]}`,
+        message: `schedule gap: no new case for ${gap} week(s) between ${dates[i - 1]} and ${dates[i]}`,
       })
     }
   }
@@ -243,6 +243,8 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
   if (!folderDate && meta.date) error('a draft has no date: rename the folder to schedule it')
   if (meta.date && Number.isNaN(Date.parse(meta.date)))
     error(`date ${meta.date} is not a real date`)
+  else if (meta.date && new Date(meta.date).getUTCDay() !== 1)
+    error(`date ${meta.date} is not a Monday: a case comes out on a Monday and runs all week`)
 
   checkStructure(meta, error, warn)
 

@@ -10,17 +10,19 @@
    The story gives you leads; the data proves them.
 2. **The desk is the interface.** No menus that look like a website. Everything is a physical object
    on a detective's desk: folders, a terminal, a coffee mug, a notebook.
-3. **One good case a day.** Short (10 to 20 minutes), handwritten, fair, with a satisfying "got you" moment.
-4. **Learn by doing.** Story Mode (later) teaches SQL from zero. Daily cases let players practise.
+3. **One good case a week.** Short (10 to 20 minutes), handwritten, fair, with a satisfying "got you" moment.
+4. **Learn by doing.** Story Mode (later) teaches SQL from zero. Weekly cases let players practise.
 
 ## 2. Game modes
 
-### 2.1 Case of the Day (build first)
+### 2.1 Case of the Week (build first)
 
-- One new **handwritten** case every day. Everyone gets the same case on the same date.
-- Case number = days since launch (Case #001, #002…), like a daily puzzle.
-- **Difficulty follows the weekday**: Monday is easy (single table, `WHERE`), and the week ramps up to
-  Sunday (joins across 3 to 4 tables, `GROUP BY`, subqueries, date logic).
+- One new **handwritten** case every Monday. It stays on the desk until Sunday, and everyone gets the same one.
+- Case numbers count up from launch (Case #001, #002…).
+- **Launch has five cases, easy to hard**: from a single table and `WHERE` to joins across 3 to 4 tables,
+  `GROUP BY`, subqueries and date logic. Later weeks mix the levels.
+- In a week with no new case, a past one comes back as a **Cold Case**, oldest first.
+- It may go daily later, once there are enough cases.
 - Past cases go into an **archive** (the filing cabinet) so new players can catch up.
 
 **Core loop**
@@ -44,7 +46,7 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
   [WORLD.md](WORLD.md).
 - **Objective(s)**: one final answer, optionally with checkpoint questions on the way.
 - **Solution**: the answer plus a reference SQL path (hidden from the player, used for validation and the
-  next-day write-up).
+  next-week write-up).
 
 **Answering**
 
@@ -56,7 +58,7 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
 **Scoring / stats** (no leaderboard at first, saved in the browser)
 
 - Solved or not, time taken, number of queries run, hints used, wrong submissions.
-- Streak of consecutive days solved.
+- Streak of consecutive weeks solved.
 - A **shareable result card** with no spoilers, e.g.
   `Cluery #042  CLOSED  14:02  9 queries  1 coffee`.
 
@@ -78,7 +80,7 @@ Top-down view of a detective's desk, lit by a lamp. Based on the owner's sketch
 +----------------------------------------------------------------------+
 |  [Story Mode folder]  +-------------+        +--------------------+  |
 |   (behind, peeking)   |  CASE FILE  |        |      COMPUTER      |  |
-|                       |  Daily Case |        |  (high-tech        |  |
+|                       | Weekly Case |        |  (high-tech        |  |
 |                       |  #042  OPEN |        |   terminal)        |  |
 |                       |             |        +--------------------+  |
 |                       |             |                                |
@@ -88,29 +90,29 @@ Top-down view of a detective's desk, lit by a lamp. Based on the owner's sketch
      left half: the two game modes            right half: tools & props
 ```
 
-- **Left half**: two case folders. The Daily Case folder lies on top; the Story Mode folder peeks out behind it
+- **Left half**: two case folders. The Weekly Case folder lies on top; the Story Mode folder peeks out behind it
   (shown as "Coming soon / Sealed" until Story Mode exists). Clicking a folder opens it. Opening the
-  Daily Case folder starts the case: it stays open on the desk while the player works, computer included.
+  Weekly Case folder starts the case: it stays open on the desk while the player works, computer included.
 - **Right half**: the computer and tools/props. Clicking the computer zooms in to it, and the screen fills the
   view.
 - Hover gives a slight lift and shadow; clicking brings the object closer (camera zoom, not a page change).
 
 ### Desk objects and what they do
 
-| Object                     | Role                                                                    | Priority           |
-| -------------------------- | ----------------------------------------------------------------------- | ------------------ |
-| Daily Case folder          | Opens today's case: briefing, evidence, report form                     | Core               |
-| Story Mode folder          | Sealed until Story Mode ships                                           | Core (placeholder) |
-| Computer                   | SQL terminal, records requests, schema browser                          | Core               |
-| Coffee mug                 | **Hint system**: each hint is a sip; the coffee level shows hints left  | Core               |
-| Pen                        | Opens the **case report** to submit an answer                           | Core               |
-| Notebook                   | Player notes and saved query results ("pin to notebook")                | Soon               |
-| Filing cabinet / drawer    | Archive of past cases, stats, streak                                    | Soon               |
-| Newspaper                  | Today's headline teases the case; yesterday's solution is printed in it | Soon               |
-| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")            | Nice               |
-| Corkboard / evidence board | Pin people, places and results; connect them with red string            | Later              |
-| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats      | Later              |
-| Radio                      | Ambient jazz / rain sounds toggle                                       | Later              |
+| Object                     | Role                                                                   | Priority           |
+| -------------------------- | ---------------------------------------------------------------------- | ------------------ |
+| Weekly Case folder         | Opens this week's case: briefing, evidence, report form                | Core               |
+| Story Mode folder          | Sealed until Story Mode ships                                          | Core (placeholder) |
+| Computer                   | SQL terminal, records requests, schema browser                         | Core               |
+| Coffee mug                 | **Hint system**: each hint is a sip; the coffee level shows hints left | Core               |
+| Pen                        | Opens the **case report** to submit an answer                          | Core               |
+| Notebook                   | Player notes and saved query results ("pin to notebook")               | Soon               |
+| Filing cabinet / drawer    | Archive of past cases, stats, streak                                   | Soon               |
+| Newspaper                  | The headline teases the case; last week's solution is printed in it    | Soon               |
+| Desk lamp                  | Toggles light mode ("lights on") and dark mode ("lamp only")           | Nice               |
+| Corkboard / evidence board | Pin people, places and results; connect them with red string           | Later              |
+| Phone / fax                | Records requests "arrive by fax"; the chief calls with story beats     | Later              |
+| Radio                      | Ambient jazz / rain sounds toggle                                      | Later              |
 
 More ideas: [IDEAS.md](IDEAS.md).
 

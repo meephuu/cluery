@@ -68,7 +68,7 @@ the game are in `src/world/organisations.ts`: keep it in step with this file.
 - **Judge Honora Steele** of the Bellmont Superior Court signs the bureau's warrants. Every warrant row
   names her.
 - **The desk newspaper is The Evening Lantern**: read at night under the lamp, loud headlines that tease
-  today's case. The Bellmont Clarion still turns up in evidence.
+  this week's case. The Bellmont Clarion still turns up in evidence.
 
 ## Tables
 

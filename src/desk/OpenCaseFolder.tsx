@@ -31,7 +31,7 @@ import { WarrantPaper } from './Warrant'
 import { EvidenceContent } from './Evidence'
 
 const TAB_HEIGHT = 38
-const ART = FOLDER_ART.daily
+const ART = FOLDER_ART.weekly
 
 /**
  * Where the open folder lies: exactly where the folder lay on the desk. `from` is the folder's measured
@@ -46,7 +46,7 @@ function placeOver(from: Box): CSSProperties {
     width: ART.width,
     height: ART.height,
     scale,
-    rotate: `${LAYOUT.dailyFolder.rotate ?? 0}deg`,
+    rotate: `${LAYOUT.weeklyFolder.rotate ?? 0}deg`,
   }
 }
 
@@ -66,7 +66,7 @@ const flip: Variants = {
 }
 
 /**
- * The daily case folder, opened where it lies on the desk: the cover swings over to the left (empty
+ * The weekly case folder, opened where it lies on the desk: the cover swings over to the left (empty
  * inside) and the loose papers lie on the right half. The player can bring any of them to the front
  * and drag them to free desk. Clicking the open cover brings the camera up close on the whole folder
  * (`onExpand`); "close the file" at the foot of its spine shuts it (`shut`, papers sliding home before
@@ -141,7 +141,7 @@ export function OpenCaseFolder({
       tabIndex={-1}
       className="outline-none"
       data-case-file
-      aria-label={bundle ? `Case file: ${bundle.title}` : 'Daily case file'}
+      aria-label={bundle ? `Case file: ${bundle.title}` : 'Weekly case file'}
       style={placeOver(from)}
       variants={stay}
       initial="closed"
@@ -444,7 +444,7 @@ function PaperPile({
     const page = layer.current
     const scene = el.closest<HTMLElement>('[data-case-file]')?.parentElement
     if (!page || !scene) return undefined
-    const turn = ((LAYOUT.dailyFolder.rotate ?? 0) * Math.PI) / 180
+    const turn = ((LAYOUT.weeklyFolder.rotate ?? 0) * Math.PI) / 180
     const cos = Math.cos(turn)
     const sin = Math.sin(turn)
     const scale =
@@ -626,7 +626,7 @@ function Briefing({ current, bundle }: { current: CurrentCase; bundle: CaseBundl
       <div className="mt-4">
         <Label>Case briefing</Label>
         <h2 className="mt-0.5 text-[19px] leading-tight font-semibold">
-          {bundle ? bundle.title : 'No case today'}
+          {bundle ? bundle.title : 'No case this week'}
         </h2>
       </div>
       {bundle ? (
@@ -649,7 +649,7 @@ function Briefing({ current, bundle }: { current: CurrentCase; bundle: CaseBundl
         <p className="mt-3">
           {current.status === 'loading'
             ? 'The file is on its way up from records.'
-            : 'Nothing has come across the desk today. Check back tomorrow, agent.'}
+            : 'Nothing has come across the desk this week. Check back on Monday, agent.'}
         </p>
       )}
     </article>

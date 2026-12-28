@@ -1,5 +1,5 @@
 // Props on the desk. The pen opens the case report once a case is open (Desk.tsx). Not clickable yet:
-// the mug becomes the hint system (#t28) and the newspaper gets today's teaser (#t31).
+// the mug becomes the hint system (#t28) and the newspaper gets this week's teaser (#t31).
 import { motion, useReducedMotion } from 'motion/react'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'

@@ -2,13 +2,13 @@
 
 A SQL detective game for the web. The player sits at a top-down detective's desk, reads a case file,
 requests database tables from fictional organisations on an in-game computer, and solves the case with SQL.
-Two modes: **Case of the Day** (build first, handwritten cases) and **Story Mode** (later, doubles as a SQL
+Two modes: **Case of the Week** (build first, handwritten cases) and **Story Mode** (later, doubles as a SQL
 tutorial).
 
 ## Read before working
 
 - `docs/GAME_DESIGN.md`: modes, core loop, desk objects, the computer, tone, fairness rules.
-- `docs/TECH_STACK.md`: stack, folder layout, how daily cases are delivered.
+- `docs/TECH_STACK.md`: stack, folder layout, how weekly cases are delivered.
 - `docs/CASE_FORMAT.md`: the case folder contract. Read it before writing or changing any case,
   the case build script or the validator.
 - `docs/WORLD.md`: the states, places and recurring organisations. Read it before writing any case.
@@ -21,7 +21,8 @@ tutorial).
 
 - Static SPA: Vite + React + TypeScript (strict), pnpm. No backend to play.
 - SQL runs in the browser: SQLite via `sql.js` inside a Web Worker. SQLite dialect everywhere.
-- Daily cases are **fully handwritten**, one folder per case in `cases/`, compiled to `public/cases/`.
+- A new case comes out **every Monday** and runs all week (weekly first, not daily). Launch with 5 cases.
+- Cases are **fully handwritten**, one folder per case in `cases/`, compiled to `public/cases/`.
   Never edit `public/cases/` by hand. Plain answers never ship: only hashes.
 - Progress, streaks and stats in `localStorage` (Zustand `persist`). Accounts (Supabase) come later.
 - English only.

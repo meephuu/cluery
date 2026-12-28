@@ -5,9 +5,9 @@ import { castShadow } from './light'
 
 interface DeskObjectProps {
   box: Box
-  /** Accessible name, e.g. "Open the Daily Case". */
+  /** Accessible name, e.g. "Open the Weekly Case". */
   label: string
-  /** The typed paper tag shown on hover, e.g. "Daily Case #001". */
+  /** The typed paper tag shown on hover, e.g. "Weekly Case #001". */
   tag: string
   /** Where the tag sits, in scene units relative to the object's top left. */
   tagAt?: { x: number; y: number }

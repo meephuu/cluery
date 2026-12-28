@@ -66,7 +66,7 @@ describe('CaseClosed', () => {
 })
 
 describe('OpenCaseFolder: closed', () => {
-  const current: CurrentCase = { status: 'ready', bundle: BUNDLE, kind: 'daily' }
+  const current: CurrentCase = { status: 'ready', bundle: BUNDLE, kind: 'weekly' }
   const ui = (shut: boolean, onReopen: () => void) => (
     <InvestigationContext value={investigation(0)}>
       <OpenCaseFolder
@@ -105,7 +105,7 @@ describe('OpenCaseFolder: closing it by hand', () => {
     render(
       <InvestigationContext value={investigation(0)}>
         <OpenCaseFolder
-          current={{ status: 'ready', bundle: BUNDLE, kind: 'daily' }}
+          current={{ status: 'ready', bundle: BUNDLE, kind: 'weekly' }}
           from={{ x: 100, y: 100, width: 500, height: 640 }}
           onShut={onShut}
           onReopen={() => {}}

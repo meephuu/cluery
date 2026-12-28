@@ -1,13 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
-// Runs against the production build with the drafts compiled in (playwright.config.ts). No case is
-// scheduled, so the desk falls back to the first draft, the sample case.
+// Runs against the production build in the first case's week (tests/fixtures.ts).
 
 test('the case folder opens and stays open, even through a trip to the computer', async ({
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /open the daily case folder/i }).click()
+  await page.getByRole('button', { name: /open the weekly case folder/i }).click()
   const folder = page.getByRole('region', { name: /case file/i })
   await expect(folder).toBeVisible()
   await expect(folder.getByText('The Canal Street Job').first()).toBeVisible()
@@ -23,7 +22,7 @@ test('the case folder opens and stays open, even through a trip to the computer'
   await page.keyboard.press('Escape')
   await expect(screen).toBeHidden()
   await expect(folder).toBeVisible()
-  await expect(page.getByRole('button', { name: /open the daily case folder/i })).toBeHidden()
+  await expect(page.getByRole('button', { name: /open the weekly case folder/i })).toBeHidden()
 })
 
 test('the camera dives into the computer and back out with Escape', async ({ page }) => {
@@ -87,7 +86,7 @@ test('the camera comes up close on the whole open case file, and back with Escap
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /open the daily case folder/i }).click()
+  await page.getByRole('button', { name: /open the weekly case folder/i }).click()
   const folder = page.getByRole('region', { name: /case file/i })
   // Clicking the open cover (here its spine, the part in view) reads the file.
   const cover = page.getByRole('button', { name: /read the case file up close/i })
@@ -110,7 +109,7 @@ test('the camera comes up close on the whole open case file, and back with Escap
 
 test('"close the file" at the foot of the open cover shuts the case file', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: /open the daily case folder/i }).click()
+  await page.getByRole('button', { name: /open the weekly case folder/i }).click()
   await page.getByRole('button', { name: /close the case file/i }).click()
   await expect(page.getByRole('button', { name: /open the case file again/i })).toBeVisible()
   await expect(page.getByRole('button', { name: /back to the desk/i })).toBeHidden()

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { CaseKind } from '../case/load'
 import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
-import { DailyFolder } from './folders'
+import { WeeklyFolder } from './folders'
 
 const BUNDLE: CaseBundle = {
   formatVersion: CASE_FORMAT_VERSION,
@@ -22,18 +22,18 @@ const BUNDLE: CaseBundle = {
 
 const folder = (kind: CaseKind) =>
   render(
-    <DailyFolder
+    <WeeklyFolder
       current={{ status: 'ready', bundle: BUNDLE, kind }}
       onOpen={() => {}}
       hidden={false}
     />,
   )
 
-describe('DailyFolder', () => {
-  it("reads DAILY CASE for today's case", () => {
-    folder('daily')
-    const button = screen.getByRole('button', { name: 'Open the daily case folder: The Test' })
-    expect(button).toHaveTextContent('DAILY CASE')
+describe('WeeklyFolder', () => {
+  it("reads WEEKLY CASE for this week's case", () => {
+    folder('weekly')
+    const button = screen.getByRole('button', { name: 'Open the weekly case folder: The Test' })
+    expect(button).toHaveTextContent('WEEKLY CASE')
     expect(button).toHaveTextContent('Status: Open')
   })
 
@@ -42,6 +42,6 @@ describe('DailyFolder', () => {
     const button = screen.getByRole('button', { name: 'Open the cold case folder: The Test' })
     expect(button).toHaveTextContent('COLD CASE')
     expect(button).toHaveTextContent('Status: Reopened')
-    expect(button).not.toHaveTextContent('DAILY CASE')
+    expect(button).not.toHaveTextContent('WEEKLY CASE')
   })
 })

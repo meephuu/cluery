@@ -10,7 +10,7 @@ import { Computer } from './Computer'
 import { DeskObject } from './DeskObject'
 import { Desktop } from './Desktop'
 import { useDesktop } from './desktopState'
-import { DailyFolder, StoryFolder } from './folders'
+import { WeeklyFolder, StoryFolder } from './folders'
 import { DeskSurface } from './DeskSurface'
 import {
   CAMERA_HOME,
@@ -90,7 +90,7 @@ export function Desk() {
   const penRef = useRef<HTMLButtonElement>(null)
   const frontRef = useRef<HTMLDivElement>(null)
   /** Where the folder lay on screen when picked up, in scene units: the open one slides from there. */
-  const [folderFrom, setFolderFrom] = useState<Box>(LAYOUT.dailyFolder)
+  const [folderFrom, setFolderFrom] = useState<Box>(LAYOUT.weeklyFolder)
   /** Where the notebook lies now: the player can move it, and the case papers can't be dropped on it. */
   const [notebookAt, setNotebookAt] = useState<Box>(LAYOUT.notebook)
   /** When the player opened the case file, for the time on the case. */
@@ -120,7 +120,7 @@ export function Desk() {
     view === 'folder' || cameraAt === 'folder' ? cameraSees(folderCamera, seen) : undefined
 
   const openCase = () => {
-    setFolderFrom(measureInScene(folderRef.current, frontRef.current) ?? LAYOUT.dailyFolder)
+    setFolderFrom(measureInScene(folderRef.current, frontRef.current) ?? LAYOUT.weeklyFolder)
     setCaseOpen(true)
     setOpenedAt(Date.now())
   }
@@ -310,7 +310,7 @@ export function Desk() {
               <Ashtray />
               <Notebook at={notebookAt} onMove={setNotebookAt} />
               <StoryFolder />
-              <DailyFolder ref={folderRef} current={current} onOpen={openCase} hidden={caseOpen} />
+              <WeeklyFolder ref={folderRef} current={current} onOpen={openCase} hidden={caseOpen} />
               <Computer
                 current={current}
                 desktop={desktop}

@@ -32,13 +32,13 @@ Cluery builds to plain static files (HTML, JS, WASM, JSON, images), so any stati
 **Decided: Cloudflare Pages.** Setup: connect the GitHub repo, Vite preset, build `pnpm build`, output `dist`.
 The table below is kept for reference.
 
-| Host                                    | Free tier                              | Good                                                                                                                            | Watch out                                                                                                       |
-| --------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Cloudflare Pages / Workers** (chosen) | Generous; static traffic is not billed | Fast global CDN, preview URL per branch, custom domain + HTTPS free, room to add Workers (e.g. serve the case of the day) later | Dashboard is busier than the others. Cloudflare now steers new projects to Workers static assets; either works. |
-| **Vercel**                              | Hobby plan                             | Easiest setup, preview per pull request, great Vite support                                                                     | Hobby plan is **non-commercial only**: ads or paid features later means a paid plan. Bandwidth limits.          |
-| **Netlify**                             | Free plan                              | Similar to Vercel, simple, previews                                                                                             | Monthly usage limits on the free plan.                                                                          |
-| **GitHub Pages**                        | Free                                   | Simplest if the code is on GitHub; deploy with an Action                                                                        | No preview deploys; private repos need a paid GitHub plan; no server-side extras ever.                          |
-| **Firebase Hosting**                    | Spark plan                             | Fine if we chose Firebase instead of Supabase for accounts                                                                      | Ties us to Google's stack; we chose Supabase.                                                                   |
+| Host                                    | Free tier                              | Good                                                                                                                             | Watch out                                                                                                       |
+| --------------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Cloudflare Pages / Workers** (chosen) | Generous; static traffic is not billed | Fast global CDN, preview URL per branch, custom domain + HTTPS free, room to add Workers (e.g. serve the case of the week) later | Dashboard is busier than the others. Cloudflare now steers new projects to Workers static assets; either works. |
+| **Vercel**                              | Hobby plan                             | Easiest setup, preview per pull request, great Vite support                                                                      | Hobby plan is **non-commercial only**: ads or paid features later means a paid plan. Bandwidth limits.          |
+| **Netlify**                             | Free plan                              | Similar to Vercel, simple, previews                                                                                              | Monthly usage limits on the free plan.                                                                          |
+| **GitHub Pages**                        | Free                                   | Simplest if the code is on GitHub; deploy with an Action                                                                         | No preview deploys; private repos need a paid GitHub plan; no server-side extras ever.                          |
+| **Firebase Hosting**                    | Spark plan                             | Fine if we chose Firebase instead of Supabase for accounts                                                                       | Ties us to Google's stack; we chose Supabase.                                                                   |
 
 All of them serve `.wasm` correctly and work with Supabase later. Switching host later is easy because the site
 is static: only the deploy step changes.
@@ -76,18 +76,19 @@ The game talks to SQL only through `createSqlClient()` from `src/sql`. sql.js ru
 - Results keep at most 1000 rows by default (`truncated: true` past that) but still count every row.
 - Open the site with `?debug` to get `window.__cluery.sql` in the browser console.
 
-## Daily case delivery
+## Weekly case delivery
 
 Cases are **fully handwritten** and stored in the repo (see [CASE_FORMAT.md](CASE_FORMAT.md)).
 
 - A build step compiles each case folder into one JSON bundle in `public/cases/` plus a `schedule.json`
-  that maps a date to a case id.
-- The client works out today's **local** date, looks it up in the schedule, and fetches only that case.
+  that maps each case's Monday to its id.
+- The client works out the Monday-to-Sunday week of the player's **local** date, looks it up in the schedule,
+  and fetches only that case.
 - Answers are stored as **SHA-256 hashes** of the normalised answer, so reading the bundle does not reveal
   the solution. (A determined player could still read future cases' evidence from the network. For a hobby
-  game that is fine. A Supabase function could serve the case of the day later if it matters.)
-- If the schedule runs out, the game falls back to a "Cold Case" from the archive, so there is never a blank
-  day.
+  game that is fine. A Supabase function could serve the case of the week later if it matters.)
+- If the schedule runs out, the game falls back to a "Cold Case" from the archive (one a week, oldest first), so there is
+  never a blank week. Before the first case's Monday there is no case.
 
 ## Proposed folder layout
 
@@ -99,7 +100,7 @@ cluery/
   docs/                     design docs + visual references
   cases/                    handwritten cases (source of truth)
     _template/
-    2027-01-01-the-missing-ledger/
+    2027-01-04-canal-street-job/
   world/
     bureau/                 the BBI's tables: bureau-wide rows, schemas of the per-case ones
     filler/                 stand-in data for regular tables a case doesn't supply (generated)
@@ -144,7 +145,7 @@ pnpm typecheck        TypeScript only
 pnpm lint             oxlint
 pnpm format           Prettier (write); format:check to check only
 pnpm test             unit tests (Vitest, jsdom); test:watch to watch
-pnpm e2e              Playwright tests (builds with drafts, CLUERY_DRAFTS=1, and serves the site itself)
+pnpm e2e              Playwright tests (builds and serves the site itself; the clock is set to case 1's Monday)
 pnpm cases:build      cases/ -> public/cases/ (add --drafts to include drafts); dev and build do it too
 pnpm cases:validate   check every case, drafts included, is solvable and unique (or name folders)
 pnpm cases:new <id>   copy the template to cases/draft-<id> (--date YYYY-MM-DD to schedule it)

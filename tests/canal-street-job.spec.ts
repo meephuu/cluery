@@ -1,8 +1,8 @@
-import { expect, type Page, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 
-// Plays the sample case, cases/draft-canal-street-job, start to finish through the real UI, the way a
-// player does. The e2e build compiles drafts in (playwright.config.ts) and, with no case scheduled,
-// the desk falls back to the first draft: this one.
+// Plays case 1, cases/2027-01-04-canal-street-job, start to finish through the real UI, the way a
+// player does, on the morning it comes out (tests/fixtures.ts).
 
 /** Types `sql` into the Query Terminal, runs it and returns the results table. */
 async function runQuery(page: Page, sql: string) {
@@ -31,7 +31,7 @@ test('the Canal Street Job can be played start to finish', async ({ page }) => {
   await page.goto('/')
 
   // 1. The case folder: read the briefing.
-  await page.getByRole('button', { name: /open the daily case folder/i }).click()
+  await page.getByRole('button', { name: /open the weekly case folder/i }).click()
   const folder = page.getByRole('region', { name: /case file/i })
   await expect(folder).toBeVisible()
   await expect(folder.getByText('The Canal Street Job').first()).toBeVisible()

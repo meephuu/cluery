@@ -288,26 +288,35 @@ describe('compileCases', () => {
     expect(withDrafts.cases.map((c) => c.bundle.date)).toEqual([null])
   })
 
+  it('refuses a date that is not a Monday', async () => {
+    await addCase('2027-01-05-tuesday')
+    const { cases, issues } = await compileCases(casesDir)
+    expect(cases).toHaveLength(0)
+    expect(issues.map((i) => i.message)).toContain(
+      'date 2027-01-05 is not a Monday: a case comes out on a Monday and runs all week',
+    )
+  })
+
   it('warns about small tables and a schedule gap', async () => {
     await addCase('2027-01-04-first', 1)
-    await addCase('2027-01-07-second', 2)
+    await addCase('2027-01-25-second', 2)
     const result = await compileCases(casesDir)
     expect(errors(result)).toEqual([])
     expect(warnings(result)).toContain(
-      'schedule gap: no case for 2 day(s) between 2027-01-04 and 2027-01-07',
+      'schedule gap: no new case for 2 week(s) between 2027-01-04 and 2027-01-25',
     )
     expect(warnings(result)).toContain('table "residents" has 5 rows (aim for 50 to 500)')
   })
 
   it('rejects ids, numbers and dates used twice', async () => {
     await addCase('2027-01-04-first', 7)
-    const dir = await addCase('2027-01-05-second', 7)
+    const dir = await addCase('2027-01-11-second', 7)
     await edit(dir, 'case.yaml', (y) => y.replace('id: second', 'id: first'))
     const result = await compileCases(casesDir)
     expect(errors(result)).toContain('id "first" must match the folder name ("second")')
 
     await rm(dir, { recursive: true })
-    await addCase('2027-01-05-second', 7)
+    await addCase('2027-01-11-second', 7)
     expect(errors(await compileCases(casesDir))).toContain(
       'case number 7 is also used by 2027-01-04-first',
     )

@@ -62,8 +62,8 @@ describe('overlaps', () => {
     expect(overlaps(a, { x: 10, y: 0, width: 10, height: 10 })).toBe(false)
   })
 
-  it('keeps the daily folder clear of the occupied desk', () => {
-    expect(overlaps(bounds(LAYOUT.dailyFolder), COMPUTER_BOX)).toBe(false)
+  it('keeps the weekly folder clear of the occupied desk', () => {
+    expect(overlaps(bounds(LAYOUT.weeklyFolder), COMPUTER_BOX)).toBe(false)
   })
 
   it('keeps the computer clear of the props around it, and its hologram on the stage', () => {

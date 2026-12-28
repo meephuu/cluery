@@ -122,7 +122,7 @@ export function QueryTerminal({ live, state }: { live: boolean; state: DesktopSt
       <div className="flex flex-1 flex-col justify-center px-10">
         <p className="m-0 text-[19px] leading-snug font-semibold">No open case.</p>
         <p className="m-0 mt-2 max-w-[46ch] text-[14px] leading-[1.55] text-[#f3f5f7]/70">
-          Open today’s case file on the desk, then question its records here.
+          Open the case file on the desk, then question its records here.
         </p>
       </div>
     )

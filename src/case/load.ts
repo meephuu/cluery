@@ -1,15 +1,15 @@
-// Loads compiled cases from public/cases/. Today's case is the one scheduled for the player's local date.
-// On a day with none, a Cold Case comes back out of the archive (a past scheduled case, the same one all
-// day), so there is never a blank day. With no past cases either, the dev server falls back to the first
-// draft (production builds leave drafts out). The dev server also takes ?date= and ?case= overrides, and
+// Loads compiled cases from public/cases/. A new case comes out each week, Monday to Sunday, by the
+// player's local date. In a week with none, a Cold Case comes back out of the archive (a past case, the
+// same one all week), so there is never a blank week. With no past cases either, the dev server falls
+// back to the first draft (production builds leave drafts out). The dev server also takes ?date= and ?case= overrides, and
 // remembers the case chosen in its case picker (src/dev/DevCasePicker.tsx).
 import { useEffect, useState } from 'react'
 import type { CaseBundle, Schedule, ScheduleEntry } from './types'
 
 const base = import.meta.env.BASE_URL
 
-/** Today's case (`daily`), one reopened from the archive (`cold`), or an unscheduled draft (dev only). */
-export type CaseKind = 'daily' | 'cold' | 'draft'
+/** This week's case (`weekly`), one reopened from the archive (`cold`), or an unscheduled draft (dev only). */
+export type CaseKind = 'weekly' | 'cold' | 'draft'
 
 export interface PickedCase {
   entry: ScheduleEntry
@@ -22,9 +22,14 @@ function dayNumber(date: string): number {
   return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
 }
 
+/** Which Monday-to-Sunday week a `YYYY-MM-DD` date falls in (1 January 1970 was a Thursday). */
+function weekNumber(date: string): number {
+  return Math.floor((dayNumber(date) + 3) / 7)
+}
+
 function kindOn(entry: ScheduleEntry, today: string): CaseKind {
   if (entry.date === null) return 'draft'
-  return entry.date < today ? 'cold' : 'daily'
+  return weekNumber(entry.date) < weekNumber(today) ? 'cold' : 'weekly'
 }
 
 /**
@@ -41,13 +46,20 @@ export function pickCase(
     if (forced) return { entry: forced, kind: kindOn(forced, today) }
   }
 
-  const daily = schedule.cases.find((c) => c.date === today)
-  if (daily) return { entry: daily, kind: 'daily' }
-
-  const past = schedule.cases
-    .filter((c): c is ScheduleEntry & { date: string } => c.date !== null && c.date < today)
+  const week = weekNumber(today)
+  const scheduled = schedule.cases
+    .filter((c): c is ScheduleEntry & { date: string } => c.date !== null)
     .sort((a, b) => a.date.localeCompare(b.date))
-  if (past.length > 0) return { entry: past[dayNumber(today) % past.length], kind: 'cold' }
+  const weekly = scheduled.find((c) => weekNumber(c.date) === week)
+  if (weekly) return { entry: weekly, kind: 'weekly' }
+
+  // Cold Cases come back oldest first, starting the week after the newest past case.
+  const past = scheduled.filter((c) => weekNumber(c.date) < week)
+  const newest = past.at(-1)
+  if (newest) {
+    const weeksSince = week - weekNumber(newest.date)
+    return { entry: past[(weeksSince - 1) % past.length], kind: 'cold' }
+  }
 
   const draft = schedule.cases.find((c) => c.date === null)
   return draft && { entry: draft, kind: 'draft' }
@@ -111,7 +123,7 @@ export type CurrentCase =
   | { status: 'none' }
   | { status: 'ready'; bundle: CaseBundle; kind: CaseKind }
 
-/** The case on the desk today. "none" when there is no case to play (or it failed to load). */
+/** The case on the desk this week. "none" when there is no case to play (or it failed to load). */
 export function useCurrentCase(): CurrentCase {
   const [state, setState] = useState<CurrentCase>({ status: 'loading' })
 

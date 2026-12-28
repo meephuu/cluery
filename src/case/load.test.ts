@@ -17,36 +17,38 @@ const schedule = (...cases: ScheduleEntry[]): Schedule => ({
 })
 
 describe('pickCase', () => {
-  it('takes the case scheduled for today as the daily case', () => {
-    const s = schedule(entry('a', '2027-01-03'), entry('b', '2027-01-04'), entry('c', '2027-01-05'))
-    expect(pickCase(s, '2027-01-04')).toMatchObject({ entry: { id: 'b' }, kind: 'daily' })
+  it('keeps the weekly case on the desk from Monday to Sunday', () => {
+    const s = schedule(entry('a', '2027-01-04'), entry('b', '2027-01-11'), entry('c', '2027-01-18'))
+    for (const day of ['2027-01-11', '2027-01-14', '2027-01-17']) {
+      expect(pickCase(s, day)).toMatchObject({ entry: { id: 'b' }, kind: 'weekly' })
+    }
+    expect(pickCase(s, '2027-01-10')?.entry.id).toBe('a')
+    expect(pickCase(s, '2027-01-18')?.entry.id).toBe('c')
   })
 
-  it('reopens a past case as a Cold Case on a day with none scheduled', () => {
+  it('has no case before the first one comes out', () => {
+    expect(pickCase(schedule(entry('first', '2027-01-04')), '2027-01-03')).toBeUndefined()
+  })
+
+  it('reopens past cases as Cold Cases, oldest first, one a week', () => {
     const s = schedule(
-      entry('a', '2027-01-01'),
-      entry('b', '2027-01-02'),
-      entry('future', '2027-02-01'),
+      entry('a', '2027-01-04'),
+      entry('b', '2027-01-11'),
+      entry('future', '2027-03-01'),
     )
-    const picked = pickCase(s, '2027-01-10')
-    expect(picked?.kind).toBe('cold')
-    expect(['a', 'b']).toContain(picked?.entry.id)
-  })
-
-  it('keeps the same Cold Case all day and moves on the next day', () => {
-    const s = schedule(entry('a', '2027-01-01'), entry('b', '2027-01-02'), entry('c', '2027-01-03'))
-    expect(pickCase(s, '2027-01-10')).toEqual(pickCase(s, '2027-01-10'))
-    const week = ['2027-01-10', '2027-01-11', '2027-01-12'].map((d) => pickCase(s, d)?.entry.id)
-    expect(new Set(week).size).toBe(3)
+    const weeks = ['2027-01-18', '2027-01-25', '2027-02-01'].map((d) => pickCase(s, d))
+    expect(weeks.map((p) => p?.entry.id)).toEqual(['a', 'b', 'a'])
+    expect(weeks.every((p) => p?.kind === 'cold')).toBe(true)
+    expect(pickCase(s, '2027-01-24')).toEqual(pickCase(s, '2027-01-18'))
   })
 
   it('never reopens a future case', () => {
     const s = schedule(
-      entry('past', '2027-01-01'),
+      entry('past', '2027-01-04'),
       entry('f1', '2027-03-01'),
-      entry('f2', '2027-03-02'),
+      entry('f2', '2027-03-08'),
     )
-    for (const day of ['2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08']) {
+    for (const day of ['2027-01-11', '2027-01-20', '2027-02-01', '2027-02-28']) {
       expect(pickCase(s, day)).toMatchObject({ entry: { id: 'past' }, kind: 'cold' })
     }
   })
@@ -61,17 +63,13 @@ describe('pickCase', () => {
   })
 
   it('forces a case by id, its kind following its date', () => {
-    const s = schedule(
-      entry('old', '2027-01-01'),
-      entry('today', '2027-01-04'),
-      entry('draft', null),
-    )
+    const s = schedule(entry('old', '2026-12-28'), entry('now', '2027-01-04'), entry('draft', null))
     expect(pickCase(s, '2027-01-04', 'old')).toMatchObject({ entry: { id: 'old' }, kind: 'cold' })
     expect(pickCase(s, '2027-01-04', 'draft')).toMatchObject({
       entry: { id: 'draft' },
       kind: 'draft',
     })
-    expect(pickCase(s, '2027-01-04', 'missing')?.entry.id).toBe('today')
+    expect(pickCase(s, '2027-01-04', 'missing')?.entry.id).toBe('now')
   })
 })
 

@@ -15,7 +15,7 @@ export function SchemaViewer({ live, state }: { live: boolean; state: DesktopSta
   if (!bundle) {
     return (
       <Notice title="No open case.">
-        Open today’s case file on the desk, then request the records you need.
+        Open the case file on the desk, then request the records you need.
       </Notice>
     )
   }

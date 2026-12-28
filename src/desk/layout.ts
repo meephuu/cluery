@@ -15,7 +15,7 @@ export interface Box {
 export const LAYOUT = {
   /** The case folders are drawn at FOLDER_ART size and scaled up to these boxes (see folders.tsx). */
   storyFolder: { x: 5, y: 95, width: 517, height: 748, rotate: -5 },
-  dailyFolder: { x: 200, y: 50, width: 572, height: 803, rotate: 1.5 },
+  weeklyFolder: { x: 200, y: 50, width: 572, height: 803, rotate: 1.5 },
   /** The computer itself (public/art/desk/computer.webp); its hologram rises from the slot. */
   computer: { x: 840, y: 144, width: 620, height: 404 },
   /** The pen and mug lie on the newspaper. */
@@ -43,7 +43,7 @@ export const SHEET_HELD = { width: 556, height: 714 } as const
 /** The size the case folders are drawn at; on the desk they are scaled up to their LAYOUT boxes. */
 export const FOLDER_ART = {
   story: { width: 470, height: 680 },
-  daily: { width: 520, height: 730 },
+  weekly: { width: 520, height: 730 },
 } as const
 
 /**
@@ -139,7 +139,7 @@ export const OCCUPIED: Box[] = [
 export const NOTEBOOK_BLOCKED: Box[] = [
   ...OCCUPIED,
   bounds(LAYOUT.storyFolder),
-  bounds(LAYOUT.dailyFolder),
+  bounds(LAYOUT.weeklyFolder),
 ]
 
 /**
@@ -224,13 +224,13 @@ export function cameraSees(camera: Camera, view: { width: number; height: number
   }
 }
 
-/** How much the open daily folder is scaled up from its art to lie over `from`, its box on the desk. */
+/** How much the open weekly folder is scaled up from its art to lie over `from`, its box on the desk. */
 export function folderScaleOver(from: Box): number {
-  const turn = ((LAYOUT.dailyFolder.rotate ?? 0) * Math.PI) / 180
+  const turn = ((LAYOUT.weeklyFolder.rotate ?? 0) * Math.PI) / 180
   return (
     from.width /
-    (FOLDER_ART.daily.width * Math.cos(Math.abs(turn)) +
-      FOLDER_ART.daily.height * Math.sin(Math.abs(turn)))
+    (FOLDER_ART.weekly.width * Math.cos(Math.abs(turn)) +
+      FOLDER_ART.weekly.height * Math.sin(Math.abs(turn)))
   )
 }
 
@@ -240,8 +240,8 @@ export function folderScaleOver(from: Box): number {
  */
 export function openFolderBounds(from: Box): Box {
   const scale = folderScaleOver(from)
-  const width = FOLDER_ART.daily.width * scale
-  const height = FOLDER_ART.daily.height * scale
+  const width = FOLDER_ART.weekly.width * scale
+  const height = FOLDER_ART.weekly.height * scale
   const margin = 30 * scale
   return {
     x: from.x + from.width / 2 - width * 1.5 - margin,

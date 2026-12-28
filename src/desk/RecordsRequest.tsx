@@ -22,7 +22,7 @@ export function RecordsRequest({ live, state }: { live: boolean; state: DesktopS
       <div className="flex flex-1 flex-col justify-center px-10">
         <p className="text-[19px] leading-snug font-semibold">No open case.</p>
         <p className="mt-2 max-w-[44ch] text-[14px] leading-[1.55] text-[#f3f5f7]/70">
-          The directory lists the organisations tied to a case. Open today’s case file on the desk.
+          The directory lists the organisations tied to a case. Open the case file on the desk.
         </p>
       </div>
     )
