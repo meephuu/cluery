@@ -1,12 +1,12 @@
 // The case's evidence as it lies in the open case file: photos (4x6 prints with a handwritten
 // caption, notes on the back) and physical items in sealed evidence bags, with the printed tag on the
 // back. Photos and bags turn over with a button; text is always real text, never part of a picture.
-import { motion, useReducedMotion } from 'motion/react'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import { caseLabel } from '../case/load'
 import type { EvidenceItem } from '../case/types'
-import { Fields, Label } from './forms'
+import { Fields } from './forms'
 import { PAPER_GRAIN } from './textures'
 
 /** A case's evidence item, drawn for the case file pile. `number` is its place in the list, from 1. */
@@ -26,31 +26,94 @@ export function EvidenceContent({
 
 const itemNo = (n: number) => String(n).padStart(2, '0')
 
+/** How long a photo or bag takes to turn over, in seconds. */
+const TURN_S = 0.75
+
+/** A photo's or bag's shadow on the desk: it falls further away, and softer, the higher (0 to 1) it is held. */
+const shadow = (high: number) =>
+  `${3 + 15 * high}px ${5 + 22 * high}px ${10 + 24 * high}px rgba(0,0,0,${0.3 - 0.06 * high})`
+
+/** How far it is from lying flat, at `turn` degrees: 0 flat on the desk, 1 standing on its edge. */
+const heightAt = (turn: number) => Math.abs(Math.sin((turn * Math.PI) / 180))
+
+/** Whether the front faces the player at `turn` degrees. */
+const isFrontUp = (turn: number) => Math.cos((turn * Math.PI) / 180) > 0
+
 /**
- * Two faces, front and back, and a button to turn between them. The turn is a flip in 3D, or a quick
- * swap with reduced motion. Only the face up can be read by a screen reader.
+ * Two faces, front and back, and a button to turn between them. It is picked up off the desk, turned over
+ * in the air, always the same way round, and laid down again: its shadow slides out from under it and the
+ * lamp light runs across it as it turns. With reduced motion the sides just swap. Only the face up can be
+ * read by a screen reader.
  */
 function TwoSided({
   front,
   back,
   turnLabel,
-  className = '',
+  gloss,
 }: {
   front: ReactNode
   back: ReactNode
   /** What turning it over shows, e.g. "read the tag". */
   turnLabel: string
-  className?: string
+  /** How brightly the light catches it as it turns, 0 to 1. */
+  gloss: number
 }) {
   const reduce = useReducedMotion()
-  const [turned, setTurned] = useState(false)
-  const face = 'absolute inset-0 [backface-visibility:hidden]'
+  const [turns, setTurns] = useState(0)
+  const turned = turns % 2 === 1
+  const turn = useMotionValue(0)
+  const high = useTransform(turn, heightAt)
+  const z = useTransform(high, [0, 1], [0, 130])
+  const y = useTransform(high, [0, 1], [0, -14])
+  const tilt = useTransform(high, [0, 1], [0, 7])
+  const lean = useTransform(high, [0, 1], [0, -3])
+  const width = useTransform(turn, (t) => Math.max(0.05, Math.abs(Math.cos((t * Math.PI) / 180))))
+  const boxShadow = useTransform(high, shadow)
+  const dim = useTransform(high, [0, 1], [0, 0.45])
+  const glint = useTransform(high, [0, 0.25, 0.8, 1], [0, gloss, gloss * 0.6, 0])
+  // The streak of light crosses each side once per half turn.
+  const streak = useTransform(turn, (t) => `${100 - (((t + 90) % 180) / 180) * 100}% 0`)
+  // The button is on the desk's side of things: out of the way until it lies flat again.
+  const button = useTransform(high, [0, 0.3], [1, 0])
+
+  // Which side shows, by the angle: Safari doesn't reliably hide a face turned away (backface-visibility).
+  const frontShows = useTransform(turn, (t) => (isFrontUp(t) ? 'visible' : 'hidden'))
+  const backShows = useTransform(turn, (t) => (isFrontUp(t) ? 'hidden' : 'visible'))
+
+  const turnOver = () => {
+    const next = turns + 1
+    setTurns(next)
+    if (reduce) turn.set(next * 180)
+    else animate(turn, next * 180, { duration: TURN_S, ease: [0.45, 0.05, 0.25, 1] })
+  }
+
+  const face = (side: ReactNode, up: boolean, visibility: typeof frontShows, rotateY = 0) => (
+    <motion.div
+      className="absolute inset-0"
+      style={{ visibility, rotateY }}
+      aria-hidden={!up}
+      inert={!up}
+    >
+      {side}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[#120a05]"
+        style={{ opacity: dim }}
+      />
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(105deg,transparent_42%,rgba(255,240,214,0.9)_50%,transparent_58%)] bg-size-[300%_100%]"
+        style={{ opacity: glint, backgroundPosition: streak }}
+      />
+    </motion.div>
+  )
   return (
-    <div className={`relative h-full w-full [perspective:1400px] ${className}`}>
+    <div className="relative h-full w-full [perspective:1100px]">
       {reduce ? (
         <motion.div
           key={String(turned)}
           className="absolute inset-0"
+          style={{ boxShadow: shadow(0) }}
           initial={{ opacity: 0.3 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.15 }}
@@ -58,33 +121,30 @@ function TwoSided({
           {turned ? back : front}
         </motion.div>
       ) : (
-        <motion.div
-          className="absolute inset-0 [transform-style:preserve-3d]"
-          initial={false}
-          animate={{ rotateY: turned ? 180 : 0 }}
-          transition={{ duration: 0.5, ease: [0.3, 0.1, 0.2, 1] }}
-        >
-          <div className={face} aria-hidden={turned} inert={turned}>
-            {front}
-          </div>
-          <div
-            className={face}
-            style={{ transform: 'rotateY(180deg)' }}
-            aria-hidden={!turned}
-            inert={!turned}
+        <>
+          <motion.div
+            aria-hidden
+            className="absolute inset-0"
+            style={{ boxShadow, scaleX: width }}
+          />
+          <motion.div
+            className="absolute inset-0 [transform-style:preserve-3d]"
+            style={{ rotateY: turn, z, y, rotateX: tilt, rotateZ: lean }}
           >
-            {back}
-          </div>
-        </motion.div>
+            {face(front, !turned, frontShows)}
+            {face(back, turned, backShows, 180)}
+          </motion.div>
+        </>
       )}
-      <button
+      <motion.button
         type="button"
         aria-label={turned ? 'Turn it back over' : `Turn it over: ${turnLabel}`}
         className="absolute right-2 bottom-2 z-10 cursor-pointer rounded-[2px] border border-ink/30 bg-[#f6f1e4]/90 px-2 py-0.5 font-typed text-[11px] text-ink/75 shadow-[1px_2px_3px_rgba(0,0,0,0.25)] outline-none hover:text-ink focus-visible:outline-2 focus-visible:outline-[#e9d36b]"
-        onClick={() => setTurned((t) => !t)}
+        style={{ opacity: button }}
+        onClick={turnOver}
       >
         ↻ Turn over
-      </button>
+      </motion.button>
     </div>
   )
 }
@@ -107,10 +167,16 @@ function EvidencePhoto({ item }: { item: EvidenceItem }) {
       </figcaption>
     </figure>
   )
-  if (!item.body) return front
+  if (!item.body)
+    return (
+      <div className="h-full" style={{ boxShadow: shadow(0) }}>
+        {front}
+      </div>
+    )
+  // A line or two in ink, signed underneath.
   const back = (
     <div
-      className="h-full px-5 py-4 font-hand text-[22px] leading-[1.15]"
+      className="flex h-full flex-col justify-center px-7 pb-6 font-hand text-[29px] leading-[1.02]"
       style={{
         backgroundColor: '#ece7db',
         backgroundImage: PAPER_GRAIN,
@@ -118,12 +184,12 @@ function EvidencePhoto({ item }: { item: EvidenceItem }) {
         color: '#1f2a4d',
       }}
     >
-      <div className="space-y-1.5">
+      <div className="rotate-[-1.5deg] [&>p:last-child:not(:first-child)]:mt-3 [&>p:last-child:not(:first-child)]:text-right [&>p:last-child:not(:first-child)]:text-[25px]">
         <Markdown>{item.body}</Markdown>
       </div>
     </div>
   )
-  return <TwoSided front={front} back={back} turnLabel="read the back" />
+  return <TwoSided front={front} back={back} turnLabel="read the back" gloss={0.55} />
 }
 
 /** The printed strip across the top of a bag, under the zip seal. */
@@ -144,7 +210,7 @@ function BagStrip() {
 function Bag({ children }: { children: ReactNode }) {
   return (
     <div
-      className="absolute inset-0 overflow-hidden rounded-[6px]"
+      className="absolute inset-0 overflow-hidden"
       style={{
         background:
           'linear-gradient(125deg, rgba(255,255,255,0.36) 0%, rgba(255,255,255,0.1) 28%, rgba(255,255,255,0.02) 46%, rgba(255,255,255,0.16) 62%, rgba(255,255,255,0.06) 100%), rgba(214,222,228,0.34)',
@@ -231,37 +297,34 @@ function EvidenceBag({
         </div>
       )}
       <div
-        className="absolute inset-x-3 top-[28px] bottom-3 overflow-y-auto px-4 py-3 font-doc text-[11.5px] leading-[1.45] text-ink shadow-[1px_2px_4px_rgba(0,0,0,0.25)]"
+        className="absolute inset-x-5 top-[74px] rotate-[1deg] px-4 pt-3 pb-3.5 font-doc text-ink shadow-[1px_2px_4px_rgba(0,0,0,0.25)]"
         style={{
           backgroundColor: '#f4f1ea',
           backgroundImage: PAPER_GRAIN,
           backgroundSize: '240px 240px',
         }}
       >
-        <div className="flex items-baseline justify-between border-b-2 border-stamp-red/70 pb-1">
-          <span className="text-[10px] font-semibold tracking-[0.2em] text-stamp-red uppercase">
-            Evidence tag
+        <p className="flex items-baseline justify-between border-b-2 border-stamp-red/70 pb-1 text-[10px] tracking-[0.1em] text-ink/60 uppercase">
+          <span className="font-semibold tracking-[0.2em] text-stamp-red">Evidence</span>
+          <span>
+            {caseLabel(caseNumber)} · {itemNo(number)}
           </span>
-          <span className="text-[10px] tracking-[0.1em] text-ink/60 uppercase">Do not open</span>
-        </div>
+        </p>
+        <p className="mt-2 text-[14px] leading-tight font-semibold">{item.title}</p>
         <Fields
-          className="mt-2 grid-cols-[76px_1fr]! [&_dd]:font-typed [&_dd]:text-[11.5px] [&_dd]:leading-snug"
+          className="mt-2 grid-cols-[52px_1fr]! [&_dd]:font-typed [&_dd]:text-[12px] [&_dd]:leading-snug"
           gap="gap-y-1"
           rows={[
-            ['Case no.', caseLabel(caseNumber)],
-            ['Item no.', itemNo(number)],
-            ['Item', item.title],
             ['Found', tag?.found ?? ''],
             ['When', tag?.foundAt ?? ''],
-            ['Bagged by', tag?.baggedBy ?? ''],
           ]}
         />
-        <Label className="mt-2.5 block">Officer’s note</Label>
-        <div className="mt-0.5 space-y-1.5 pb-6 font-typed text-[12px] leading-snug">
+        <div className="mt-3 font-hand text-[23px] leading-none text-[#1f2a4d]">
           <Markdown>{item.body ?? ''}</Markdown>
+          <p className="mt-2 text-right text-[21px]">{tag?.baggedBy}</p>
         </div>
       </div>
     </Bag>
   )
-  return <TwoSided front={front} back={back} turnLabel="read the tag" />
+  return <TwoSided front={front} back={back} turnLabel="read the tag" gloss={0.9} />
 }

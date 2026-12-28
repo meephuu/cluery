@@ -104,7 +104,9 @@ The papers still lie at a slight tilt and keep the red stamp.
 - Props are seen from **straight above**: a mug handle is a short straight bar, not a side-view loop.
   No outlines; edges come from shading. The mug is chipped cream enamel, the pen a capped black-lacquer
   fountain pen, the ashtray heavy cut glass (the desk shows through it, its facets catch the lamp).
-- Photos are polaroid or 4x6 prints with white borders and handwritten captions.
+- Photos are polaroid or 4x6 prints with white borders and handwritten captions. The pictures are black and white
+  with film grain and a warm tone, built and rendered in Blender by `scripts/art/evidence.py` (add a scene there for
+  a new case). Bagged items are in colour, cut out on nothing. Evidence bags have square corners.
 - Case folders: manila with a tab, the BBI seal, typed title/ref/grade lines, and a "STATUS: OPEN / CLOSED"
   stamp. No stamped title across the top: the case number is on the Ref line.
 - The Weekly Case folder **opens where it lies**: it does not slide to the middle. The cover swings over to

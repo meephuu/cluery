@@ -42,10 +42,12 @@ cases/
     it says into `briefing.md` instead, in a sentence or two.
   - **Photo**: an image, shown as a 4x6 print with its title as the handwritten caption. A markdown file
     of the same name (`02-parking-receipt.md`) gives the caption (`title:`) and, as its body, what is
-    written on the back; the player turns the photo over to read it.
+    written on the back; the player turns the photo over to read it. Keep the back to a line: one or two short
+    sentences, then the agent's name as a paragraph of its own.
   - **Evidence bag**: `NN-bag-<name>.md`, a physical item in a sealed bag. Front matter: `title` (the item,
     as on the tag), `found` (where), `found_at` (when, as written, e.g. `01:10, 4 January 2027`) and
-    `bagged_by`, all text and required. The body is the officer's note. The item's picture is an image of
+    `bagged_by`, all text and required. The body is the officer's note: one
+    or two short sentences. The item's picture is an image of
     the same name (`NN-bag-<name>.png`); without one the game draws a placeholder (a warning). The player
     turns the bag over to read the printed tag; the case and item numbers come from the case.
   - Text is never part of a picture: captions, tags and notes are real text from the markdown.

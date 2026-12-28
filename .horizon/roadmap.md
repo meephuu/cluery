@@ -160,7 +160,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Onboarding for first-time players (short how-to-play) {#t39 priority:high tags:ui}
   - [x] Say what the coffee shows, and that the notebook holds the hints
 - [x] Small-screen message: best on a bigger screen {#t14 tags:ui}
-- [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
+- [x] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
   Only what the five launch cases need.
 - [ ] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
 

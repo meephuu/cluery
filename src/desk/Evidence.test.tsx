@@ -34,8 +34,7 @@ describe('EvidenceContent', () => {
 
     await user.click(screen.getByRole('button', { name: 'Turn it over: read the tag' }))
     for (const text of [
-      'Case #001',
-      '04',
+      'Case #001 · 04',
       'Lantern Alley',
       '01:10, 4 January 2027',
       'PC Owen Brack',
@@ -46,7 +45,8 @@ describe('EvidenceContent', () => {
     expect(screen.queryByRole('img', { name: 'Scrap of yellow vinyl sticker' })).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Turn it back over' }))
-    expect(screen.getByRole('img', { name: 'Scrap of yellow vinyl sticker' })).toBeVisible()
+    // Seen once it has turned past its edge.
+    expect(await screen.findByRole('img', { name: 'Scrap of yellow vinyl sticker' })).toBeVisible()
   })
 
   it('draws a placeholder for an item with no picture yet', () => {

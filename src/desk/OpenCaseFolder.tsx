@@ -298,7 +298,7 @@ interface Paper {
   content: ReactNode
   /** Slips in under the papers already there when it first appears (the evidence), not on top. */
   under?: boolean
-  /** A photo or bag fills its own frame: it never scrolls, even on top. */
+  /** A photo or bag draws its own edges and shadow, and turns over in the air: nothing clips it or scrolls. */
   fixed?: boolean
 }
 
@@ -368,7 +368,7 @@ function papersFor(
         id: `item-${item.id}`,
         label: item.kind === 'bag' ? `Evidence bag: ${item.title}` : `Photo: ${item.title}`,
         at: evidenceSpot(item, i),
-        style: { borderRadius: item.kind === 'bag' ? 6 : 0 },
+        style: {},
         content: <EvidenceContent item={item} number={i + 1} caseNumber={bundle.number} />,
         under: true,
         fixed: true,
@@ -647,7 +647,9 @@ function PaperPile({
               zIndex: order.indexOf(paper.id) + 1,
               boxShadow: lifted
                 ? '10px 18px 22px rgba(0,0,0,0.38)'
-                : '3px 5px 10px rgba(0,0,0,0.3)',
+                : paper.fixed
+                  ? undefined
+                  : '3px 5px 10px rgba(0,0,0,0.3)',
             }}
             initial={false}
             animate={{ scale: lifted ? 1.02 : 1, opacity: lifted && blocked ? 0.6 : 1 }}
@@ -657,7 +659,7 @@ function PaperPile({
           >
             <div
               data-scroller={paper.fixed ? undefined : ''}
-              className={`absolute inset-0 ${onTop && !paper.fixed ? 'overflow-y-auto' : 'overflow-hidden'} [scrollbar-color:rgba(29,27,24,0.35)_transparent] [scrollbar-width:thin]`}
+              className={`absolute inset-0 ${paper.fixed ? '' : onTop ? 'overflow-y-auto' : 'overflow-hidden'} [scrollbar-color:rgba(29,27,24,0.35)_transparent] [scrollbar-width:thin]`}
               inert={!onTop}
             >
               {paper.content}
