@@ -36,8 +36,11 @@ function ScaledArt({
 export function FolderCover({
   current,
   closed,
+  faceDown = false,
 }: {
   current: CurrentCase
+  /** Lying open. Safari would still show the tab then, back to front. */
+  faceDown?: boolean
   /**
    * The case is solved: CLOSED slams onto the cover, `delay` seconds after this first shows. `settled`: it
    * was stamped on an earlier visit and simply lies there.
@@ -56,6 +59,7 @@ export function FolderCover({
           height: TAB_HEIGHT + 6,
           width: 210,
           borderRadius: '10px 10px 0 0',
+          visibility: faceDown ? 'hidden' : undefined,
         }}
       >
         {current.status === 'ready' && current.kind === 'archive'
@@ -201,7 +205,7 @@ export function WeeklyFolder({
   )
   return (
     <motion.div
-      initial={arriving && !reduce ? { x: 380, y: 60, rotate: 7, opacity: 0 } : false}
+      initial={arriving && !reduce ? { x: -240, y: -140, rotate: -6, opacity: 0 } : false}
       animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
       transition={{ duration: 0.55, ease: [0.2, 0.7, 0.2, 1] }}
     >

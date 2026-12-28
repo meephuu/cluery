@@ -475,10 +475,6 @@ function CaseDesk({
                 <Pen />
               )}
               <Ashtray />
-              <ArchiveBox
-                onOpen={loading === 'loading' ? () => onWant('archive') : openBox}
-                away={boxAway}
-              />
               <WelcomeMemo
                 onOpen={loading === 'loading' ? () => onWant('welcome') : readWelcome}
                 away={memoAway}
@@ -496,6 +492,11 @@ function CaseDesk({
                 onOpen={loading === 'loading' ? () => onWant('folder') : openCase}
                 hidden={caseOpen}
                 arriving={fromBox}
+              />
+              <ArchiveBox
+                onOpen={loading === 'loading' ? () => onWant('archive') : openBox}
+                away={boxAway}
+                pushed={caseOpen}
               />
               <Computer
                 current={current}

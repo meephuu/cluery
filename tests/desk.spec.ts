@@ -13,7 +13,7 @@ test('the case folder opens and stays open, even through a trip to the computer'
 
   // Escape and clicking the desk leave it open.
   await page.keyboard.press('Escape')
-  await page.mouse.click(5, 5)
+  await page.mouse.click(800, 5)
   await expect(folder).toBeVisible()
 
   await page.getByRole('button', { name: 'Use the computer' }).click()

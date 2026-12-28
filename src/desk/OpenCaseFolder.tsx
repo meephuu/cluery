@@ -180,9 +180,10 @@ export function OpenCaseFolder({
         <PaperPile current={current} home={closing} taken={taken} />
       </div>
 
-      {/* The cover, hinged on its left edge. Front: the folder cover. Back: plain manila. */}
+      {/* The cover, hinged on its left edge. Front: the folder cover. Back: plain manila. Clicks go through
+          it: the buttons below take them, and beside its tab lies the archive box. */}
       <motion.div
-        className="absolute inset-0"
+        className="pointer-events-none absolute inset-0"
         // The perspective is the cover's own, not the folder's: a perspective on the folder would make
         // the browser draw the papers as a resampled picture too, and their text would blur.
         style={{
@@ -196,7 +197,7 @@ export function OpenCaseFolder({
         }}
       >
         <div className="absolute inset-0" style={{ backfaceVisibility: 'hidden' }}>
-          <FolderCover current={current} closed={closed} />
+          <FolderCover current={current} closed={closed} faceDown={coverOpen && !shut} />
         </div>
         <div
           className="absolute inset-x-0 bottom-0 rounded-[4px] shadow-[-12px_20px_26px_rgba(6,3,1,0.45)]"

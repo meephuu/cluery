@@ -73,7 +73,8 @@ The papers still lie at a slight tilt and keep the red stamp.
 
 ## The archive box
 
-- An open cardboard box of case files in the top right corner, half of it past the scene's edge. Up close the player
+- An open cardboard box of case files in the top left corner, above the case folders, half of it past the
+  scene's edge. It is pushed back when the case file opens, clear of the open cover. Up close the player
   looks down into it: the pictures of its back and front walls (`scripts/art/archive_box.py`, Blender) with the case
   folders, real text and all, standing between them.
 
@@ -119,7 +120,7 @@ The papers still lie at a slight tilt and keep the red stamp.
   the left (plain manila inside) and three loose papers (briefing, case card, evidence list) lie in a
   messy pile on the right half. Pressing a paper brings it to the top; dragging moves it to free desk:
   the left side, below the computer, left of the pen and mug (`OCCUPIED` in `src/desk/layout.ts`). Dropped
-  on the computer, archive box, ashtray, welcome memo, newspaper, pen or mug, it slides back to the last free spot. The desk is not
+  on the computer, ashtray, welcome memo, newspaper, pen or mug, it slides back to the last free spot. The desk is not
   dimmed. Opening it is the start of play, so it **stays open**: nothing closes it, and diving into the
   computer and back leaves it (and wherever the papers were moved) as it was.
 - Solving a case: the **CLOSED stamp** slams onto the folder (motion + sound).

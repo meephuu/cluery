@@ -23,7 +23,7 @@ from evidence import add, bevel, box, develop, grid, light, mat, reset, shoot, t
 
 OUT = Path(__file__).resolve().parents[2] / "public" / "art" / "desk"
 # What the pictures keep of their frames (the layout in src/desk/ArchiveBox.tsx is measured on the full frame).
-DESK_CROP = (0.10, 0.95, 0.10, 0.87)
+DESK_CROP = (0.05, 0.90, 0.10, 0.87)
 CLOSE_CROP = (0.19, 0.81, 0.22, 0.79)
 W, D, H, T = 8.6, 9.4, 5.2, 0.09  # width, depth, height, thickness of the cardboard
 
@@ -151,8 +151,8 @@ def desk():
     pack(-D / 2 + 0.5, D / 2 - 0.4, 0.42)
     warm("AREA", (-14, 6, 16), (0, 0, 2), 4600, 5)
     warm("AREA", (4, -14, 14), (0, 0, 1), 1300, 8)
-    # Straight down, but standing off towards the player and to the left: shifted, not turned.
-    cam = (-5, -17, 46)
+    # Straight down, but standing off towards the player and to the right: shifted, not turned.
+    cam = (5, -17, 46)
     size = (1100, 1516)
     lens = 100
     unit = lens / 36 / 46  # how much of the picture's longer side one unit takes, on the floor

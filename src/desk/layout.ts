@@ -14,23 +14,26 @@ export interface Box {
 
 export const LAYOUT = {
   /** The case folders are drawn at FOLDER_ART size and scaled up to these boxes (see folders.tsx). */
-  storyFolder: { x: 5, y: 95, width: 517, height: 748, rotate: -5 },
+  storyFolder: { x: 5, y: 125, width: 517, height: 748, rotate: -5 },
   weeklyFolder: { x: 200, y: 50, width: 572, height: 803, rotate: 1.5 },
   /** The computer itself (public/art/desk/computer.webp); its hologram rises from the slot. */
-  computer: { x: 800, y: 144, width: 620, height: 404 },
+  computer: { x: 840, y: 144, width: 620, height: 404 },
   /** The pen and mug lie on the newspaper. */
   pen: { x: 1265, y: 625, width: 30, height: 270, rotate: 12 },
   mug: { x: 1320, y: 550, width: 220, height: 190 },
   newspaper: { x: 1200, y: 660, width: 430, height: 330, rotate: -6 },
   /** Right of the computer. */
   ashtray: { x: 1466, y: 380, width: 128, height: 128 },
-  /** The case archive: a box of files in the top right corner, half of it past the scene's edge. */
-  archive: { x: 1428, y: -66, width: 355, height: 443 },
-  /** The chief's welcome memo (how to play), between the folder and the notebook: the shape of a held sheet. */
-  welcome: { x: 799, y: 574, width: 104, height: 133.5, rotate: -4 },
+  /** The case archive: a box of files in the top left corner, above the case folders, half past the scene's edge. */
+  archive: { x: -105, y: -238, width: 355, height: 443 },
+  /** The chief's welcome memo (how to play), above the ashtray: the shape of a held sheet. */
+  welcome: { x: 1470, y: 204, width: 104, height: 133.5, rotate: 4 },
   /** A pocket reporter's pad, lying open under the computer. The player can move it about. */
-  notebook: { x: 940, y: 578, width: 200, height: 300, rotate: -7 },
+  notebook: { x: 905, y: 578, width: 200, height: 300, rotate: -7 },
 } satisfies Record<string, Box>
+
+/** How far the archive box is pushed back once the case file is open, clear of its open cover. */
+export const ARCHIVE_PUSHED = -150
 
 /**
  * An A4 document (the briefing, a warrant, the case report, the chief's memo) is the size of the case
@@ -131,7 +134,6 @@ export function overlaps(a: Box, b: Box): boolean {
 export const OCCUPIED: Box[] = [
   COMPUTER_BOX,
   LAYOUT.ashtray,
-  LAYOUT.archive,
   bounds(LAYOUT.welcome),
   bounds(LAYOUT.newspaper),
   bounds(LAYOUT.pen),
@@ -144,6 +146,7 @@ export const OCCUPIED: Box[] = [
  */
 export const NOTEBOOK_BLOCKED: Box[] = [
   ...OCCUPIED,
+  LAYOUT.archive,
   bounds(LAYOUT.storyFolder),
   bounds(LAYOUT.weeklyFolder),
 ]
