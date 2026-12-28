@@ -57,7 +57,7 @@ the game are in `src/world/organisations.ts`: keep it in step with this file.
 | Ashbury Parking Authority              | `parking-authority` | City  | Parking tickets                                    |
 | Bellmont Turnpike Authority            | `turnpike`          | State | Toll gates on the state roads                      |
 | Ashbury Rapid Transit (ART)            | `art`               | City  | Metro and buses, paid with the Sparrow Card        |
-| The Halcyon                            | `halcyon`           | City  | Ashbury's grand hotel: art deco, a ballroom        |
+| The Halcyon                            | `halcyon`           | City  | Grand hotel on Exchange Square: art deco, ballroom |
 | Bellmont Superior Court                | (none)              | State | Signs the warrants (Judge Honora Steele)           |
 
 ## The detective
@@ -69,6 +69,13 @@ the game are in `src/world/organisations.ts`: keep it in step with this file.
   names her.
 - **The desk newspaper is The Evening Lantern**: read at night under the lamp, loud headlines that tease
   this week's case. The Bellmont Clarion still turns up in evidence.
+
+## The thread
+
+One small detail runs through the first five cases, never needed to solve any of them: **Vail Registrations**,
+40 Bellfounders Walk, Old Town, phone 555-0940. Conrad Vail sells company names, false names and a letterbox.
+He turns up in the records of cases 2, 3 and 4 as someone the crooks paid or rang, and case 5 is about him
+(30 January 2027). Later cases can mention him only in the past.
 
 ## Tables
 

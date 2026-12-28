@@ -1,0 +1,32 @@
+id: coal-money
+number: 2
+date: 2027-01-11
+title: The Coal Money
+difficulty: 2
+concepts: [select, where, between, order-by, limit, join]
+tagline: A charity paid for a winter's coal. The coal never came. Find out whose pocket is warm.
+
+objectives:
+  - id: account
+    prompt: What account number was the coal money paid into?
+    accept: text
+    unlocks: [bellmont-national]
+  - id: main
+    prompt: Whose personal account did the coal money end up in?
+    accept: name
+
+sources:
+  - id: seamens-fund
+    name: Saltgate Seamen's Benevolent Fund
+    blurb: The charity's own books. Every payment it made since September, and its list of members.
+    tables: [payments, members]
+  - id: bellmont-national
+    name: Bellmont National Bank
+    blurb: Accounts and transactions. Private money, so it takes a warrant.
+    tables: [accounts, transactions]
+    requires_warrant: true
+
+hints:
+  - The payment went out between 14 and 20 December, and it was the biggest of that week. Sort that week's payments by amount.
+  - In the bank's transactions, money out is negative. Look at what left the coal company's account, and read the counterparty column.
+  - A counterparty is only an account number. Join transactions to accounts on it and the number gets a name.

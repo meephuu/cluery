@@ -97,7 +97,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   the case database (src/investigation). Warrant sources are listed but sealed.
   - [x] Show every organisation, each with its own emblem (src/desk/OrgEmblem.tsx)
   - [x] Stand-in data for regular tables a case doesn't supply (world/filler, pnpm world:filler)
-- [x] Grow the stand-in data to full size (50+ rows a table) {tags:cases}
+- [x] Grow the stand-in data to full size (50+ rows a table) {#t52 tags:cases}
   world/filler is one simulated city: 50 to 490 rows a table, with habits (commuters, payday, night burglaries) and links between tables.
 - [x] Query Terminal: CodeMirror SQL editor, run, results grid, errors in noir voice {#t19 priority:high tags:computer,sql}
   Editor above, results below. CodeMirror loads with the terminal (a plain text box if it can't);
@@ -112,7 +112,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Schema Viewer app {#t20 tags:computer}
   Received tables by organisation; columns, types, keys, shared columns ("also in") and the first 5 rows
   in a ResultGrid the Query Terminal can reuse.
-- [x] The bureau's own tables, on file from the start {tags:computer,cases}
+- [x] The bureau's own tables, on file from the start {#t53 tags:computer,cases}
   BBI first in Records Request, no request needed: persons_of_interest and evidence_log per case,
   known_offenders and agents bureau-wide (world/bureau/), warrants kept by the game.
   - [x] Schemas in WORLD.md, judge Honora Steele
@@ -139,16 +139,16 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] E2E test: play the sample case start to finish {#t24 tags:test}
 
 ## v1.0 Launch {#m5 status:active}
-- [x] Go weekly: a new case every Monday, on the desk until Sunday {priority:high tags:cases}
+- [x] Go weekly: a new case every Monday, on the desk until Sunday {#t54 priority:high tags:cases}
   Weekly first, not daily. A week with no new case brings back a Cold Case, oldest first (pickCase in src/case/load.ts).
-- [ ] Write the first 5 cases {priority:high tags:cases}
-  Easy to hard, one a week from Monday 4 January 2027. Folder dates must be Mondays.
-  - [x] Case 1: The Canal Street Job (4 January): WHERE and LIKE
-  - [ ] Case 2 (11 January): sorting, BETWEEN and a first JOIN
-  - [ ] Case 3 (18 January): JOINs across organisations
-  - [ ] Case 4 (25 January): GROUP BY and HAVING
-  - [ ] Case 5 (1 February): subqueries, CTEs or window functions
-- [ ] Put the code on GitHub {priority:high tags:setup}
+- [x] Write the first 5 cases {#t55 priority:high tags:cases}
+  Easy to hard, one crime each, one a week from Monday 4 January 2027. The e2e tests play them all.
+  - [x] Case 1: The Canal Street Job (4 January): theft; WHERE and LIKE
+  - [x] Case 2: The Coal Money (11 January): fraud; sorting, BETWEEN and a first JOIN
+  - [x] Case 3: The Empty Dressing Room (18 January): kidnapping; JOINs across organisations
+  - [x] Case 4: The House Always Wins (25 January): illegal betting site; GROUP BY and HAVING
+  - [x] Case 5: The Last Metro (1 February): murder; subqueries, a CTE and a window function
+- [ ] Put the code on GitHub {#t56 priority:high tags:setup}
 - [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
 - [ ] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
 - [ ] Save progress per case in localStorage {#t25 priority:high tags:state}
@@ -157,9 +157,9 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   Each hint is a sip; the coffee level shows hints left. The hints are already written in each case.
 - [ ] Onboarding for first-time players (short how-to-play) {#t39 priority:high tags:ui}
 - [ ] Small-screen message: best on a bigger screen {#t14 tags:ui}
-- [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {tags:art}
+- [ ] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
   Only what the five launch cases need.
-- [ ] README for visitors: GIF, live link, how it's built {tags:docs}
+- [ ] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
 
 ## Later {#m4 status:planned}
 - [ ] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}
@@ -179,7 +179,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   Either its own view (corkboard on the office wall) or the result/stats screen showing the
   investigation path: sources requested, key rows pinned, string between them. Decide when building.
 - [ ] Notebook with pinned query results {#t34 tags:ui}
-- [ ] iPad and touch pass {tags:ui}
+- [ ] iPad and touch pass {#t59 tags:ui}
   Hover tags don't show on touch, and the on-screen keyboard can cover the report's signature line.
 - [ ] Performance pass: WASM and art loading {#t40 tags:perf}
 - [ ] Sound effects and settings (sound, motion, scanlines) {#t35 priority:low tags:audio}

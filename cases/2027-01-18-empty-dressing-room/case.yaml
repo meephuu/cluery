@@ -1,0 +1,40 @@
+id: empty-dressing-room
+number: 3
+date: 2027-01-18
+title: The Empty Dressing Room
+difficulty: 3
+concepts: [select, where, between, join]
+tagline: The star of the Vesper sang two encores and vanished. Someone wants money. Find the voice on the phone.
+
+objectives:
+  - id: plate
+    prompt: What is the plate number of the car that took her through the toll gate?
+    accept: plate
+    unlocks: [lyrebird]
+  - id: main
+    prompt: Who made the ransom call?
+    accept: name
+
+sources:
+  - id: turnpike
+    name: Bellmont Turnpike Authority
+    blurb: Toll gates on the state roads. Which plate went through which gate, when, and how it paid.
+    tables: [toll_crossings]
+  - id: motor-registry
+    name: Bellmont Motor Registry
+    blurb: Every vehicle registered in Bellmont, and who owns it.
+    tables: [vehicles]
+  - id: civic-registry
+    name: Ashbury Civic Registry
+    blurb: Who lives where, and what they do for a living.
+    tables: [residents]
+  - id: lyrebird
+    name: Lyrebird Telecom
+    blurb: Subscribers and call logs. Private lines, so it takes a warrant.
+    tables: [subscribers, calls]
+    requires_warrant: true
+
+hints:
+  - The toll log knows plates and times. The Motor Registry knows colours. Join them on the plate, then use the gate, the half hour, the colour and the cash.
+  - Find the call to 555-0186 at 01:20, then join the caller to subscribers. The name there may be false. The address can't be.
+  - Join subscribers to residents on the address. Several people live there. Only one does a job the theatre would pay for.

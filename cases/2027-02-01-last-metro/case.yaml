@@ -1,0 +1,36 @@
+id: last-metro
+number: 5
+date: 2027-02-01
+title: The Last Metro
+difficulty: 5
+concepts: [select, where, between, join, subquery, cte, window, 'null']
+tagline: Nine dinner guests, one dead host, and everybody went straight home. One of them is lying about the way.
+
+objectives:
+  - id: card
+    prompt: Which key card, other than Vail's own, opened room 508 that night?
+    accept: text
+    unlocks: [lyrebird]
+  - id: main
+    prompt: Who went back up to room 508 and killed Conrad Vail?
+    accept: name
+
+sources:
+  - id: halcyon
+    name: The Halcyon
+    blurb: The grand hotel on Exchange Square. Guest bookings, and every door a key card opened.
+    tables: [guests, key_card_log]
+  - id: art
+    name: Ashbury Rapid Transit
+    blurb: Sparrow Card holders, and every tap in and out of the metro.
+    tables: [sparrow_cards, taps]
+  - id: lyrebird
+    name: Lyrebird Telecom
+    blurb: Subscribers and tower pings. Private lines, so it takes a warrant.
+    tables: [subscribers, tower_pings]
+    requires_warrant: true
+
+hints:
+  - Every card in the key card log belongs to one room. Vail's own is the one that first opened 508 after he checked in. Whose is the other, and at what minute was it used?
+  - Compare each ping with the one before it from the same phone. LAG(pinged_at) OVER (PARTITION BY phone ORDER BY pinged_at) puts them side by side. Whose silence covers the minute the door opened?
+  - A silent phone may only be underground. Take away the suspects whose own Sparrow Card was tapped that night. Mind the cards with no holder - NOT IN never matches when the list holds a NULL.

@@ -1,0 +1,32 @@
+id: house-always-wins
+number: 4
+date: 2027-01-25
+title: The House Always Wins
+difficulty: 4
+concepts: [select, where, join, aggregate, group-by, having, distinct, in, subquery]
+tagline: An illegal betting site, six borrowed bank accounts and one person who never loses. Follow the money upstairs.
+
+objectives:
+  - id: account
+    prompt: Which bank account took in the most money from the site's players?
+    accept: text
+    unlocks: [bellmont-national]
+  - id: main
+    prompt: Who runs the Golden Magpie?
+    accept: name
+
+sources:
+  - id: golden-magpie
+    name: The Golden Magpie
+    blurb: The betting site's own database, copied from the seized server. What players paid in, and what little came back.
+    tables: [deposits, payouts]
+  - id: bellmont-national
+    name: Bellmont National Bank
+    blurb: Accounts and transactions. Private money, so it takes a warrant.
+    tables: [accounts, transactions]
+    requires_warrant: true
+
+hints:
+  - One big deposit doesn't make a big account, and neither do a lot of small ones. GROUP BY the account and SUM the amounts.
+  - The six accounts are the ones in deposits.paid_into. Look only at the transfers going out of those six, and group them by counterparty.
+  - Every one of the six pays the boss. For each counterparty, count the DISTINCT accounts paying it, and keep the one HAVING all six.

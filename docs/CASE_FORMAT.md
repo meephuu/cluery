@@ -162,7 +162,8 @@ logged and the broken case is left out. `pnpm build` leaves drafts out and fails
 
 ## Writing checklist
 
-- [ ] Briefing states the objective clearly in one sentence.
+- [ ] Briefing states the objective clearly in one sentence, on its own last line in bold. Bold nothing else:
+      the game sets bold text on a line of its own.
 - [ ] Each starting fact is in the briefing or the evidence (time, place, partial plate…).
 - [ ] Every table has a reason to exist; at least one table is a red herring or noise.
 - [ ] Data is realistic: 50 to 500 rows per table, varied names, plausible timestamps.

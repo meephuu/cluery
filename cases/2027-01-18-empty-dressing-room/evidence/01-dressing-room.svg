@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <!-- Placeholder art: a singer's dressing table with its lamps on, an empty chair, an open window, one shoe. -->
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/>
+      <feColorMatrix values="0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0.18 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="7"/></filter>
+    <radialGradient id="light" cx="0.47" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#ffe9b8" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="400" height="300" fill="#33302d"/>
+  <rect x="0" y="214" width="400" height="86" fill="#211e1c"/>
+  <rect x="106" y="24" width="168" height="140" fill="#1f1c1a" rx="4"/>
+  <rect x="128" y="46" width="124" height="108" fill="#6e6a62"/>
+  <path d="M128 154 L190 46 H214 L152 154 Z" fill="#827d74" opacity="0.6"/>
+  <circle cx="118" cy="48" r="6" fill="#fff3cf"/>
+  <circle cx="118" cy="48" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="118" cy="82" r="6" fill="#fff3cf"/>
+  <circle cx="118" cy="82" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="118" cy="116" r="6" fill="#fff3cf"/>
+  <circle cx="118" cy="116" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="118" cy="150" r="6" fill="#fff3cf"/>
+  <circle cx="118" cy="150" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="262" cy="48" r="6" fill="#fff3cf"/>
+  <circle cx="262" cy="48" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="262" cy="82" r="6" fill="#fff3cf"/>
+  <circle cx="262" cy="82" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="262" cy="116" r="6" fill="#fff3cf"/>
+  <circle cx="262" cy="116" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="262" cy="150" r="6" fill="#fff3cf"/>
+  <circle cx="262" cy="150" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="154" cy="34" r="6" fill="#fff3cf"/>
+  <circle cx="154" cy="34" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="190" cy="34" r="6" fill="#fff3cf"/>
+  <circle cx="190" cy="34" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <circle cx="226" cy="34" r="6" fill="#fff3cf"/>
+  <circle cx="226" cy="34" r="13" fill="#ffe2a0" opacity="0.35" filter="url(#glow)"/>
+  <rect x="84" y="168" width="212" height="14" fill="#544a40"/>
+  <rect x="92" y="182" width="10" height="70" fill="#40372f"/>
+  <rect x="278" y="182" width="10" height="70" fill="#40372f"/>
+  <rect x="110" y="184" width="54" height="24" fill="#4a4138"/>
+  <rect x="140" y="150" width="10" height="18" fill="#a9a294"/>
+  <rect x="156" y="156" width="16" height="12" fill="#77705f"/>
+  <rect x="226" y="146" width="8" height="22" fill="#c2bcae"/>
+  <ellipse cx="205" cy="165" rx="12" ry="4" fill="#c2bcae"/>
+  <path d="M164 190 q30 -12 60 0 l-4 34 h-52 Z" fill="#6b4a48"/>
+  <path d="M168 224 h52 v10 h-52 Z" fill="#543a38"/>
+  <path d="M172 234 l-6 46 h6 l6 -46 Z M212 234 l6 46 h-6 l-6 -46 Z" fill="#241d1a"/>
+  <rect x="316" y="40" width="64" height="120" fill="#141a1f"/>
+  <path d="M316 40 h64 v120 h-64 Z M322 46 v108 h52 v-108 Z" fill="#5b5249" fill-rule="evenodd"/>
+  <path d="M312 34 q20 60 4 142 h-14 q8 -80 0 -142 Z" fill="#7b7266"/>
+  <path d="M382 34 q-24 44 -8 142 h20 v-142 Z" fill="#7b7266"/>
+  <g stroke="#8c97a0" stroke-width="1" opacity="0.5"><path d="M332 56 l-5 20 M346 70 l-5 20 M362 52 l-5 20 M338 104 l-5 20 M358 110 l-5 20 M370 84 l-5 20"/></g>
+  <path d="M66 262 q10 -4 18 -12 l6 3 q0 8 14 11 q8 2 6 6 h-44 Z" fill="#cfd1d2"/>
+  <path d="M66 264 v14 h3 v-10 Z" fill="#aeb0b1"/>
+  <rect width="400" height="300" fill="url(#light)"/>
+  <rect width="400" height="300" filter="url(#grain)"/>
+</svg>

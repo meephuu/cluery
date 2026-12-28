@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <!-- Placeholder art: a hotel suite by daylight, two armchairs facing each other, two brandy glasses on the table. -->
+  <defs>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/>
+      <feColorMatrix values="0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0 0.6  0 0 0 0.17 0"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="1.1"/></filter>
+    <filter id="glow"><feGaussianBlur stdDeviation="7"/></filter>
+    <radialGradient id="light" cx="0.5" cy="0.25" r="0.65">
+      <stop offset="0" stop-color="#efe6cf" stop-opacity="0.36"/>
+      <stop offset="1" stop-color="#efe6cf" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="400" height="300" fill="#45413b"/>
+  <rect x="0" y="206" width="400" height="94" fill="#2f2a26"/>
+  <path d="M40 228 H360 L392 292 H8 Z" fill="#5b3f3a"/>
+  <path d="M58 234 H342 L364 284 H36 Z" fill="#6a4b44"/>
+  <rect x="140" y="34" width="120" height="128" fill="#22292f"/>
+  <path d="M140 100 h18 v-22 h16 v14 h20 v-34 h14 v28 h22 v-18 h16 v30 h14 v64 h-120 Z" fill="#161b1f"/>
+  <rect x="150" y="48" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="167" y="71" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="184" y="94" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="201" y="117" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="218" y="62" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="235" y="85" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="154" y="108" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="171" y="53" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="188" y="76" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="205" y="99" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="222" y="122" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="239" y="67" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="158" y="90" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="175" y="113" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="192" y="58" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="209" y="81" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="226" y="104" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="243" y="49" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="162" y="72" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="179" y="95" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="196" y="118" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="213" y="63" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="230" y="86" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="247" y="109" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="166" y="54" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <rect x="183" y="77" width="3" height="4" fill="#d9c587" opacity="0.75"/>
+  <path d="M136 30 h128 v136 h-128 Z M144 38 v120 h112 v-120 Z" fill="#7a6e5c" fill-rule="evenodd"/>
+  <rect x="198" y="34" width="4" height="126" fill="#7a6e5c"/>
+  <path d="M118 20 q22 80 0 190 h-26 q14 -100 0 -190 Z" fill="#6d3f3b"/>
+  <path d="M282 20 q-22 80 0 190 h26 q-14 -100 0 -190 Z" fill="#6d3f3b"/>
+  <path d="M40 160 q0 -18 18 -18 h28 q12 0 12 18 v44 h32 v34 h-90 Z" fill="#3a4a45"/>
+  <path d="M36 192 h20 v52 h-20 Z M116 200 h18 v44 h-18 Z" fill="#2e3b37"/>
+  <path d="M360 160 q0 -18 -18 -18 h-28 q-12 0 -12 18 v44 h-32 v34 h90 Z" fill="#3a4a45"/>
+  <path d="M364 192 h-20 v52 h20 Z M284 200 h-18 v44 h18 Z" fill="#2e3b37"/>
+  <ellipse cx="200" cy="214" rx="42" ry="10" fill="#8a6b4a"/>
+  <path d="M196 222 h8 v36 h-8 Z" fill="#5e4832"/>
+  <ellipse cx="200" cy="260" rx="20" ry="5" fill="#5e4832"/>
+  <path d="M176 190 q-2 14 8 16 v5 h-5 v2 h14 v-2 h-5 v-5 q10 -2 8 -16 Z" fill="#d8d8d0" opacity="0.75"/>
+  <path d="M206 190 q-2 14 8 16 v5 h-5 v2 h14 v-2 h-5 v-5 q10 -2 8 -16 Z" fill="#d8d8d0" opacity="0.75"/>
+  <path d="M207 197 q1 8 8 9 h3 q7 -1 8 -9 Z" fill="#b5762c"/>
+  <rect width="400" height="300" fill="url(#light)"/>
+  <rect width="400" height="300" filter="url(#grain)"/>
+</svg>

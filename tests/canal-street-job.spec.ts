@@ -1,29 +1,8 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
+import { openApp, runQuery } from './play'
 
 // Plays case 1, cases/2027-01-04-canal-street-job, start to finish through the real UI, the way a
 // player does, on the morning it comes out (tests/fixtures.ts).
-
-/** Types `sql` into the Query Terminal, runs it and returns the results table. */
-async function runQuery(page: Page, sql: string) {
-  const terminal = page.getByRole('dialog', { name: 'Query Terminal' })
-  const editor = terminal.getByRole('textbox', { name: 'SQL query' })
-  await editor.click()
-  await editor.press('ControlOrMeta+a')
-  await editor.press('Delete')
-  await editor.fill(sql)
-  await terminal.getByRole('button', { name: 'Run query' }).click()
-  return terminal.getByRole('table', { name: 'Query results' })
-}
-
-/** Opens an app from the bureau desktop, or brings its window to the front. */
-async function openApp(page: Page, name: string) {
-  const computer = page.getByRole('dialog', { name: 'Computer' })
-  await computer.getByRole('button', { name: new RegExp(`^${name}\\. Enter`) }).dblclick()
-  const app = page.getByRole('dialog', { name })
-  await expect(app).toBeVisible()
-  return app
-}
 
 test('the Canal Street Job can be played start to finish', async ({ page }) => {
   // Hologram boot, camera dive, warrant filing and the chief's closing beat all take a moment.
