@@ -10,55 +10,39 @@ import { BbiSeal } from './BbiSeal'
 import { formatDuration } from './closing'
 import { DeskObject } from './DeskObject'
 import { Fields, Label } from './forms'
-import { ARCHIVE_PUSHED, LAYOUT, SCENE } from './layout'
+import { LAYOUT, SCENE } from './layout'
 import { Stamp } from './paper'
 import { manilaStyle } from './textures'
 
 const art = (name: string) => `${import.meta.env.BASE_URL}art/desk/${name}.webp`
 
-/** The box where it stands on the desk, seen from above, its far side past the edge of the lamp light. */
-export function ArchiveBox({
-  onOpen,
-  away,
-  pushed,
-}: {
-  onOpen: () => void
-  away: boolean
-  /** Pushed back, out of the way of the open case file. */
-  pushed: boolean
-}) {
-  const reduce = useReducedMotion()
+/** The box where it stands on the desk, seen from above, most of it past the edge of the lamp light. */
+export function ArchiveBox({ onOpen, away }: { onOpen: () => void; away: boolean }) {
   return (
-    <motion.div
-      initial={false}
-      animate={{ y: pushed ? ARCHIVE_PUSHED : 0 }}
-      transition={reduce ? { duration: 0 } : { duration: 0.4, ease: [0.3, 0.1, 0.2, 1] }}
+    <DeskObject
+      box={LAYOUT.archive}
+      label="Look through the case archive"
+      tag="Case archive"
+      tagAt={{ x: 257, y: 340 }}
+      height={1.6}
+      onActivate={onOpen}
+      className={away ? 'opacity-0' : undefined}
     >
-      <DeskObject
-        box={LAYOUT.archive}
-        label="Look through the case archive"
-        tag="Case archive"
-        tagAt={{ x: 205, y: 340 }}
-        height={1.6}
-        onActivate={onOpen}
-        className={away ? 'opacity-0' : undefined}
+      <img
+        src={art('archive-box')}
+        alt=""
+        draggable={false}
+        className="block h-full w-full brightness-125"
+      />
+      {/* On its label. */}
+      <span
+        aria-hidden
+        className="absolute -translate-x-1/2 font-stamp text-[19px] leading-none tracking-[0.08em] text-ink/75"
+        style={{ left: 322, top: 294, scale: '1 0.85' }}
       >
-        <img
-          src={art('archive-box')}
-          alt=""
-          draggable={false}
-          className="block h-full w-full brightness-125"
-        />
-        {/* On its label. */}
-        <span
-          aria-hidden
-          className="absolute -translate-x-1/2 font-stamp text-[19px] leading-none tracking-[0.08em] text-ink/75"
-          style={{ left: 272, top: 294, scale: '1 0.85' }}
-        >
-          ARCHIVE
-        </span>
-      </DeskObject>
-    </motion.div>
+        ARCHIVE
+      </span>
+    </DeskObject>
   )
 }
 

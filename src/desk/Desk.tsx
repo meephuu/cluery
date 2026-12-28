@@ -496,7 +496,6 @@ function CaseDesk({
               <ArchiveBox
                 onOpen={loading === 'loading' ? () => onWant('archive') : openBox}
                 away={boxAway}
-                pushed={caseOpen}
               />
               <Computer
                 current={current}

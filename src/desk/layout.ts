@@ -24,16 +24,13 @@ export const LAYOUT = {
   newspaper: { x: 1200, y: 660, width: 430, height: 330, rotate: -6 },
   /** Right of the computer. */
   ashtray: { x: 1466, y: 380, width: 128, height: 128 },
-  /** The case archive: a box of files in the top left corner, above the case folders, half past the scene's edge. */
-  archive: { x: -88, y: -179, width: 514, height: 335 },
+  /** The case archive: a box of files above the case folders, most of it past the scene's top edge. */
+  archive: { x: 0, y: -289, width: 614, height: 335 },
   /** The chief's welcome memo (how to play), above the ashtray: the shape of a held sheet. */
   welcome: { x: 1470, y: 204, width: 104, height: 133.5, rotate: 4 },
   /** A pocket reporter's pad, lying open under the computer. The player can move it about. */
   notebook: { x: 905, y: 578, width: 200, height: 300, rotate: -7 },
 } satisfies Record<string, Box>
-
-/** How far the archive box is pushed back once the case file is open, clear of its open cover. */
-export const ARCHIVE_PUSHED = -101
 
 /**
  * An A4 document (the briefing, a warrant, the case report, the chief's memo) is the size of the case

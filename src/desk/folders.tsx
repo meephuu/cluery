@@ -51,7 +51,7 @@ export function FolderCover({
   const cold = current.status === 'ready' && current.kind === 'cold'
   return (
     <div className="absolute inset-0">
-      {/* Tab, to the right of the archive box that stands over the folder's corner */}
+      {/* Tab */}
       <div
         className="absolute top-0 left-[222px] flex items-center px-5 font-typewriter text-[15px] tracking-[0.2em] text-ink/80"
         style={{
@@ -205,7 +205,7 @@ export function WeeklyFolder({
   )
   return (
     <motion.div
-      initial={arriving && !reduce ? { x: -240, y: -140, rotate: -6, opacity: 0 } : false}
+      initial={arriving && !reduce ? { x: -150, y: -200, rotate: -6, opacity: 0 } : false}
       animate={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
       transition={{ duration: 0.55, ease: [0.2, 0.7, 0.2, 1] }}
     >

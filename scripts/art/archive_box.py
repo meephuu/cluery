@@ -144,7 +144,7 @@ def frame(loc, at, lens, size, shift=(0, 0), crop=None):
 
 def desk():
     """From above, as the desk is seen: the player sits towards -Y, so the front wall shows a little.
-    It is wider and less deep than up close: it stands across the top of the case folder."""
+    It is wider and less deep than up close: it stands along the top of the case folders."""
     world(0.12)
     card, band, white = board(), tinted((0.22, 0.035, 0.028), 0.12), tinted((0.78, 0.73, 0.62), 0.05)
     shell(card, band, True, white)
@@ -153,8 +153,8 @@ def desk():
     warm("AREA", (4, -14, 14), (0, 0, 1), 1300, 8)
     # Straight down, but standing off towards the player and to the right: shifted, not turned.
     cam = (5, -17, 46)
-    size = (1700, 1516)
-    lens = 100 * 1516 / 1700
+    size = (2000, 1516)
+    lens = 100 * 1516 / 2000
     unit = lens / 36 / 46  # how much of the picture's longer side one unit takes, on the floor
     top = 46 / (46 - H)
     mid = (-cam[0] * (1 + top) / 2, -cam[1] * (1 + top) / 2)
@@ -207,7 +207,7 @@ def close(front_only):
 
 
 # The box is wider and less deep on the desk than up close.
-SIZES = {"desk": (12.8, 6.7), "back": (W, D), "front": (W, D)}
+SIZES = {"desk": (15.3, 6.7), "back": (W, D), "front": (W, D)}
 LAYERS = {"desk": desk, "back": lambda: close(False), "front": lambda: close(True)}
 
 
