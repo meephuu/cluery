@@ -151,8 +151,9 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Put the code on GitHub {#t56 priority:high tags:setup}
 - [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
 - [ ] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
-- [ ] Save progress per case in localStorage {#t25 priority:high tags:state}
-  A reload loses the report, warrants, received tables and verdicts for now.
+- [x] Save progress per case in localStorage {#t25 priority:high tags:state}
+  A reload brings the desk back as it was: report, warrants, tables, windows and papers. "Start over" on the
+  open folder clears one case. Time on the case counts only while the game is in view.
 - [ ] Coffee mug hint system {#t28 priority:high tags:ui}
   Each hint is a sip; the coffee level shows hints left. The hints are already written in each case.
 - [ ] Onboarding for first-time players (short how-to-play) {#t39 priority:high tags:ui}

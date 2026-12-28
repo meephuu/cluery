@@ -1,8 +1,15 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
-import { useCurrentCase } from '../case/load'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCurrentCase, type CurrentCase } from '../case/load'
 import { FILING_MS } from '../investigation/investigation'
 import { InvestigationProvider } from '../investigation/InvestigationProvider'
+import {
+  clearProgress,
+  readProgress,
+  saveProgress,
+  usePlayClock,
+  useSaveProgress,
+} from '../state/progress'
 import { CaseClosed } from './CaseClosed'
 import { ACCEPTED_BEAT_MS, MEMO_AFTER_MS, REDUCED, STAMP_AT_S } from './closing'
 import { CaseReport } from './CaseReport'
@@ -61,24 +68,61 @@ function measureInScene(el: HTMLElement | null, scene: HTMLElement | null): Box 
   }
 }
 
-/** The detective's desk: the whole game's main screen. */
+/**
+ * The detective's desk: the whole game's main screen. It is laid out afresh for each case, as the player left
+ * that case, and again when they start one over.
+ */
 export function Desk() {
   const current = useCurrentCase()
+  const caseId = current.status === 'ready' ? current.bundle.id : undefined
+  const [attempt, setAttempt] = useState(0)
+  /** The folder was clicked while the case was still loading: it opens when the case arrives. */
+  const [wanted, setWanted] = useState(false)
+  return (
+    <CaseDesk
+      key={`${caseId ?? ''}#${attempt}`}
+      current={current}
+      again={attempt > 0}
+      wanted={wanted}
+      onWant={() => setWanted(true)}
+      onStartOver={() => {
+        if (caseId) clearProgress(caseId)
+        setWanted(false)
+        setAttempt((n) => n + 1)
+      }}
+    />
+  )
+}
+
+function CaseDesk({
+  current,
+  again,
+  wanted,
+  onWant,
+  onStartOver,
+}: {
+  current: CurrentCase
+  /** The player has just started the case over. */
+  again: boolean
+  wanted: boolean
+  onWant: () => void
+  onStartOver: () => void
+}) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
-  const desktop = useDesktop()
+  /** The desk as the player left it, if they've been on this case before. */
+  const [saved] = useState(() => readProgress(bundle?.id).desk)
   const reduce = useReducedMotion()
   // The chief only gets the report once the pen has written the signature.
   const report = useCaseReport(bundle, reduce ? 0 : REPORT_FILING_MS + SIGN_MS)
   const fit = useFit()
   /** The part of the scene the window shows, in scene units: wider or taller than 16:9 shows more desk. */
   const seen = { width: fit.width / fit.scale, height: fit.height / fit.scale }
+  const desktop = useDesktop(bundle?.id, seen)
   /** Diving in, the camera grows the hologram until it covers the whole window, edge to edge. */
   const computerCamera = cameraCover(HOLOGRAM_PANEL, seen)
   const [view, setView] = useState<View>('desk')
-  /** Opening the case file starts the game: from then on it lies open on the desk and stays open. */
-  const [caseOpen, setCaseOpen] = useState(false)
   /** The computer starts switched off: its hologram first rises when the player uses it. */
-  const [computerOn, setComputerOn] = useState(false)
+  const [computerOn, setComputerOn] = useState(saved?.computerOn ?? false)
   /** The computer is lighting up on the desk; the camera dives in when it's done. */
   const [poweringUp, setPoweringUp] = useState(false)
   const powerTimer = useRef<number | undefined>(undefined)
@@ -90,15 +134,21 @@ export function Desk() {
   const penRef = useRef<HTMLButtonElement>(null)
   const frontRef = useRef<HTMLDivElement>(null)
   /** Where the folder lay on screen when picked up, in scene units: the open one slides from there. */
-  const [folderFrom, setFolderFrom] = useState<Box>(LAYOUT.weeklyFolder)
+  const [folderFrom, setFolderFrom] = useState<Box>(saved?.folderFrom ?? LAYOUT.weeklyFolder)
   /** Where the notebook lies now: the player can move it, and the case papers can't be dropped on it. */
-  const [notebookAt, setNotebookAt] = useState<Box>(LAYOUT.notebook)
-  /** When the player opened the case file, for the time on the case. */
-  const [openedAt, setOpenedAt] = useState<number | undefined>(undefined)
+  const [notebookAt, setNotebookAt] = useState<Box>(saved?.notebookAt ?? LAYOUT.notebook)
+  /**
+   * When the player opened the case file. Opening it starts the game: from then on it lies open on the desk
+   * and stays open.
+   */
+  const [openedAt, setOpenedAt] = useState(saved?.openedAt)
+  const caseOpen = openedAt !== undefined
+  /** The case was solved on an earlier visit: it is closed already, with nothing to play out. */
+  const [solvedBefore] = useState(report.status === 'accepted')
   /** The case is solved and its folder stamped CLOSED. */
-  const [caseClosed, setCaseClosed] = useState(false)
+  const [caseClosed, setCaseClosed] = useState(solvedBefore)
   /** The open case file lies shut on the desk: the player can shut it, it shuts on solving, and it opens again. */
-  const [folderShut, setFolderShut] = useState(false)
+  const [folderShut, setFolderShut] = useState(saved?.folderShut ?? false)
   /**
    * The pen has left the desk for the case report: from lifting off (once its cap is off) until it has
    * flown back. Its cap waits on the desk meanwhile.
@@ -121,9 +171,23 @@ export function Desk() {
 
   const openCase = () => {
     setFolderFrom(measureInScene(folderRef.current, frontRef.current) ?? LAYOUT.weeklyFolder)
-    setCaseOpen(true)
     setOpenedAt(Date.now())
   }
+  const { status: loading } = current
+  useEffect(() => {
+    if (wanted && loading !== 'loading' && !caseOpen) openCase()
+  }, [wanted, loading, caseOpen])
+  // Started over: the keyboard is on the folder, ready to open it.
+  useEffect(() => {
+    if (again) folderRef.current?.focus({ preventScroll: true })
+  }, [again])
+
+  const progress = useMemo(
+    () => ({ openedAt, folderFrom, folderShut, computerOn, notebookAt }),
+    [openedAt, folderFrom, folderShut, computerOn, notebookAt],
+  )
+  useSaveProgress(bundle?.id, 'desk', progress)
+  usePlayClock(bundle?.id, caseOpen && report.status !== 'accepted')
   const goToComputer = () => {
     if (poweringUp) return
     returnFocus.current = document.activeElement as HTMLElement | null
@@ -185,12 +249,15 @@ export function Desk() {
 
   // Accepted: the report stays up a moment, then goes down; the folder shuts, CLOSED slams onto it, and
   // the chief's memo comes in. Started once per case; only leaving the desk cancels it.
-  const closing = useRef<string | undefined>(undefined)
+  const closing = useRef(solvedBefore ? bundle?.id : undefined)
   const closingTimers = useRef<number[]>([])
   useEffect(() => () => closingTimers.current.forEach((t) => window.clearTimeout(t)), [])
   useEffect(() => {
     if (report.status !== 'accepted' || !bundle || closing.current === bundle.id) return
     closing.current = bundle.id
+    // Left before this has played out, the player comes back to a shut folder.
+    const { desk } = readProgress(bundle.id)
+    if (desk) saveProgress(bundle.id, { desk: { ...desk, folderShut: true } })
     const beat = reduce ? REDUCED.acceptedBeatMs : ACCEPTED_BEAT_MS
     const memo = reduce ? REDUCED.memoAfterMs : MEMO_AFTER_MS
     closingTimers.current.push(
@@ -210,7 +277,8 @@ export function Desk() {
   return (
     <InvestigationProvider
       bundle={bundle}
-      active={view === 'computer'}
+      // Left switched on, the computer still shows the player's tables from the desk.
+      active={view === 'computer' || (saved?.computerOn ?? false)}
       solved={report.status === 'accepted'}
       filingMs={reduce ? 0 : FILING_MS}
     >
@@ -230,6 +298,7 @@ export function Desk() {
                     bundle={bundle}
                     openedAt={openedAt}
                     closedAt={report.acceptedAt}
+                    playedMs={readProgress(bundle.id).playedMs}
                     seen={seen}
                   />
                 )}
@@ -310,7 +379,12 @@ export function Desk() {
               <Ashtray />
               <Notebook at={notebookAt} onMove={setNotebookAt} />
               <StoryFolder />
-              <WeeklyFolder ref={folderRef} current={current} onOpen={openCase} hidden={caseOpen} />
+              <WeeklyFolder
+                ref={folderRef}
+                current={current}
+                onOpen={loading === 'loading' ? onWant : openCase}
+                hidden={caseOpen}
+              />
               <Computer
                 current={current}
                 desktop={desktop}
@@ -330,7 +404,12 @@ export function Desk() {
                 from={folderFrom}
                 taken={[notebookAt]}
                 shut={folderShut}
-                closed={caseClosed ? { delay: reduce ? REDUCED.stampAtS : STAMP_AT_S } : undefined}
+                settled={saved?.openedAt !== undefined}
+                closed={
+                  caseClosed
+                    ? { delay: reduce ? REDUCED.stampAtS : STAMP_AT_S, settled: solvedBefore }
+                    : undefined
+                }
                 onShut={() => {
                   setFolderShut(true)
                   // Shutting it up close puts it back down on the desk.
@@ -339,6 +418,7 @@ export function Desk() {
                 onReopen={() => setFolderShut(false)}
                 expanded={view === 'folder'}
                 onExpand={readFolder}
+                onStartOver={bundle && onStartOver}
               />
             )}
             {/* The lamp light belongs to the desk, so it moves with the camera. Up close the screen is all

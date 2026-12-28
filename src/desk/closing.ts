@@ -24,6 +24,21 @@ export function formatDuration(ms: number): string {
   return `${s} s`
 }
 
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+
+/**
+ * When the file was opened and closed: clock times, with the day too if the case took more than one:
+ * `Mon 4 Jan, 09:41`.
+ */
+export function openAndClose(openedAt: number, closedAt: number): [string, string] {
+  const [a, b] = [new Date(openedAt), new Date(closedAt)]
+  if (a.toDateString() === b.toDateString()) return [clockTime(openedAt), clockTime(closedAt)]
+  const full = (d: Date) =>
+    `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}, ${clockTime(d.getTime())}`
+  return [full(a), full(b)]
+}
+
 /** A clock time on the player's own clock, 24-hour: `09:41`. */
 export function clockTime(at: number): string {
   const d = new Date(at)

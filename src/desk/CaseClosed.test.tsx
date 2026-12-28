@@ -37,6 +37,7 @@ describe('CaseClosed', () => {
           bundle={BUNDLE}
           openedAt={openedAt}
           closedAt={closedAt}
+          playedMs={8 * 60_000 + 5_000}
           seen={{ width: 1600, height: 900 }}
         />
       </InvestigationContext>,
@@ -46,7 +47,7 @@ describe('CaseClosed', () => {
     expect(memo).toHaveTextContent('The file on The Test is closed')
     expect(memo).toHaveTextContent('File opened09:41')
     expect(memo).toHaveTextContent('File closed09:55')
-    expect(memo).toHaveTextContent('Time on the case14 min 02 s')
+    expect(memo).toHaveTextContent('Time on the case8 min 05 s')
     expect(memo).toHaveTextContent('Queries run9')
   })
 
@@ -57,6 +58,7 @@ describe('CaseClosed', () => {
           bundle={BUNDLE}
           openedAt={undefined}
           closedAt={undefined}
+          playedMs={undefined}
           seen={{ width: 1600, height: 900 }}
         />
       </InvestigationContext>,

@@ -93,7 +93,7 @@ export function devCaseChoice(): string | undefined {
   }
 }
 
-/** Dev only: play `caseId` from now on (undefined: back to picking by date), starting afresh. */
+/** Dev only: play `caseId` from now on (undefined: back to picking by date). Its saved progress comes with it. */
 export function chooseDevCase(caseId: string | undefined): void {
   try {
     if (caseId === undefined) window.localStorage.removeItem(DEV_CASE_KEY)

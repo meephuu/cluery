@@ -11,6 +11,7 @@ import Markdown from 'react-markdown'
 import { caseLabel, type CurrentCase } from '../case/load'
 import type { CaseBundle, EvidenceItem } from '../case/types'
 import { useInvestigation, type Investigation } from '../investigation/investigation'
+import { readProgress, saveProgress, useSaveProgress } from '../state/progress'
 import { FolderCover } from './folders'
 import { ASSIGNED_BY, longDate } from './bureau'
 import { Fields, Label, Letterhead } from './forms'
@@ -26,6 +27,7 @@ import {
   type Box,
 } from './layout'
 import { Stamp } from './paper'
+import { StartOverSlip } from './StartOver'
 import { manilaStyle, paperStyle } from './textures'
 import { WarrantPaper } from './Warrant'
 import { EvidenceContent } from './Evidence'
@@ -79,10 +81,12 @@ export function OpenCaseFolder({
   taken = [],
   shut = false,
   closed,
+  settled = false,
   onShut,
   onReopen,
   expanded = false,
   onExpand,
+  onStartOver,
 }: {
   current: CurrentCase
   from: Box
@@ -91,7 +95,9 @@ export function OpenCaseFolder({
   /** The folder is shut on the desk. */
   shut?: boolean
   /** The case is solved: the cover carries the CLOSED stamp, which lands `delay` seconds after it shows. */
-  closed?: { delay: number }
+  closed?: { delay: number; settled?: boolean }
+  /** It was open before the player came back to the desk: it lies there as they left it, without opening again. */
+  settled?: boolean
   /** The player shuts the open folder. */
   onShut?: () => void
   /** The player opens the shut folder again. */
@@ -100,17 +106,27 @@ export function OpenCaseFolder({
   expanded?: boolean
   /** The player asks to see the whole open folder up close. */
   onExpand?: () => void
+  /** The player throws away what they did on the case, to start it over. */
+  onStartOver?: () => void
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const present = useIsPresent()
   /** The cover has finished opening: the papers may now be dragged over it. */
-  const [coverOpen, setCoverOpen] = useState(false)
+  const [coverOpen, setCoverOpen] = useState(settled && !shut)
   /** Closing: the papers are back in the folder, so the cover can shut over them. */
-  const [homed, setHomed] = useState(false)
+  const [homed, setHomed] = useState(settled && shut)
   const region = useRef<HTMLDivElement>(null)
 
-  // The desk folder that was clicked is gone, so keyboard focus moves into the open file.
-  useEffect(() => region.current?.focus({ preventScroll: true }), [])
+  /** The player asked to start over: the slip asks if they're sure. */
+  const [asking, setAsking] = useState(false)
+  const startOver = useRef<HTMLButtonElement>(null)
+
+  // The desk folder that was clicked is gone, so keyboard focus moves into the open file. A file that was
+  // open all along takes no focus.
+  const [cameBack] = useState(settled)
+  useEffect(() => {
+    if (!cameBack) region.current?.focus({ preventScroll: true })
+  }, [cameBack])
 
   const closing = !present || shut
   const [wasClosing, setWasClosing] = useState(closing)
@@ -130,8 +146,10 @@ export function OpenCaseFolder({
 
   const reopen = useRef<HTMLButtonElement>(null)
   // Shutting it leaves the keyboard on the folder, ready to open it again.
+  const wasShut = useRef(cameBack && shut)
   useEffect(() => {
-    if (shut) reopen.current?.focus({ preventScroll: true })
+    if (shut && !wasShut.current) reopen.current?.focus({ preventScroll: true })
+    wasShut.current = shut
   }, [shut])
 
   return (
@@ -144,7 +162,7 @@ export function OpenCaseFolder({
       aria-label={bundle ? `Case file: ${bundle.title}` : 'Weekly case file'}
       style={placeOver(from)}
       variants={stay}
-      initial="closed"
+      initial={settled ? false : 'closed'}
       animate={shut ? 'closed' : 'open'}
       exit="closed"
       onClick={(e) => e.stopPropagation()}
@@ -226,6 +244,30 @@ export function OpenCaseFolder({
         >
           close the file ↶
         </button>
+      )}
+
+      {/* Between the two, for a case already worked on: throws it all away, after asking. */}
+      {!shut && coverOpen && onStartOver && (
+        <button
+          ref={startOver}
+          type="button"
+          aria-label={bundle ? `Start the case over: ${bundle.title}` : 'Start the case over'}
+          className="absolute cursor-pointer rounded-[3px] border-0 bg-transparent px-1 py-2 font-typewriter text-[13px] tracking-[0.08em] whitespace-nowrap text-ink/45 outline-none [writing-mode:vertical-rl] hover:text-ink/75 focus-visible:text-ink/75 focus-visible:ring-4 focus-visible:ring-amber-200/60"
+          style={{ right: 'calc(100% + 29px)', bottom: 184, zIndex: 2, rotate: '180deg' }}
+          onClick={() => setAsking(true)}
+        >
+          start over ⟲
+        </button>
+      )}
+      {asking && !shut && onStartOver && (
+        <StartOverSlip
+          title={bundle?.title ?? 'this case'}
+          onKeep={() => {
+            setAsking(false)
+            startOver.current?.focus({ preventScroll: true })
+          }}
+          onStartOver={onStartOver}
+        />
       )}
 
       {shut && onReopen && (
@@ -384,7 +426,11 @@ function PaperPile({
    * Bottom of the pile first: the small papers (the evidence list and the case card) start on top of the
    * briefing. Papers that arrive later go on top.
    */
-  const [placed, setOrder] = useState<PaperId[]>(['briefing', 'evidence', 'card'])
+  const [saved] = useState(() => readProgress(bundle?.id))
+  const [placed, setOrder] = useState<PaperId[]>(
+    saved.paperOrder ?? ['briefing', 'evidence', 'card'],
+  )
+  useSaveProgress(bundle?.id, 'paperOrder', placed)
   const onTopOf = (o: PaperId[]) => {
     const fresh = papers.filter((p) => !o.includes(p.id))
     return [
@@ -393,16 +439,23 @@ function PaperPile({
       ...fresh.filter((p) => !p.under).map((p) => p.id),
     ]
   }
-  const order = onTopOf(placed)
+  const order = onTopOf(placed).filter((id) => papers.some((p) => p.id === id))
   /** Each paper's offset from its starting spot, in folder units. Set directly while dragging. */
   const [positions] = useState(() => new Map<PaperId, Position>())
   const positionOf = (id: PaperId): Position => {
     let pos = positions.get(id)
     if (!pos) {
-      pos = { x: motionValue(0), y: motionValue(0) }
+      const at = saved.paperSpots?.[id]
+      pos = { x: motionValue(at?.x ?? 0), y: motionValue(at?.y ?? 0) }
       positions.set(id, pos)
     }
     return pos
+  }
+  const caseId = bundle?.id
+  /** Saves where a paper was put down. */
+  const keepSpot = (id: PaperId, at: Offset) => {
+    if (caseId)
+      saveProgress(caseId, { paperSpots: { ...readProgress(caseId).paperSpots, [id]: at } })
   }
   const [dragging, setDragging] = useState<PaperId | null>(null)
   /** The paper being dragged is over a taken part of the desk: dropping it there sends it back. */
@@ -427,6 +480,7 @@ function PaperPile({
     const tucks = new Map(JSON.parse(tuckKey) as [PaperId, Offset][])
     if (home) {
       for (const [id, pos] of positions) slideTo(pos, tucks.get(id) ?? { x: 0, y: 0 })
+      if (caseId && readProgress(caseId).paperSpots) saveProgress(caseId, { paperSpots: undefined })
     } else if (wasHome.current) {
       for (const id of tucks.keys()) {
         const pos = positions.get(id)
@@ -434,7 +488,7 @@ function PaperPile({
       }
     }
     wasHome.current = home
-  }, [home, positions, tuckKey])
+  }, [home, positions, tuckKey, caseId])
 
   /**
    * How screen pixels map to this folder's units (the stage and the folder are scaled, the folder turned),
@@ -528,6 +582,7 @@ function PaperPile({
       setDragging(null)
       setBlocked(false)
       if (!free) slideTo(pos, lastFree)
+      if (moved) keepSpot(id, lastFree)
     }
     el.setPointerCapture(e.pointerId)
     el.addEventListener('pointermove', move)
@@ -562,7 +617,9 @@ function PaperPile({
         g.box.bottom + d.y <= window.innerHeight
       if (!inside || !g.isFree(d.x, d.y)) return
       const pos = positionOf(id)
-      slideTo(pos, { x: pos.x.get() + m.x, y: pos.y.get() + m.y })
+      const to = { x: pos.x.get() + m.x, y: pos.y.get() + m.y }
+      slideTo(pos, to)
+      keepSpot(id, to)
     }
   }
 

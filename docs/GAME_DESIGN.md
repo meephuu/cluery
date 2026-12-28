@@ -58,6 +58,9 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
 **Scoring / stats** (no leaderboard at first, saved in the browser)
 
 - Solved or not, time taken, number of queries run, hints used, wrong submissions.
+- Time taken counts only while the game is in view, so a case can be played over a few days.
+- Progress is saved per case: coming back, the desk is as the player left it. "Start over" on the open folder
+  clears that case, after asking.
 - Streak of consecutive weeks solved.
 - A **shareable result card** with no spoilers, e.g.
   `Cluery #042  CLOSED  14:02  9 queries  1 coffee`.

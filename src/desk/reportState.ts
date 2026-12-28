@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { CaseBundle, CaseObjective } from '../case/types'
 import { checkAnswer } from '../lib/answers'
+import { readProgress, useSaveProgress } from '../state/progress'
 
 /** Where the case report stands. */
 export type ReportStatus =
@@ -24,31 +25,35 @@ export const mainObjective = (bundle: CaseBundle | undefined): CaseObjective | u
 
 /**
  * The case report's state: the answer written on it, the signature, and what the chief made of it.
- * It lives in the desk, so putting the form down and picking it up again keeps everything.
+ * It lives in the desk, so putting the form down and picking it up again keeps everything, and it is saved
+ * with the case's progress. The desk mounts afresh for each case, which brings that case's own form.
  */
 export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_FILING_MS) {
-  const [answer, setAnswerText] = useState('')
-  const [signed, setSigned] = useState(false)
-  const [status, setStatus] = useState<ReportStatus>('draft')
+  const [saved] = useState(() => readProgress(bundle?.id).report)
+  const [answer, setAnswerText] = useState(saved?.answer ?? '')
+  const [signed, setSigned] = useState(saved?.signed ?? false)
+  const [status, setStatus] = useState<ReportStatus>(saved?.status ?? 'draft')
   /** Wrong answers filed, for the case's stats (#t26). Unreadable ones don't count. */
-  const [wrong, setWrong] = useState(0)
+  const [wrong, setWrong] = useState(saved?.wrong ?? 0)
   /** When the chief accepted it (ms since the epoch): the case was solved then. */
-  const [acceptedAt, setAcceptedAt] = useState<number | undefined>(undefined)
+  const [acceptedAt, setAcceptedAt] = useState<number | undefined>(saved?.acceptedAt)
   const timer = useRef<number | undefined>(undefined)
-
-  const [caseId, setCaseId] = useState(bundle?.id)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  // A new case brings a blank form.
-  if (caseId !== bundle?.id) {
-    setCaseId(bundle?.id)
-    setAnswerText('')
-    setSigned(false)
-    setStatus('draft')
-    setWrong(0)
-    setAcceptedAt(undefined)
-  }
+  // Left while the chief has it, the report comes back unsigned, ready to file again.
+  const filing = status === 'filing'
+  const progress = useMemo(
+    () => ({
+      answer,
+      signed: signed && !filing,
+      status: filing ? ('draft' as const) : status,
+      wrong,
+      acceptedAt,
+    }),
+    [answer, signed, filing, status, wrong, acceptedAt],
+  )
+  useSaveProgress(bundle?.id, 'report', progress)
 
   const setAnswer = useCallback((text: string) => {
     setAnswerText(text)

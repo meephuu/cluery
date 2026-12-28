@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { caseLabel } from '../case/load'
 import type { CaseBundle } from '../case/types'
 import { useInvestigation } from '../investigation/investigation'
-import { clockTime, formatDuration } from './closing'
+import { formatDuration, openAndClose } from './closing'
 import { Fields, Label, Letterhead } from './forms'
 import { SCENE, SHEET_HELD, type Box } from './layout'
 import { RoundStamp } from './paper'
@@ -24,6 +24,7 @@ export function CaseClosed({
   bundle,
   openedAt,
   closedAt,
+  playedMs,
   seen,
 }: {
   bundle: CaseBundle
@@ -31,6 +32,8 @@ export function CaseClosed({
   openedAt: number | undefined
   /** When the chief accepted the report. */
   closedAt: number | undefined
+  /** Time spent on the case with the game in view: breaks don't count. */
+  playedMs: number | undefined
   /** The part of the scene the window shows, in scene units: the memo slides in from past its corner. */
   seen: { width: number; height: number }
 }) {
@@ -40,7 +43,8 @@ export function CaseClosed({
 
   useEffect(() => sheet.current?.focus({ preventScroll: true }), [])
 
-  const timed = openedAt !== undefined && closedAt !== undefined
+  const [opened, closed] =
+    openedAt !== undefined && closedAt !== undefined ? openAndClose(openedAt, closedAt) : ['—', '—']
   const edge = { x: (seen.width - SCENE.width) / 2, y: (seen.height - SCENE.height) / 2 }
   const away = {
     x: -(MEMO_BOX.x + MEMO_BOX.width + edge.x + 120),
@@ -103,9 +107,9 @@ export function CaseClosed({
           className="mt-1.5 grid-cols-[160px_1fr]! border-t border-ink/20 pt-2 text-[14px]"
           gap="gap-y-1.5"
           rows={[
-            ['File opened', timed ? clockTime(openedAt) : '—'],
-            ['File closed', timed ? clockTime(closedAt) : '—'],
-            ['Time on the case', timed ? formatDuration(closedAt - openedAt) : '—'],
+            ['File opened', opened],
+            ['File closed', closed],
+            ['Time on the case', playedMs === undefined ? '—' : formatDuration(playedMs)],
             ['Queries run', String(queriesRun)],
           ]}
         />

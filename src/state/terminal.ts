@@ -12,6 +12,8 @@ interface TerminalStore {
   history: Record<string, string[]>
   /** Keep a query in the case's history (moving it to the top if it's there already). */
   remember(caseId: string, query: string): void
+  /** Drop a case's history: the player starts it over. */
+  forget(caseId: string): void
 }
 
 /** The Query Terminal's saved state: the suggestions setting and each case's query history. */
@@ -29,6 +31,11 @@ export const useTerminalStore = create<TerminalStore>()(
           return { history: { ...history, [caseId]: [text, ...kept].slice(0, HISTORY_LIMIT) } }
         })
       },
+      forget: (caseId) =>
+        set(({ history }) => {
+          const { [caseId]: _, ...rest } = history
+          return { history: rest }
+        }),
     }),
     { name: 'cluery:terminal', version: 1 },
   ),

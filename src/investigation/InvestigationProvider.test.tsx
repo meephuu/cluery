@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { describe, expect, it } from 'vitest'
 import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
 import type { SqlClient } from '../sql'
+import { readProgress, saveProgress } from '../state/progress'
 import { WARRANT_JUDGE } from '../world/organisations'
 import { useInvestigation, type Investigation } from './investigation'
 import { InvestigationProvider } from './InvestigationProvider'
@@ -162,6 +163,58 @@ describe('InvestigationProvider: the bureau', () => {
       s.startsWith('INSERT INTO warrants') ? 'insert' : s.slice(13, 21),
     )
     expect(order.indexOf('insert')).toBeGreaterThan(order.indexOf('warrants'))
+  })
+})
+
+describe('InvestigationProvider: coming back to a case', () => {
+  const grantedAt = '2027-01-04 09:30:00'
+
+  it('brings back the warrants and received tables, once each', async () => {
+    saveProgress(BUNDLE.id, {
+      investigation: {
+        tables: ['rentals', 'no_longer_in_the_case'],
+        warrants: [{ source: 'quickline', grantedAt }],
+        checkpoints: { plate: { status: 'granted', wrong: 2, grantedAt } },
+        queriesRun: 5,
+      },
+    })
+    const { investigation, db } = setup(true)
+    expect(investigation().isLocked(BUNDLE.sources[1]!)).toBe(false)
+    expect(investigation().queriesRun).toBe(5)
+    expect(investigation().checkpoints.plate).toMatchObject({ status: 'granted', wrong: 2 })
+    await waitFor(() =>
+      expect(investigation().requests.rentals).toMatchObject({ status: 'received', rowCount: 3 }),
+    )
+
+    // Asking again for what is already there changes nothing.
+    act(() => investigation().request('quickline', 'rentals'))
+    act(() => investigation().grantWarrant('quickline'))
+    await act(() => Promise.resolve())
+    const all = db.scripts.join('\n')
+    expect(all.match(/CREATE TABLE rentals/g)).toHaveLength(1)
+    expect(all.match(/INSERT INTO warrants/g)).toHaveLength(1)
+    // The warrant keeps the time the judge signed it.
+    expect(all).toContain(`'${grantedAt}'`)
+  })
+
+  it('saves what the player does as they go', async () => {
+    const { investigation } = setup(true)
+    act(() => investigation().grantWarrant('quickline'))
+    act(() => investigation().request('quickline', 'rentals'))
+    act(() => investigation().countQuery())
+    await waitFor(() =>
+      expect(readProgress(BUNDLE.id).investigation).toMatchObject({
+        tables: ['rentals'],
+        warrants: [{ source: 'quickline' }],
+        queriesRun: 1,
+      }),
+    )
+  })
+
+  it('saves nothing for a case the player has not touched', async () => {
+    const { investigation } = setup(true)
+    await waitFor(() => expect(investigation().requests.warrants?.status).toBe('received'))
+    expect(readProgress(BUNDLE.id).investigation?.tables ?? []).toEqual([])
   })
 })
 

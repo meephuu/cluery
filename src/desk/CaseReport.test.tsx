@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
 import { hashAnswer, normaliseAnswer } from '../lib/answers'
+import { readProgress } from '../state/progress'
 import { CaseReport } from './CaseReport'
 import { useCaseReport, type CaseReportState } from './reportState'
 
@@ -43,20 +44,46 @@ beforeAll(async () => {
   }
 })
 
-function setup() {
+function setup(filingMs = 0) {
   const seen: { state?: CaseReportState } = {}
   function Harness() {
-    const state = useCaseReport(bundle, 0)
+    const state = useCaseReport(bundle, filingMs)
     seen.state = state
     return <CaseReport bundle={bundle} state={state} seen={{ width: 1600, height: 900 }} />
   }
-  render(<Harness />)
-  return { user: userEvent.setup(), seen }
+  const { unmount } = render(<Harness />)
+  return { user: userEvent.setup(), seen, unmount }
 }
 
 const answerBox = () => screen.getByRole('textbox', { name: /finding/i })
 const signButton = () => screen.getByRole('button', { name: /sign here/i })
 const verdict = () => screen.getByRole('status')
+
+describe('CaseReport: coming back to a case', () => {
+  it('keeps the written answer and the wrong ones counted', async () => {
+    const first = setup()
+    await first.user.type(answerBox(), 'Somebody Else')
+    await first.user.click(signButton())
+    await waitFor(() => expect(first.seen.state?.status).toBe('returned'))
+    first.unmount()
+
+    const { seen } = setup()
+    expect(answerBox()).toHaveValue('Somebody Else')
+    expect(seen.state).toMatchObject({ status: 'returned', wrong: 1, signed: true })
+  })
+
+  it('comes back unsigned if the player left while the chief had it', async () => {
+    const { user, seen } = setup(60_000)
+    await user.type(answerBox(), 'Nora Quill')
+    await user.click(signButton())
+    expect(seen.state?.status).toBe('filing')
+    expect(readProgress('test-case').report).toMatchObject({
+      answer: 'Nora Quill',
+      signed: false,
+      status: 'draft',
+    })
+  })
+})
 
 describe('CaseReport', () => {
   it("asks the case's main question, not the checkpoint", () => {

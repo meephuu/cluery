@@ -38,8 +38,11 @@ export function FolderCover({
   closed,
 }: {
   current: CurrentCase
-  /** The case is solved: CLOSED slams onto the cover, `delay` seconds after this first shows. */
-  closed?: { delay: number }
+  /**
+   * The case is solved: CLOSED slams onto the cover, `delay` seconds after this first shows. `settled`: it
+   * was stamped on an earlier visit and simply lies there.
+   */
+  closed?: { delay: number; settled?: boolean }
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const cold = current.status === 'ready' && current.kind === 'cold'
@@ -95,25 +98,25 @@ export function FolderCover({
               <Stamp rotate={-12} size={30}>
                 {cold ? 'Status: Reopened' : 'Status: Open'}
               </Stamp>
-              {closed && <StruckOut delay={closed.delay} />}
+              {closed && <StruckOut {...closed} />}
             </span>
           )}
         </div>
 
-        {closed && <ClosedStamp delay={closed.delay} />}
+        {closed && <ClosedStamp {...closed} />}
       </div>
     </div>
   )
 }
 
 /** CLOSED, stamped in the cover's top right corner: it lands big and fast, then sits. */
-function ClosedStamp({ delay }: { delay: number }) {
+function ClosedStamp({ delay, settled }: { delay: number; settled?: boolean }) {
   const reduce = useReducedMotion()
   return (
     <motion.div
       data-testid="closed-stamp"
       className="pointer-events-none absolute top-[38px] right-[70px]"
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 2.4 }}
+      initial={settled ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 2.4 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={
         reduce
@@ -129,13 +132,13 @@ function ClosedStamp({ delay }: { delay: number }) {
 }
 
 /** The clerk's ruled line through STATUS: OPEN, in pen ink, drawn as the case closes. */
-function StruckOut({ delay }: { delay: number }) {
+function StruckOut({ delay, settled }: { delay: number; settled?: boolean }) {
   return (
     <motion.span
       aria-hidden
       className="absolute top-1/2 -right-3 -left-3 -mt-[3px] h-[7px] origin-center rounded-full"
       style={{ rotate: '-12deg', backgroundColor: 'rgba(31, 42, 77, 0.85)' }}
-      initial={{ scaleX: 0 }}
+      initial={settled ? false : { scaleX: 0 }}
       animate={{ scaleX: 1 }}
       transition={{ delay: delay + 0.25, duration: 0.25, ease: 'easeOut' }}
     />

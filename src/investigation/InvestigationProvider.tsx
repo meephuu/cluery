@@ -3,6 +3,7 @@ import { caseLabel } from '../case/load'
 import type { CaseBundle, CaseSource } from '../case/types'
 import { checkAnswer } from '../lib/answers'
 import { createSqlClient, type SqlClient } from '../sql'
+import { readProgress, useSaveProgress, type SavedWarrant } from '../state/progress'
 import { WARRANT_JUDGE } from '../world/organisations'
 import {
   FILING_MS,
@@ -17,18 +18,33 @@ import {
 interface State {
   caseId: string | undefined
   requests: Partial<Record<string, TableRequest>>
-  warrants: string[]
+  /** Outside tables received: they come back when the player returns to the case. */
+  tables: string[]
+  warrants: SavedWarrant[]
   checkpoints: Partial<Record<string, Checkpoint>>
   queriesRun: number
 }
 
-const fresh = (caseId: string | undefined): State => ({
+/** A case as the player left it, or untouched. Its tables load again when the computer is used. */
+const resume = (caseId: string | undefined): State => ({
   caseId,
   requests: {},
+  tables: [],
   warrants: [],
   checkpoints: {},
   queriesRun: 0,
+  ...readProgress(caseId).investigation,
 })
+
+/** The applications as saved: one still with the court when the player leaves was never answered. */
+function answered(checkpoints: State['checkpoints']): State['checkpoints'] {
+  const kept: State['checkpoints'] = {}
+  for (const [id, c] of Object.entries(checkpoints)) {
+    if (c && c.status !== 'filing') kept[id] = c
+    else if (c && c.wrong > 0) kept[id] = { ...c, status: 'denied' }
+  }
+  return kept
+}
 
 const sqlText = (text: string) => `'${text.replace(/'/g, "''")}'`
 
@@ -37,6 +53,21 @@ function timestamp(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
 }
+
+/** Puts a warrant on file in the bureau's warrants table. */
+function warrantRow(bundle: CaseBundle, source: CaseSource, grantedAt: string): string {
+  const row = [
+    source.name,
+    grantedAt,
+    WARRANT_JUDGE,
+    `Records for ${caseLabel(bundle.number)}: ${bundle.title}`,
+  ]
+  return `INSERT INTO warrants (source, granted_at, judge, reason) VALUES (${row.map(sqlText).join(', ')});`
+}
+
+/** The case's bureau keeps a warrants table. */
+const filesWarrants = (bundle: CaseBundle) =>
+  bundle.sources.some((s) => s.onFile && s.tables.some((t) => t.name === 'warrants'))
 
 /** A table's columns, row count and first rows, as the database holds it now. */
 async function describe(db: SqlClient, name: string): Promise<ReceivedTable> {
@@ -53,8 +84,8 @@ async function describe(db: SqlClient, name: string): Promise<ReceivedTable> {
 /**
  * Holds the investigation of the case on the desk: one SQL engine per case, the table requests and the
  * warrants granted. The engine starts when the player first uses the computer (`active`), and the
- * bureau's own files load into it then; outside records load as they are requested. A different case
- * starts afresh.
+ * bureau's own files load into it then, along with everything the player had received if they've been on the
+ * case before; outside records load as they are requested. What the player has done is saved as they go.
  */
 export function InvestigationProvider({
   bundle,
@@ -75,8 +106,10 @@ export function InvestigationProvider({
   children: ReactNode
 }) {
   const caseId = bundle?.id
-  const [stored, setStored] = useState<State>(() => fresh(caseId))
-  const state = stored.caseId === caseId ? stored : fresh(caseId)
+  const [stored, setStored] = useState<State>(() => resume(caseId))
+  const state = stored.caseId === caseId ? stored : resume(caseId)
+  /** What the player had done when they came back to the case: this session adds to it. */
+  const before = useMemo(() => resume(caseId), [caseId])
 
   /** The case on the desk now, for answers that come back after the player moved on. */
   const currentCase = useRef(caseId)
@@ -112,20 +145,44 @@ export function InvestigationProvider({
   )
 
   /** Change one table's request, unless the player has moved on to another case since. */
-  const settle = useCallback((forCase: string, table: string, next: TableRequest) => {
-    setStored((s) => {
-      if (currentCase.current !== forCase) return s
-      const base = s.caseId === forCase ? s : fresh(forCase)
-      return { ...base, requests: { ...base.requests, [table]: next } }
-    })
-  }, [])
+  const settle = useCallback(
+    (forCase: string, table: string, next: TableRequest, change?: Pick<State, 'tables'>) => {
+      setStored((s) => {
+        if (currentCase.current !== forCase) return s
+        const base = s.caseId === forCase ? s : resume(forCase)
+        const tables = [...base.tables, ...(change?.tables ?? [])]
+        return {
+          ...base,
+          requests: { ...base.requests, [table]: next },
+          tables: change ? [...new Set(tables)] : base.tables,
+        }
+      })
+    },
+    [],
+  )
 
-  /** Load the bureau's files, once per case. */
+  /** Load the bureau's files, and the tables and warrants of an earlier visit, once per case. */
   const openBureau = useCallback((): Promise<void> => {
     if (!bundle) return Promise.resolve()
     if (bureau.current?.caseId === bundle.id) return bureau.current.ready
     const forCase = bundle.id
-    const tables = bundle.sources.filter((s) => s.onFile).flatMap((s) => s.tables)
+    const files = bundle.sources.filter((s) => s.onFile).flatMap((s) => s.tables)
+    const received = bundle.sources
+      .filter((s) => !s.onFile)
+      .flatMap((s) => s.tables)
+      .filter((t) => before.tables.includes(t.name))
+    const warrants = filesWarrants(bundle)
+      ? before.warrants.flatMap((w) => {
+          const source = bundle.sources.find((s) => s.id === w.source)
+          return source ? [warrantRow(bundle, source, w.grantedAt)] : []
+        })
+      : []
+    const tables = [
+      ...files.map((t) =>
+        t.name === 'warrants' ? { ...t, sql: [t.sql, ...warrants].join('\n') } : t,
+      ),
+      ...received,
+    ]
     for (const t of tables) {
       filed.current.add(`${forCase}\n${t.name}`)
       settle(forCase, t.name, { status: 'filing' })
@@ -149,24 +206,29 @@ export function InvestigationProvider({
     })()
     bureau.current = { caseId: forCase, ready, token }
     return ready
-  }, [bundle, settle, sql])
+  }, [bundle, before, settle, sql])
 
   useEffect(() => {
     if (active && bundle) void openBureau()
   }, [active, bundle, openBureau])
 
-  const { warrants, requests, checkpoints, queriesRun } = state
+  const { warrants, requests, tables, checkpoints, queriesRun } = state
+  const progress = useMemo(
+    () => ({ tables, warrants, checkpoints: answered(checkpoints), queriesRun }),
+    [tables, warrants, checkpoints, queriesRun],
+  )
+  useSaveProgress(caseId, 'investigation', progress)
 
   const countQuery = useCallback(() => {
     if (solved || !caseId) return
     const forCase = caseId
     setStored((s) => {
-      const base = s.caseId === forCase ? s : fresh(forCase)
+      const base = s.caseId === forCase ? s : resume(forCase)
       return { ...base, queriesRun: base.queriesRun + 1 }
     })
   }, [solved, caseId])
   const isLocked = useCallback(
-    (source: CaseSource) => source.requiresWarrant && !warrants.includes(source.id),
+    (source: CaseSource) => source.requiresWarrant && !warrants.some((w) => w.source === source.id),
     [warrants],
   )
 
@@ -179,6 +241,11 @@ export function InvestigationProvider({
       if (!source || !table || source.onFile || isLocked(source)) return
       const key = `${bundle.id}\n${tableName}`
       if (filed.current.has(key)) return
+      // Received on an earlier visit: it comes back with the bureau's files.
+      if (before.tables.includes(tableName) && !bureau.current) {
+        void openBureau()
+        return
+      }
       filed.current.add(key)
 
       const forCase = bundle.id
@@ -190,7 +257,7 @@ export function InvestigationProvider({
         return describe(db, tableName)
       }
       void Promise.all([load(), delay])
-        .then(([received]) => settle(forCase, tableName, received))
+        .then(([received]) => settle(forCase, tableName, received, { tables: [tableName] }))
         .catch((error: unknown) => {
           // A bounced request can be filed again.
           filed.current.delete(key)
@@ -198,7 +265,7 @@ export function InvestigationProvider({
           settle(forCase, tableName, { status: 'failed', message })
         })
     },
-    [bundle, filingMs, isLocked, settle, sql],
+    [bundle, before, filingMs, isLocked, openBureau, settle, sql],
   )
 
   const grantWarrant = useCallback(
@@ -206,37 +273,27 @@ export function InvestigationProvider({
       if (!bundle) return
       const forCase = bundle.id
       const key = `${forCase}\n${sourceId}`
-      if (granted.current.has(key)) return
+      if (granted.current.has(key) || before.warrants.some((w) => w.source === sourceId)) return
       granted.current.add(key)
+      const grantedAt = timestamp()
       setStored((s) => {
-        const base = s.caseId === forCase ? s : fresh(forCase)
-        return { ...base, warrants: [...base.warrants, sourceId] }
+        const base = s.caseId === forCase ? s : resume(forCase)
+        return { ...base, warrants: [...base.warrants, { source: sourceId, grantedAt }] }
       })
       // The warrant goes on file in the bureau's warrants table, where the player can query it.
       const source = bundle.sources.find((s) => s.id === sourceId)
-      const hasTable = bundle.sources.some(
-        (s) => s.onFile && s.tables.some((t) => t.name === 'warrants'),
-      )
-      if (!source || !hasTable) return
+      if (!source || !filesWarrants(bundle)) return
       const db = sql()
-      const row = [
-        sqlText(source.name),
-        sqlText(timestamp()),
-        sqlText(WARRANT_JUDGE),
-        sqlText(`Records for ${caseLabel(bundle.number)}: ${bundle.title}`),
-      ]
       void openBureau()
         .then(async () => {
-          await db.runScript(
-            `INSERT INTO warrants (source, granted_at, judge, reason) VALUES (${row.join(', ')});`,
-          )
+          await db.runScript(warrantRow(bundle, source, grantedAt))
           settle(forCase, 'warrants', await describe(db, 'warrants'))
         })
         .catch(() => {
           // The warrant still counts; only its row in the bureau's table is missing.
         })
     },
-    [bundle, openBureau, settle, sql],
+    [bundle, before, openBureau, settle, sql],
   )
 
   /** Applications with the court, by case: guards double submits before the state catches up. */
@@ -248,13 +305,13 @@ export function InvestigationProvider({
       if (!bundle || !objective || objective.unlocks.length === 0 || !answer.trim()) return
       const forCase = bundle.id
       const key = `${forCase}\n${objectiveId}`
-      if (applying.current.has(key)) return
+      if (applying.current.has(key) || before.checkpoints[objectiveId]?.status === 'granted') return
       applying.current.add(key)
 
       const setCheckpoint = (change: (c: Checkpoint | undefined) => Checkpoint) =>
         setStored((s) => {
           if (currentCase.current !== forCase) return s
-          const base = s.caseId === forCase ? s : fresh(forCase)
+          const base = s.caseId === forCase ? s : resume(forCase)
           const next = change(base.checkpoints[objectiveId])
           return { ...base, checkpoints: { ...base.checkpoints, [objectiveId]: next } }
         })
@@ -280,7 +337,7 @@ export function InvestigationProvider({
         )
       })
     },
-    [bundle, filingMs, grantWarrant],
+    [bundle, before, filingMs, grantWarrant],
   )
 
   const value = useMemo<Investigation>(

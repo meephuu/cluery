@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clockTime, formatDuration } from './closing'
+import { clockTime, formatDuration, openAndClose } from './closing'
 
 describe('formatDuration', () => {
   it('writes seconds, minutes and hours the way the memo does', () => {
@@ -11,6 +11,21 @@ describe('formatDuration', () => {
 
   it('never goes below zero', () => {
     expect(formatDuration(-5_000)).toBe('0 s')
+  })
+})
+
+describe('openAndClose', () => {
+  const at = (day: number, h: number, m: number) => new Date(2027, 0, day, h, m).getTime()
+
+  it('writes clock times for a case solved the same day', () => {
+    expect(openAndClose(at(4, 9, 41), at(4, 10, 5))).toEqual(['09:41', '10:05'])
+  })
+
+  it('adds the day when the case took more than one', () => {
+    expect(openAndClose(at(4, 21, 41), at(6, 8, 5))).toEqual([
+      'Mon 4 Jan, 21:41',
+      'Wed 6 Jan, 08:05',
+    ])
   })
 })
 
