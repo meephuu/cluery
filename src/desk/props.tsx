@@ -3,7 +3,7 @@
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react'
 import { useEffect } from 'react'
 import { useInvestigation } from '../investigation/investigation'
-import { coffeeHeight, coffeePath, MUG, surfaceRadius } from './coffee'
+import { pictureAt, pictureSpot, SHEET_SIZE } from './coffee'
 import { LAYOUT, place } from './layout'
 import { castShadow } from './light'
 import { UNCAP } from './penMotion'
@@ -20,27 +20,6 @@ function facingLamp(deg: number): number {
   return Math.cos(((deg - 225) * Math.PI) / 180)
 }
 
-/** A chip knocked out of the enamel, showing the dark steel under it. */
-function EnamelChip({ at, r, size = 1 }: { at: number; r: number; size?: number }) {
-  const [x, y] = polar(95, 95, r, at)
-  return (
-    <path
-      transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${at}) scale(${size})`}
-      d="M-5 -5 q3 -3 7 -1 q4 3 2 7 q-1 4 -6 3 q-5 -2 -3 -9z"
-      fill="#25272b"
-      stroke="#f6efe0"
-      strokeOpacity="0.35"
-      strokeWidth="0.8"
-    />
-  )
-}
-
-/**
- * How far the rim's shadow reaches across the floor of the mug, away from the lamp. The higher the coffee
- * stands, the less of it falls on the coffee.
- */
-const RIM_SHADOW = { x: 25, y: 19 }
-
 /**
  * Coffee mug from straight above: a chipped cream enamel camp mug, straight-sided, black coffee, handle to the
  * right. The coffee shows how close the player is to an answer: a last puddle at first, up to the rim once
@@ -50,197 +29,47 @@ const RIM_SHADOW = { x: 25, y: 19 }
 export function Mug({ watched }: { watched: boolean }) {
   const { closeness } = useInvestigation()
   const reduce = useReducedMotion()
-  const level = useMotionValue(closeness)
+  const picture = useMotionValue(pictureAt(closeness))
   useEffect(() => {
-    if (!watched || level.get() === closeness) return
+    const to = pictureAt(closeness)
+    if (!watched || picture.get() === to) return
     const rise = animate(
-      level,
-      closeness,
+      picture,
+      to,
       reduce ? { duration: 0 } : { delay: 0.8, duration: 1.4, ease: [0.3, 0, 0.3, 1] },
     )
     return () => rise.stop()
-  }, [watched, closeness, level, reduce])
-  const outline = useTransform(level, coffeePath)
-  const surface = useTransform(level, surfaceRadius)
-  const shadowX = useTransform(level, (l) => MUG.x + RIM_SHADOW.x * (1 - 0.8 * coffeeHeight(l)))
-  const shadowY = useTransform(level, (l) => MUG.y + RIM_SHADOW.y * (1 - 0.8 * coffeeHeight(l)))
-  const middle = { cx: MUG.x, cy: MUG.y }
+  }, [watched, closeness, picture, reduce])
+  // Each picture fades into the next over it.
+  const under = useTransform(picture, (p) => pictureSpot(Math.floor(p)))
+  const over = useTransform(picture, (p) => pictureSpot(Math.floor(p) + 1))
+  const mix = useTransform(picture, (p) => p % 1)
+  const sheet = {
+    backgroundImage: `url(${import.meta.env.BASE_URL}art/desk/mug.webp)`,
+    backgroundSize: SHEET_SIZE,
+  }
 
   return (
-    <svg
+    <div
       role="img"
       aria-label={`Coffee mug, ${Math.round(closeness * 100)}% full. It fills up as you get closer to an answer.`}
-      viewBox="0 0 220 190"
-      style={{ ...place(LAYOUT.mug), filter: castShadow(LAYOUT.mug, { height: 1.6 }) }}
+      style={{
+        ...place(LAYOUT.mug),
+        filter: `brightness(1.18) ${castShadow(LAYOUT.mug, { height: 1.6 })}`,
+      }}
     >
-      <defs>
-        {/* The lip: lit from the lamp at top left. */}
-        <radialGradient id="mug-enamel" cx="32%" cy="28%" r="80%">
-          <stop offset="0" stopColor="#fbf4e4" />
-          <stop offset="0.55" stopColor="#e2d6bd" />
-          <stop offset="1" stopColor="#a8987c" />
-        </radialGradient>
-        {/* The inside wall, going straight down: the side under the lamp is in shadow, the far side lit. */}
-        <linearGradient id="mug-wall" x1="0.12" y1="0.18" x2="0.88" y2="0.82">
-          <stop offset="0" stopColor="#5f523f" />
-          <stop offset="0.45" stopColor="#a39478" />
-          <stop offset="1" stopColor="#f1e7d1" />
-        </linearGradient>
-        <linearGradient id="mug-floor" x1="0.15" y1="0.2" x2="0.85" y2="0.8">
-          <stop offset="0" stopColor="#c3b496" />
-          <stop offset="1" stopColor="#dccfb4" />
-        </linearGradient>
-        {/* The corner where the floor meets the wall gets less light. */}
-        <radialGradient id="mug-corner">
-          <stop offset="0.8" stopColor="#2a1a0c" stopOpacity="0" />
-          <stop offset="1" stopColor="#2a1a0c" stopOpacity="0.42" />
-        </radialGradient>
-        <radialGradient id="mug-coffee" gradientUnits="userSpaceOnUse" cx="122" cy="98" r="80">
-          <stop offset="0" stopColor="#3f2313" />
-          <stop offset="0.6" stopColor="#26140a" />
-          <stop offset="1" stopColor="#160a05" />
-        </radialGradient>
-        <clipPath id="mug-surface">
-          <motion.circle {...middle} r={surface} />
-        </clipPath>
-        <filter id="mug-soft" x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="2.2" />
-        </filter>
-        {/* The handle bar is round: lit along its lamp-side edge, darker underneath. */}
-        <linearGradient id="mug-handle" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f8f0df" />
-          <stop offset="0.45" stopColor="#ddd0b5" />
-          <stop offset="1" stopColor="#9a8a6e" />
-        </linearGradient>
-        <linearGradient id="mug-rim-light" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff" stopOpacity="0.85" />
-          <stop offset="0.45" stopColor="#fff" stopOpacity="0.1" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      {/* Handle, seen from straight above: just the top edge of the loop, a short straight bar. */}
-      <rect x="166" y="86" width="44" height="18" rx="7" fill="url(#mug-handle)" />
-      <rect x="172" y="88.5" width="34" height="2.5" rx="1.25" fill="#fff" opacity="0.5" />
-      <path d="M204 100 q3 -1 4 1 q-1 3 -4 2z" fill="#25272b" opacity="0.8" />
-
-      {/* The rolled lip, and inside it the wall down to the floor. */}
-      <circle {...middle} r={MUG.rim} fill="url(#mug-enamel)" />
-      <circle {...middle} r={MUG.inside} fill="url(#mug-wall)" />
-      <circle {...middle} r={MUG.inside} fill="none" stroke="#1c1006" strokeOpacity="0.4" />
-      {/* The tide mark of earlier cups on the wall. */}
-      <circle {...middle} r="73.5" fill="none" stroke="#7a4d2a" strokeOpacity="0.3" />
-      <circle {...middle} r={MUG.floor} fill="url(#mug-floor)" />
-      <circle {...middle} r={MUG.floor} fill="url(#mug-corner)" />
-      <circle {...middle} r={MUG.floor} fill="none" stroke="#3a2412" strokeOpacity="0.4" />
-
-      {/* What the coffee left behind as it ran off: a thin brown film, and drops of it. */}
-      <path
-        d={coffeePath(0)}
-        fill="#7a4a26"
-        opacity="0.3"
-        stroke="#7a4a26"
-        strokeWidth="7"
-        filter="url(#mug-soft)"
+      <motion.div
+        data-testid="coffee"
+        className="absolute inset-0"
+        style={{ ...sheet, backgroundPosition: under }}
       />
-      {DROPS.map((d) => (
-        <g key={d}>
-          <path
-            d={d}
-            fill="url(#mug-coffee)"
-            stroke="#8a5530"
-            strokeOpacity="0.8"
-            strokeWidth="1.4"
-          />
-        </g>
-      ))}
-      <path
-        d="M66 112.5 q6 -2 12 0.5"
-        fill="none"
-        stroke="#ffe6c0"
-        strokeOpacity="0.45"
-        strokeWidth="1.3"
-        strokeLinecap="round"
+      <motion.div
+        className="absolute inset-0"
+        style={{ ...sheet, backgroundPosition: over, opacity: mix }}
       />
-
-      {/* The coffee: a puddle until it covers the floor, then wall to wall. Where it is thin, at its edge, the
-          light comes through it brown. */}
-      <motion.path data-testid="coffee" d={outline} fill="url(#mug-coffee)" />
-      <motion.path
-        d={outline}
-        fill="none"
-        stroke="#9a6236"
-        strokeOpacity="0.75"
-        strokeWidth="1.8"
-      />
-
-      {/* The rim's shadow, on whatever lies at the height of the coffee. */}
-      <g clipPath="url(#mug-surface)">
-        <motion.circle
-          cx={shadowX}
-          cy={shadowY}
-          r={MUG.inside + 50}
-          fill="none"
-          stroke="#0c0502"
-          strokeOpacity="0.5"
-          strokeWidth="100"
-          filter="url(#mug-soft)"
-        />
-      </g>
-
-      {/* The lamp caught in the coffee, and a few bubbles by the wall. */}
-      <ellipse
-        cx="136"
-        cy="86"
-        rx="17"
-        ry="6.5"
-        fill="#ffd9a0"
-        opacity="0.2"
-        transform="rotate(52 136 86)"
-        filter="url(#mug-soft)"
-      />
-      <path
-        d="M131 73 q9 7 12 19"
-        fill="none"
-        stroke="#ffe6c0"
-        strokeOpacity="0.5"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-      />
-      {[
-        [152, 108, 1.7],
-        [154, 100, 1.1],
-        [147, 115, 1.2],
-      ].map(([x, y, r]) => (
-        <circle
-          key={`${x}-${y}`}
-          cx={x}
-          cy={y}
-          r={r}
-          fill="none"
-          stroke="#c08a5a"
-          strokeOpacity="0.6"
-          strokeWidth="0.7"
-        />
-      ))}
-
-      {/* A dried drip over the rim, and the light along the rim's lit edge. */}
-      <path d="M163 120 q6 2 9 7 q1 4 -3 4 q-3 -3 -8 -6z" fill="#4a2814" opacity="0.75" />
-      <circle {...middle} r="83" fill="none" stroke="url(#mug-rim-light)" strokeWidth="2" />
-
-      {/* Chips from years on a precinct desk. */}
-      <EnamelChip at={208} r={81} size={0.6} />
-      <EnamelChip at={292} r={81.5} size={0.42} />
-      <EnamelChip at={118} r={81} size={0.5} />
-    </svg>
+    </div>
   )
 }
-
-/** The drops left on the mug's floor beside the last puddle. */
-const DROPS = [
-  'M59 113 C57 107 67 106 76 108.5 C85 111 94 113.5 94 117.5 C93 122 89 127 80 127 C69 128 60.5 122 59 113Z',
-  'M112.5 131.5 q8 -2.5 15 -0.5 q3 3 -0.5 6 q-8 1.5 -14 0.300 q-4 -2.800 -0.5 -5.800z',
-]
 
 /** Pulling the cap off: a small nudge loosens it, it slides off the nib, then it is set down beside. */
 const CAP_OFF = {

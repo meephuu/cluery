@@ -1,27 +1,25 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { coffeePath, MUG, surfaceRadius } from './coffee'
-
-/** The points the outline runs through. */
-const edge = (level: number) =>
-  [...coffeePath(level).matchAll(/(-?[\d.]+) (-?[\d.]+)(?=C|Z)/g)].map(([, x, y]) => ({
-    x: Number(x),
-    y: Number(y),
-  }))
-const fromMiddle = (p: { x: number; y: number }) => Math.hypot(p.x - MUG.x, p.y - MUG.y)
+import script from '../../scripts/art/mug.py?raw'
+import { LEVELS, pictureAt, pictureSpot } from './coffee'
 
 describe('the coffee', () => {
-  it('is a puddle on the floor at first, leaving part of it bare', () => {
-    const at = edge(0)
-    expect(Math.max(...at.map(fromMiddle))).toBeLessThanOrEqual(MUG.floor + 0.5)
-    expect(Math.min(...at.map(fromMiddle))).toBeLessThan(MUG.floor / 3)
+  it('goes from the first picture to the last as the mug fills', () => {
+    expect(pictureAt(0)).toBe(0)
+    expect(pictureAt(1)).toBe(LEVELS.length - 1)
+    for (const [i, level] of LEVELS.entries()) expect(pictureAt(level)).toBeCloseTo(i)
+    expect(pictureAt(0.4)).toBeCloseTo(8.5)
   })
 
-  it('fills the mug from wall to wall once it covers the floor, and rises to just under the rim', () => {
-    for (const level of [0.35, 0.5, 1])
-      for (const p of edge(level)) expect(fromMiddle(p)).toBeCloseTo(surfaceRadius(level), 1)
-    expect(surfaceRadius(0.35)).toBe(MUG.floor)
-    expect(surfaceRadius(0.6)).toBeGreaterThan(surfaceRadius(0.4))
-    expect(surfaceRadius(1)).toBeLessThan(MUG.inside)
+  it('finds each picture in the file, four to a row', () => {
+    expect(pictureSpot(0)).toBe('0% 0%')
+    expect(pictureSpot(3)).toBe('100% 0%')
+    expect(pictureSpot(12)).toBe('0% 100%')
+    expect(pictureSpot(99)).toBe(pictureSpot(15))
+  })
+
+  it('has the pictures the art script draws', () => {
+    const drawn = /^LEVELS = \[(.*)\]$/m.exec(script)?.[1]?.split(',').map(Number)
+    expect(drawn).toEqual(LEVELS)
   })
 })

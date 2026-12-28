@@ -33,7 +33,8 @@ test('the coffee rises with the evidence the case needs', async ({ page }) => {
   const mug = page.getByRole('img', { name: /^Coffee mug/ })
   const coffee = page.getByTestId('coffee')
   await expect(mug).toHaveAccessibleName(/, 0% full/)
-  const dregs = (await coffee.boundingBox())!.width
+  // The first of its pictures: a puddle.
+  await expect(coffee).toHaveCSS('background-position', '0% 0%')
 
   await page.getByRole('button', { name: 'Use the computer' }).click()
   const records = await openApp(page, 'Records Request')
@@ -48,7 +49,6 @@ test('the coffee rises with the evidence the case needs', async ({ page }) => {
   await page.getByRole('button', { name: /put it down/i }).click()
 
   await expect(mug).toHaveAccessibleName(/, 27% full/)
-  await expect
-    .poll(async () => (await coffee.boundingBox())!.width, { timeout: 8000 })
-    .toBeGreaterThan(dregs * 1.1)
+  // The seventh: it covers most of the floor.
+  await expect(coffee).toHaveCSS('background-position', /^66\.6\d*% 33\.3\d*%$/, { timeout: 8000 })
 })
