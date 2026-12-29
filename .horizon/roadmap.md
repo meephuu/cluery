@@ -148,9 +148,12 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Case 3: The Empty Dressing Room (18 January): kidnapping; JOINs across organisations
   - [x] Case 4: The House Always Wins (25 January): illegal betting site; GROUP BY and HAVING
   - [x] Case 5: The Last Metro (1 February): murder; subqueries, a CTE and a window function
-- [ ] Put the code on GitHub {#t56 priority:high tags:setup}
+- [x] Put the code on GitHub {#t56 priority:high tags:setup}
 - [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
 - [ ] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
+  Workers & Pages, Create, Pages, Connect to Git, meephuu/cluery. Branch main, build command `pnpm build`, output
+  `dist`. Node comes from .nvmrc. Checked: a fresh copy of the repo installs and builds.
+  - [ ] Play one case on a real iPad on the live site
 - [x] Save progress per case in localStorage {#t25 priority:high tags:state}
   A reload brings the desk back as it was: report, warrants, tables, windows and papers. "Start over" on the
   open folder clears one case. Time on the case counts only while the game is in view.
@@ -164,6 +167,8 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   Only what the five launch cases need.
 - [/] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
   Written, with screenshots and a spoiler warning. The live link and a GIF come once the site is up.
+- [ ] Link preview: description and picture when the link is shared {tags:ui}
+  Needs the live address first (the picture's link must be a full one). Use docs/screenshots/desk.webp as the base.
 
 ## Later {#m4 status:planned}
 - [x] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}
