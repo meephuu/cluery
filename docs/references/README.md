@@ -2,6 +2,7 @@
 
 Mood board and sketches for Cluery. These are **reference only**: they set the tone. They are not game assets.
 Several are other people's artwork or photos, so never ship them in the game or copy them closely.
+The pictures in `mood/` are not in the repository (git ignores them): only the owner has them.
 
 ## sketches/
 

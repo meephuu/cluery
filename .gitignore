@@ -32,6 +32,9 @@ test-results
 # Generated case bundles (built from cases/)
 public/cases
 
+# Mood images: other people's pictures, kept only on the owner's computer
+docs/references/mood/
+
 # Local Claude settings
 .claude/settings.local.json
 __pycache__/

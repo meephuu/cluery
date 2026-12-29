@@ -162,7 +162,8 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Small-screen message: best on a bigger screen {#t14 tags:ui}
 - [x] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
   Only what the five launch cases need.
-- [ ] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
+- [/] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
+  Written, with screenshots and a spoiler warning. The live link and a GIF come once the site is up.
 
 ## Later {#m4 status:planned}
 - [x] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}

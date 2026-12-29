@@ -15,7 +15,8 @@ tutorial).
   Only the state of Bellmont is in use for now.
 - `docs/ART_DIRECTION.md`: look and feel (tech-noir desk, lamp light, high-tech terminal).
 - `docs/IDEAS.md`: unscheduled ideas. Don't build these unless they're on the roadmap.
-- `docs/references/`: mood images. Reference only, **never ship them or copy them closely**.
+- `docs/references/`: mood images. Reference only, **never ship them or copy them closely**. `mood/` is ignored by git
+  (other people's pictures): never commit it.
 
 ## Decisions already made
 

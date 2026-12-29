@@ -1,27 +1,70 @@
 # Cluery
 
-_A SQL detective game for the web._
+**A detective game you solve with SQL, in the browser.**
 
-Sit at a detective's desk, read the case file, request database tables from the organisations involved, and
-query them with SQL until the data gives up the answer.
+![A detective's desk seen from above: a case folder, a chunky black computer, a notebook, a mug of coffee and an evening paper under lamp light](docs/screenshots/desk.webp)
 
-- **Case of the Week**: a new handwritten case every Monday, the same for everyone.
-- **Story Mode** (coming later): a long investigation that teaches SQL from zero.
+You sit at a detective's desk at the Bellmont Bureau of Investigation. Read the case file, look over the evidence,
+request database tables from the city's organisations, and query them until the data gives up the answer. Then
+pick up the pen and sign your report.
 
-> Status: planning. See the roadmap in [`.horizon/roadmap.md`](.horizon/roadmap.md).
+- **Case of the Week:** a new case every Monday. The first five go from easy to hard: a burglary, a fraud, a
+  kidnapping, an illegal betting site and a murder.
+- **Real SQL:** every query runs on a real SQLite database, with autocomplete, history and a schema viewer.
+- **Warrants:** some records stay locked until you prove a smaller point first.
+- **The desk is the interface:** no menus. The coffee mug fills as you get closer to the answer, hints are in the
+  notebook, and past cases are in the archive box.
+- **Nothing to sign up for:** progress is saved in your browser.
+
+![The game's computer: a query terminal with an SQL query and its results](docs/screenshots/terminal.webp)
+
+> **Spoilers:** the answers to every case are in this repository, in `cases/*/solution.md`, `cases/*/solution.sql`
+> and the tests. Play first, read later.
+
+## How it works
+
+It is a static site. There is no server: SQLite is compiled to WebAssembly and each player gets their own
+throwaway database.
+
+- **SQL runs in a Web Worker** ([`src/sql`](src/sql)), so the desk stays smooth. A query that runs too long is
+  stopped, and the worker is replaced with the player's tables loaded again.
+- **Cases are plain files** ([`cases/`](cases)): a briefing, evidence, SQL tables and a solution. A build step
+  compiles them into JSON for the game.
+- **Every case is proven solvable.** The validator runs each case's solution with only the tables a player
+  could have by that point, and checks that it leads to exactly one answer.
+- **Answers don't ship.** The site holds only SHA-256 hashes of them.
+- **The props are 3D renders** made by Python scripts in Blender ([`scripts/art`](scripts/art)): the mug at sixteen
+  heights of coffee, the cut-glass ashtray, the archive box and the evidence photos.
+
+**Built with** React, TypeScript, Vite, sql.js, CodeMirror 6, Tailwind CSS, Motion and Zustand. Tested with Vitest
+and Playwright, whose tests play every case from the briefing to the signed report.
+
+## Run it
+
+You need Node.js 22.18 or newer and [pnpm](https://pnpm.io).
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Open <http://localhost:5173/?date=2027-01-04> for the first case. `?date=` sets the day while developing.
+
+| Command               | What it does                                                                |
+| --------------------- | --------------------------------------------------------------------------- |
+| `pnpm build`          | Build the site into `dist/`                                                 |
+| `pnpm test`           | Unit tests                                                                  |
+| `pnpm e2e`            | Browser tests (the first time, run `pnpm exec playwright install chromium`) |
+| `pnpm cases:validate` | Check that every case can be solved and has one answer                      |
+| `pnpm cases:new <id>` | Start a new case from the template                                          |
 
 ## Docs
 
-| Doc                                     | What's in it                                              |
-| --------------------------------------- | --------------------------------------------------------- |
-| [Game design](docs/GAME_DESIGN.md)      | Modes, core loop, the desk, the computer, writing rules   |
-| [Tech stack](docs/TECH_STACK.md)        | Chosen tools, why, folder layout, case delivery           |
-| [Case format](docs/CASE_FORMAT.md)      | How to write a weekly case, and what the validator checks |
-| [Art direction](docs/ART_DIRECTION.md)  | Look, lighting, palette, fonts, assets                    |
-| [Ideas](docs/IDEAS.md)                  | Unscheduled feature and prop ideas                        |
-| [References](docs/references/README.md) | Mood board and layout sketch                              |
+- [Game design](docs/GAME_DESIGN.md): the modes, the desk and the rules for a fair case
+- [Tech stack](docs/TECH_STACK.md): what was chosen and why, and the folder layout
+- [Case format](docs/CASE_FORMAT.md): how to write a case, and everything the validator checks
+- [World](docs/WORLD.md): the city, its places and its organisations
+- [Art direction](docs/ART_DIRECTION.md): light, colour, type and props
+- [Roadmap](.horizon/roadmap.md): what's done and what's next
 
-## Stack
-
-Vite, React, TypeScript, SQLite in the browser (sql.js in a Web Worker), CodeMirror 6, Tailwind CSS, Motion,
-Zustand. Static hosting; no server needed to play.
+The city, its companies and its people are fictional.
