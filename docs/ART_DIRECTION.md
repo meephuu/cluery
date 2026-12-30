@@ -56,6 +56,13 @@ cool on the right. Old-world paper meets modern agency tech. References are in
 Keep saturation low everywhere except stamp red: the hologram is soft white, with small amber, violet
 and coral accents for the apps (`holo-amber`, `holo-violet`, `holo-coral`).
 
+## Logo
+
+- **The prompt**: `>_`, a query waiting to be typed. A `lamp` chevron and a red cursor (`#e0402f`, brighter than
+  `stamp-red` so it shows when small) on dark wood (`#24160d`). Flat shapes, no text, so it stays sharp in a browser tab.
+- The original is `public/favicon.svg`. `favicon.ico` (16, 32 and 48 px) and `apple-touch-icon.png` (180 px, square: iPadOS
+  rounds it) are made from it: make them again if it changes.
+
 ## Typography
 
 | Role                  | Style                         | Candidates (free, self-host)               |

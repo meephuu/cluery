@@ -159,7 +159,8 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
 - [/] Deploy to Cloudflare Workers {#t38 priority:high tags:setup}
   Workers & Pages, Create application, From Git repository, meephuu/cluery. Build command `pnpm build`; wrangler.jsonc serves
-  `dist`. Node comes from .nvmrc. Checked: a fresh copy of the repo installs and builds. Steps: docs/DEPLOY.md.
+  `dist`. Node comes from .nvmrc. Steps: docs/DEPLOY.md.
+  Live since 30 December 2026: https://cluery.phu-anuntaworasakul.workers.dev/
   - [ ] Play one case on a real iPad on the live site
 - [x] Save progress per case in localStorage {#t25 priority:high tags:state}
   A reload brings the desk back as it was: report, warrants, tables, windows and papers. "Start over" on the
@@ -179,9 +180,11 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
   Only what the launch cases need.
 - [/] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
-  Written, with screenshots and a spoiler warning. The live link and a GIF come once the site is up.
-- [ ] Link preview: description and picture when the link is shared {tags:ui}
-  Needs the live address first (the picture's link must be a full one). Use docs/screenshots/desk.webp as the base.
+  Written, with screenshots and a spoiler warning. The live link is in; the GIF is left.
+- [x] Logo and tab icon: the query prompt {tags:art}
+  public/favicon.svg, with an .ico and an iPad home screen version.
+- [x] Link preview: description and picture when the link is shared {tags:ui}
+  Tags in index.html, picture in public/preview.jpg. They hold the full live address: change them if it changes.
 
 ## Later {#m4 status:planned}
 - [x] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}

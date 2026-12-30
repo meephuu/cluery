@@ -2,6 +2,8 @@
 
 **A detective game you solve with SQL, in the browser.**
 
+**[Play it here](https://cluery.phu-anuntaworasakul.workers.dev/)** (best on a computer or tablet)
+
 ![A detective's desk seen from above: a case folder, a chunky black computer, a notebook, a mug of coffee and an evening paper under lamp light](docs/screenshots/desk.webp)
 
 You sit at a detective's desk at the Bellmont Bureau of Investigation. Read the case file, look over the evidence,

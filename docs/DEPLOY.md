@@ -89,6 +89,6 @@ start again after a change of domain or subdomain.
 
 ## Once it is live
 
-- [ ] Put the live link in `README.md` (#t58).
-- [ ] Add the link preview: description and picture. It needs the final address.
+- [x] Put the live link in `README.md` (#t58).
+- [x] Add the link preview: description and picture. If the address changes, change it in `index.html` and `README.md`.
 - [ ] Mark #t38 as done in the roadmap.
