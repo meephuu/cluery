@@ -6,6 +6,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { CaseBundle, Schedule } from '../../src/case/types.ts'
 import { checkAnswer } from '../../src/lib/answers.ts'
+import { decodeSolution } from '../../src/lib/solution.ts'
 import {
   compileCases,
   FILLER_DIR,
@@ -221,6 +222,9 @@ describe('compileCases: the bureau', () => {
         "SELECT r.phone FROM residents AS r JOIN persons_of_interest AS p ON p.full_name = r.full_name WHERE p.role = 'missing';",
       ),
     )
+    await edit(dir, 'solution.md', (t) =>
+      t.replace("at: full_name = 'Ida Marsh'", "at: p.role = 'missing'"),
+    )
     expect(errors(await compileCases(casesDir))).toEqual([])
   })
 })
@@ -268,7 +272,7 @@ describe('compileCases', () => {
     expect(result.schedule.cases.map((c) => c.id)).toEqual(['template-copy'])
   })
 
-  it('ships answer hashes that the game can check, and no solution files', async () => {
+  it('ships answer hashes that the game can check, and no solution in the bundle', async () => {
     await addCase('2027-01-04-template-copy')
     const { bundle } = (await compileCases(casesDir)).cases[0]!
     const main = bundle.objectives.find((o) => o.id === 'main')!
@@ -349,13 +353,17 @@ describe('compileCases', () => {
     ],
     [
       'a checkpoint that needs the source it unlocks',
-      (dir: string) =>
-        edit(dir, 'solution.sql', (t) =>
+      async (dir: string) => {
+        await edit(dir, 'solution.sql', (t) =>
           t.replace(
             "SELECT phone FROM residents WHERE full_name = 'Ida Marsh';",
             'SELECT caller FROM calls WHERE id = 1;',
           ),
-        ),
+        )
+        await edit(dir, 'solution.md', (t) =>
+          t.replace("at: full_name = 'Ida Marsh'", 'at: id = 1'),
+        )
+      },
       `objective "phone" can't be solved: it needs table "calls" from source "lyrebird", which is never unlocked before it`,
     ],
     [
@@ -416,6 +424,34 @@ describe('compileCases', () => {
       'a missing answer',
       (dir: string) => edit(dir, 'solution.md', (t) => t.replace('  phone: 555-0142\n', '')),
       'solution.md: no answer for objective "phone"',
+    ],
+    [
+      'a question with no walkthrough',
+      (dir: string) =>
+        edit(dir, 'solution.md', (t) => t.replace(/^  phone:\n[\s\S]*?(?=^  main:)/m, '')),
+      'solution.md: no walkthrough for objective "phone"',
+    ],
+    [
+      'a note on something the query does not say',
+      (dir: string) =>
+        edit(dir, 'solution.md', (t) => t.replace('at: c.caller = (', 'at: c.caller IN (')),
+      `solution.md: walkthrough "main": "c.caller IN (" isn't in the query in solution.sql`,
+    ],
+    [
+      'a note on something the query says twice',
+      (dir: string) =>
+        edit(dir, 'solution.md', (t) => t.replace('at: c.caller = (', 'at: residents')),
+      'solution.md: walkthrough "main": "residents" is in the query more than once',
+    ],
+    [
+      'notes that overlap',
+      (dir: string) =>
+        edit(dir, 'solution.md', (t) =>
+          t
+            .replace('at: c.caller = (', 'at: WHERE c.caller = (SELECT phone')
+            .replace('at: ORDER BY c.started_at DESC', 'at: SELECT phone'),
+        ),
+      'solution.md: walkthrough "main": "WHERE c.caller = (SELECT phone" and "SELECT phone" overlap',
     ],
     [
       'a badly named evidence file',
@@ -537,6 +573,25 @@ describe('writeCases', () => {
         true,
       )
       expect(schedule.cases).toHaveLength(1)
+
+      // The solution is a file of its own, which gives nothing away at a glance.
+      const text = await readFile(path.join(out, 'with-photo', 'solution.txt'), 'utf8')
+      expect(text).not.toMatch(/Lena|SELECT/)
+      const solution = decodeSolution(text)
+      expect(solution.writeUp).toContain('**Lena Hart**')
+      expect(solution.steps.map((s) => [s.objective, s.answer])).toEqual([
+        ['phone', '555-0142'],
+        ['main', 'Lena Hart'],
+      ])
+      expect(solution.steps[0]!.query).toBe(
+        "SELECT phone FROM residents WHERE full_name = 'Ida Marsh';",
+      )
+      // In the order of the query, not of the file.
+      expect(solution.steps[1]!.notes.map((n) => n.at)).toEqual([
+        'ON r.phone = c.callee',
+        'c.caller = (',
+        'ORDER BY c.started_at DESC',
+      ])
 
       await writeFile(path.join(out, 'leftover.json'), '{}')
       await writeCases(result, out)

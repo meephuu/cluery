@@ -87,6 +87,8 @@ Cases are **fully handwritten** and stored in the repo (see [CASE_FORMAT.md](CAS
 - Answers are stored as **SHA-256 hashes** of the normalised answer, so reading the bundle does not reveal
   the solution. (A determined player could still read future cases' evidence from the network. For a hobby
   game that is fine. A Supabase function could serve the case of the week later if it matters.)
+- The **solution** is a file of its own (`<id>/solution.txt`, base64), fetched only when the player opens it once the
+  case is over. It can't be locked with the answer: a player may give up on a case without knowing it.
 - If the schedule runs out, the game falls back to a "Cold Case" from the archive (one a week, oldest first), so there is
   never a blank week. Before the first case's Monday there is no case.
 
@@ -145,7 +147,7 @@ pnpm typecheck        TypeScript only
 pnpm lint             oxlint
 pnpm format           Prettier (write); format:check to check only
 pnpm test             unit tests (Vitest, jsdom); test:watch to watch
-pnpm e2e              Playwright tests (builds and serves the site itself; the clock is set to case 1's Monday)
+pnpm e2e              Playwright tests (builds and serves the site itself; the clock is set to 4 January 2027)
 pnpm cases:build      cases/ -> public/cases/ (add --drafts to include drafts); dev and build do it too
 pnpm cases:validate   check every case, drafts included, is solvable and unique (or name folders)
 pnpm cases:new <id>   copy the template to cases/draft-<id> (--date YYYY-MM-DD to schedule it)

@@ -1,0 +1,28 @@
+# Two open registers and no warrant: two conditions find a ticket, and its plate finds an owner.
+id: ticket-on-pawn-street
+number: 2
+date: 2026-12-21
+title: The Ticket on Pawn Street
+difficulty: 1
+concepts: [select, where]
+tagline: The only witness was taken off the street in a black car. A parking warden had just written it down.
+
+objectives:
+  - id: main
+    prompt: Who owns the car that took Walter Penrose?
+    accept: name
+
+sources:
+  - id: parking-authority
+    name: Ashbury Parking Authority
+    blurb: Every parking ticket the city's wardens wrote this December, street by street.
+    tables: [parking_tickets]
+  - id: motor-registry
+    name: Bellmont Motor Registry
+    blurb: Every vehicle registered in Bellmont, and who owns it.
+    tables: [vehicles]
+
+hints:
+  - The warden wrote down where the car stood and what it was doing there. Look at the street and offence columns to see how the wardens put it.
+  - AND ties two conditions together, and a row has to pass both. Text goes in single quotes, like street = 'Pawn Street'.
+  - The ticket gives you a plate, not a name. Write a second query, on the Motor Registry's vehicles, for the owner of that plate.

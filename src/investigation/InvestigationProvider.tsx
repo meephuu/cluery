@@ -5,7 +5,7 @@ import { checkAnswer } from '../lib/answers'
 import { createSqlClient, type QueryResult, type SqlClient } from '../sql'
 import { readProgress, useSaveProgress, type SavedWarrant } from '../state/progress'
 import { WARRANT_JUDGE } from '../world/organisations'
-import { closeness as closenessOf, findsAnswer } from './closeness'
+import { closeness as closenessOf, findsAnswer, pinpoints } from './closeness'
 import {
   FILING_MS,
   InvestigationContext,
@@ -26,6 +26,8 @@ interface State {
   queriesRun: number
   /** A query has turned up the answer. */
   found: boolean
+  /** The first query that turned up each answer, by objective id. */
+  foundBy: Partial<Record<string, string>>
   hintsRead: number
 }
 
@@ -38,6 +40,7 @@ const resume = (caseId: string | undefined): State => ({
   checkpoints: {},
   queriesRun: 0,
   found: false,
+  foundBy: {},
   hintsRead: 0,
   ...readProgress(caseId).investigation,
 })
@@ -97,6 +100,7 @@ export function InvestigationProvider({
   bundle,
   active = false,
   solved = false,
+  gaveUp = false,
   filingMs = FILING_MS,
   createClient = createSqlClient,
   children,
@@ -106,12 +110,15 @@ export function InvestigationProvider({
   active?: boolean
   /** The case is solved: queries run from now on are not counted. */
   solved?: boolean
+  /** The player gave up on it: nothing is counted any more either, but the answer wasn't found. */
+  gaveUp?: boolean
   filingMs?: number
   /** Makes the case database. Tests pass one backed by an in-process engine. */
   createClient?: () => SqlClient
   children: ReactNode
 }) {
   const caseId = bundle?.id
+  const over = solved || gaveUp
   const [stored, setStored] = useState<State>(() => resume(caseId))
   const state = stored.caseId === caseId ? stored : resume(caseId)
   /** What the player had done when they came back to the case: this session adds to it. */
@@ -218,7 +225,7 @@ export function InvestigationProvider({
     if (active && bundle) void openBureau()
   }, [active, bundle, openBureau])
 
-  const { warrants, requests, tables, checkpoints, queriesRun, found, hintsRead } = state
+  const { warrants, requests, tables, checkpoints, queriesRun, found, foundBy, hintsRead } = state
   const progress = useMemo(
     () => ({
       tables,
@@ -226,25 +233,42 @@ export function InvestigationProvider({
       checkpoints: answered(checkpoints),
       queriesRun,
       found,
+      foundBy,
       hintsRead,
     }),
-    [tables, warrants, checkpoints, queriesRun, found, hintsRead],
+    [tables, warrants, checkpoints, queriesRun, found, foundBy, hintsRead],
   )
   useSaveProgress(caseId, 'investigation', progress)
 
   const countQuery = useCallback(() => {
-    if (solved || !caseId) return
+    if (over || !caseId) return
     const forCase = caseId
     setStored((s) => {
       const base = s.caseId === forCase ? s : resume(forCase)
       return { ...base, queriesRun: base.queriesRun + 1 }
     })
-  }, [solved, caseId])
+  }, [over, caseId])
 
   const checkResult = useCallback(
-    (result: QueryResult) => {
-      if (!bundle || found || solved) return
+    (result: QueryResult, query: string) => {
+      if (!bundle || over) return
       const forCase = bundle.id
+      for (const objective of bundle.objectives) {
+        if (foundBy[objective.id] !== undefined) continue
+        void pinpoints(bundle, objective, result)
+          .then((finds) => {
+            if (!finds) return
+            setStored((s) =>
+              s.caseId === forCase && s.foundBy[objective.id] === undefined
+                ? { ...s, foundBy: { ...s.foundBy, [objective.id]: query.trim() } }
+                : s,
+            )
+          })
+          .catch(() => {
+            // The solution just doesn't show the player's own query.
+          })
+      }
+      if (found) return
       void findsAnswer(bundle, checkpoints, result)
         .then((finds) => {
           if (finds) setStored((s) => (s.caseId === forCase ? { ...s, found: true } : s))
@@ -253,7 +277,7 @@ export function InvestigationProvider({
           // The mug just doesn't fill: nothing the player is waiting for.
         })
     },
-    [bundle, checkpoints, found, solved],
+    [bundle, checkpoints, found, foundBy, over],
   )
   const closeness = useMemo(
     () => closenessOf(bundle, { tables, checkpoints, found: found || solved }),
@@ -262,14 +286,14 @@ export function InvestigationProvider({
 
   const readHint = useCallback(
     (number: number) => {
-      if (solved || !caseId) return
+      if (over || !caseId) return
       const forCase = caseId
       setStored((s) => {
         const base = s.caseId === forCase ? s : resume(forCase)
         return base.hintsRead >= number ? s : { ...base, hintsRead: number }
       })
     },
-    [solved, caseId],
+    [over, caseId],
   )
 
   const isLocked = useCallback(
@@ -397,6 +421,7 @@ export function InvestigationProvider({
       queriesRun,
       countQuery,
       checkResult,
+      foundBy,
       closeness,
       hintsRead,
       readHint,
@@ -414,6 +439,7 @@ export function InvestigationProvider({
       queriesRun,
       countQuery,
       checkResult,
+      foundBy,
       closeness,
       hintsRead,
       readHint,

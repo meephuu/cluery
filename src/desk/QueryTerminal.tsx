@@ -92,7 +92,7 @@ export function QueryTerminal({ live, state }: { live: boolean; state: DesktopSt
       sql()
         .query(text)
         .then((result) => {
-          checkResult(result)
+          checkResult(result, text)
           if (id === latest.current) setQueryRun({ status: 'done', result })
         })
         .catch((error: unknown) => {

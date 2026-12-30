@@ -4,11 +4,12 @@ import { caseLabel, localDate } from '../case/load'
 import type { CaseBundle } from '../case/types'
 import type { AnswerKind } from '../lib/answers'
 import { AGENT, ASSIGNED_BY, longDate } from './bureau'
+import { Alert } from './Alert'
 import { Fields, Label, Letterhead } from './forms'
 import { SCENE, SHEET_HELD, type Box } from './layout'
 import { Stamp } from './paper'
 import { SIGN } from './penMotion'
-import { mainObjective, type CaseReportState } from './reportState'
+import { isOver, mainObjective, type CaseReportState } from './reportState'
 import { paperStyle } from './textures'
 
 /** Where the report lands, in scene units: on top of the open case file's papers on the left. */
@@ -43,7 +44,8 @@ const RETURNED_NOTES = [
 /**
  * The case report: a bureau form the player picks up with the pen. It asks the case's main question;
  * the player writes the answer and signs it, which files it with the chief, who stamps it RETURNED or
- * ACCEPTED. Enter on the answer line signs it too.
+ * ACCEPTED. Enter on the answer line signs it too. Under the signature the player can give up on the case, after
+ * being asked: it closes unsolved.
  */
 export function CaseReport({
   bundle,
@@ -57,12 +59,15 @@ export function CaseReport({
 }) {
   const reduce = useReducedMotion()
   const objective = mainObjective(bundle)
-  const { answer, setAnswer, signed, status, wrong, signAndFile } = state
+  const { answer, setAnswer, signed, status, wrong, signAndFile, giveUp } = state
   const input = useRef<HTMLInputElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
   /** The player tried to sign with no answer written: say so. */
   const [tried, setTried] = useState(false)
-  const locked = status === 'filing' || status === 'accepted'
+  /** The player asked to give up: an alert asks if they're sure. */
+  const [asking, setAsking] = useState(false)
+  const giveUpButton = useRef<HTMLButtonElement>(null)
+  const locked = status === 'filing' || isOver(status)
   /** Signed while the form is up: the signature is written out under the pen's nib, not just there. */
   const [wasSigned, setWasSigned] = useState(signed)
   const [writing, setWriting] = useState(false)
@@ -191,8 +196,39 @@ export function CaseReport({
           )}
         </div>
 
+        <div className="mt-1.5 flex h-[22px] justify-end">
+          {!locked && (
+            <button
+              ref={giveUpButton}
+              type="button"
+              className="cursor-pointer border-0 bg-transparent px-1 font-typed text-[13px] text-ink/60 underline decoration-ink/30 underline-offset-[3px] outline-none hover:text-ink focus-visible:text-ink focus-visible:decoration-ink"
+              onClick={() => setAsking(true)}
+            >
+              I can’t solve this one
+            </button>
+          )}
+        </div>
+        {asking && (
+          <Alert
+            title="Give up on this case?"
+            no="Keep at it"
+            yes="Give up"
+            onNo={() => {
+              setAsking(false)
+              giveUpButton.current?.focus({ preventScroll: true })
+            }}
+            onYes={() => {
+              setAsking(false)
+              giveUp()
+            }}
+          >
+            {bundle.title} goes down as unsolved, and you get to read how it was done. You can’t
+            file a report on it after that, unless you start the case over.
+          </Alert>
+        )}
+
         {/* The chief's box: the verdict is stamped here. */}
-        <div className="relative mt-6 min-h-[120px] flex-1 border border-dashed border-ink/30">
+        <div className="relative mt-2 min-h-[110px] flex-1 border border-dashed border-ink/30">
           <Label className="absolute top-1.5 left-2.5">For the Bureau Chief’s use only</Label>
           <AnimatePresence>
             {(status === 'returned' || status === 'accepted') && (

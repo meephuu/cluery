@@ -56,6 +56,16 @@ const answer = z.union([z.string(), z.number()]).transform(String)
 export const solutionFrontMatterSchema = z.strictObject({
   /** Plain answers by objective id. A list gives alternatives that are all accepted. */
   answers: z.record(z.string(), z.union([answer, z.array(answer).min(1)])),
+  /** How each question is answered, by objective id: what the player reads once the case is over. */
+  walkthrough: z.record(
+    z.string(),
+    z.strictObject({
+      clues: z.array(text).min(1),
+      /** Notes on parts of the objective's query in solution.sql. */
+      notes: z.array(z.strictObject({ at: text, note: text })).min(1),
+      ruled_out: z.array(text).default([]),
+    }),
+  ),
 })
 
 /** Evidence files: `01-witness-statement.md`, `02-parking-receipt.png`. */

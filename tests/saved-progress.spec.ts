@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { openApp, runQuery } from './play'
 
-// Leaves case 1 halfway and comes back to it; solves it, comes back again and starts it over.
+// Leaves The Canal Street Job halfway and comes back to it; solves it, comes back again and starts it over.
 
 /** Writes a name on the case report and signs it. */
 async function fileReport(page: Page, name: string) {

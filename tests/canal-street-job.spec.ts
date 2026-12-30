@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 import { openApp, runQuery } from './play'
 
-// Plays case 1, cases/2027-01-04-canal-street-job, start to finish through the real UI, the way a
+// Plays case 4, cases/2027-01-04-canal-street-job, start to finish through the real UI, the way a
 // player does, on the morning it comes out (tests/fixtures.ts).
 
 test('the Canal Street Job can be played start to finish', async ({ page }) => {
@@ -99,4 +99,13 @@ WHERE plate = 'ASH-7302'
     )
   }
   await expect.poll(photoInside).toBe(true)
+
+  // 9. The memo leads to the solution, with the player's own query beside the bureau's.
+  await memo.getByRole('button', { name: 'Read how it was solved' }).click()
+  const solution = page.getByRole('dialog', { name: 'How it was solved' })
+  await expect(solution.getByText('What is the getaway van')).toBeVisible()
+  await expect(solution.getByText(/^SELECT plate FROM vehicles/)).toBeVisible()
+  await solution.getByRole('button', { name: /next question/i }).click()
+  await expect(solution.getByText('Corin Ashdown', { exact: true })).toBeVisible()
+  await expect(solution.getByText(/^SELECT customer_name FROM rentals/)).toBeVisible()
 })

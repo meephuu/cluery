@@ -8,6 +8,6 @@ CREATE TABLE evidence_log (
 );
 
 INSERT INTO evidence_log (item_no, description, found_at, found_on, logged_by) VALUES
-  ('003-01', 'Silver shoe, left foot', 'Dressing room 1, Vesper Theatre', '2027-01-15 09:10:00', 'Marguerite Oyelaran'),
-  ('003-02', 'Stage-door book: no visitors signed in after the second show', 'Stage door, Marquee Street', '2027-01-15 09:40:00', 'Celestine Okoro'),
-  ('003-03', 'Lyrebird line trace refused without a warrant: ransom call at 01:20 to 555-0186', 'Bureau office, Ashbury', '2027-01-15 11:05:00', 'Imelda Szymanski');
+  ('006-01', 'Silver shoe, left foot', 'Dressing room 1, Vesper Theatre', '2027-01-15 09:10:00', 'Marguerite Oyelaran'),
+  ('006-02', 'Stage-door book: no visitors signed in after the second show', 'Stage door, Marquee Street', '2027-01-15 09:40:00', 'Celestine Okoro'),
+  ('006-03', 'Lyrebird line trace refused without a warrant: ransom call at 01:20 to 555-0186', 'Bureau office, Ashbury', '2027-01-15 11:05:00', 'Imelda Szymanski');

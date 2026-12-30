@@ -39,6 +39,7 @@ describe('CaseClosed', () => {
           openedAt={openedAt}
           closedAt={closedAt}
           playedMs={8 * 60_000 + 5_000}
+          onReadSolution={() => {}}
           seen={{ width: 1600, height: 900 }}
         />
       </InvestigationContext>,
@@ -61,11 +62,56 @@ describe('CaseClosed', () => {
           openedAt={undefined}
           closedAt={undefined}
           playedMs={undefined}
+          onReadSolution={() => {}}
           seen={{ width: 1600, height: 900 }}
         />
       </InvestigationContext>,
     )
     expect(screen.getByRole('dialog')).toHaveTextContent('Time on the case—')
+  })
+})
+
+describe('CaseClosed: given up on', () => {
+  it('says the case went down as unsolved, and leads to the solution', async () => {
+    const onReadSolution = vi.fn()
+    render(
+      <InvestigationContext value={investigation(3)}>
+        <CaseClosed
+          bundle={BUNDLE}
+          openedAt={1}
+          closedAt={2}
+          playedMs={1}
+          unsolved
+          onReadSolution={onReadSolution}
+          seen={{ width: 1600, height: 900 }}
+        />
+      </InvestigationContext>,
+    )
+    const memo = screen.getByRole('dialog', { name: 'Case unsolved' })
+    expect(memo).toHaveTextContent('I’ve put The Test down as unsolved')
+    await userEvent.click(screen.getByRole('button', { name: 'Read how it was solved' }))
+    expect(onReadSolution).toHaveBeenCalledOnce()
+  })
+})
+
+describe('OpenCaseFolder: the solution', () => {
+  const file = (over: boolean) => (
+    <InvestigationContext value={investigation(0)}>
+      <OpenCaseFolder
+        current={{ status: 'ready', bundle: BUNDLE, kind: 'weekly' }}
+        from={{ x: 100, y: 100, width: 500, height: 640 }}
+        closed={over ? { delay: 0, unsolved: true } : undefined}
+        onReadSolution={() => {}}
+      />
+    </InvestigationContext>
+  )
+
+  it('is in the file only once the case is over', () => {
+    const view = render(file(false))
+    expect(screen.queryByRole('region', { name: /^How it was solved/ })).toBeNull()
+    view.rerender(file(true))
+    expect(screen.getByRole('region', { name: /^How it was solved/ })).toBeInTheDocument()
+    expect(screen.getByTestId('closed-stamp')).toHaveTextContent('Unsolved')
   })
 })
 

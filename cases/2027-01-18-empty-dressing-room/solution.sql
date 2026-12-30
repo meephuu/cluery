@@ -1,4 +1,4 @@
--- Reference queries, never shipped. One per objective; each returns one row and one column.
+-- Reference queries: the player reads them in the solution once the case is over. One per objective; each returns one row and one column.
 
 -- objective: plate
 -- A blue car, through Gate 4 between 23:00 and 23:30, paid in cash.

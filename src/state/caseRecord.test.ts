@@ -31,4 +31,12 @@ describe('caseRecord', () => {
       hintsRead: 1,
     })
   })
+
+  it('is unsolved once the player gave up on it', () => {
+    const report = { answer: '', signed: false, status: 'unsolved' as const, wrong: 1 }
+    expect(caseRecord({ desk: { ...desk, openedAt: 1 }, report })).toMatchObject({
+      status: 'unsolved',
+      wrong: 1,
+    })
+  })
 })

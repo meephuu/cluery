@@ -13,7 +13,7 @@ import type { CaseBundle, EvidenceItem } from '../case/types'
 import { useInvestigation, type Investigation } from '../investigation/investigation'
 import { readProgress, saveProgress, useSaveProgress } from '../state/progress'
 import { Alert } from './Alert'
-import { FolderCover } from './folders'
+import { FolderCover, type ClosedCover } from './folders'
 import { ASSIGNED_BY, longDate } from './bureau'
 import { Fields, Label, Letterhead } from './forms'
 import {
@@ -28,6 +28,7 @@ import {
   type Box,
 } from './layout'
 import { Stamp } from './paper'
+import { SolutionSlip } from './Solution'
 import { manilaStyle, paperStyle } from './textures'
 import { WarrantPaper } from './Warrant'
 import { EvidenceContent } from './Evidence'
@@ -87,6 +88,7 @@ export function OpenCaseFolder({
   expanded = false,
   onExpand,
   onStartOver,
+  onReadSolution,
 }: {
   current: CurrentCase
   from: Box
@@ -94,8 +96,8 @@ export function OpenCaseFolder({
   taken?: Box[]
   /** The folder is shut on the desk. */
   shut?: boolean
-  /** The case is solved: the cover carries the CLOSED stamp, which lands `delay` seconds after it shows. */
-  closed?: { delay: number; settled?: boolean }
+  /** The case is over: the cover carries its stamp, and the solution is in the file. */
+  closed?: ClosedCover
   /** It was open before the player came back to the desk: it lies there as they left it, without opening again. */
   settled?: boolean
   /** The player shuts the open folder. */
@@ -108,6 +110,8 @@ export function OpenCaseFolder({
   onExpand?: () => void
   /** The player throws away what they did on the case, to start it over. */
   onStartOver?: () => void
+  /** The player picks up the solution, which lies in the file once the case is over. */
+  onReadSolution?: () => void
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const present = useIsPresent()
@@ -177,7 +181,12 @@ export function OpenCaseFolder({
         style={{ top: TAB_HEIGHT, zIndex: coverOpen && !homed ? 5 : 0 }}
         inert={shut}
       >
-        <PaperPile current={current} home={closing} taken={taken} />
+        <PaperPile
+          current={current}
+          home={closing}
+          taken={taken}
+          onReadSolution={closed && onReadSolution}
+        />
       </div>
 
       {/* The cover, hinged on its left edge. Front: the folder cover. Back: plain manila. Clicks go through
@@ -291,7 +300,7 @@ export function OpenCaseFolder({
   )
 }
 
-/** 'briefing', 'card', 'evidence', or 'warrant-<objective id>' for each warrant granted. */
+/** 'briefing', 'card', 'evidence', 'solution', or 'warrant-<objective id>' for each warrant granted. */
 type PaperId = string
 type Offset = { x: number; y: number }
 
@@ -341,6 +350,7 @@ function papersFor(
   current: CurrentCase,
   bundle: CaseBundle | undefined,
   checkpoints: Investigation['checkpoints'],
+  onReadSolution: (() => void) | undefined,
 ): Paper[] {
   const papers: Paper[] = [
     {
@@ -392,6 +402,16 @@ function papersFor(
         content: <WarrantPaper bundle={bundle} objective={objective} checkpoint={checkpoint} />,
       })
     }
+    // Once the case is over, how it was solved.
+    if (onReadSolution) {
+      papers.push({
+        id: 'solution',
+        label: 'How it was solved',
+        at: { x: 74, y: 210, width: 372, height: 268, rotate: -1.8 },
+        style: paperStyle(),
+        content: <SolutionSlip bundle={bundle} onRead={onReadSolution} />,
+      })
+    }
   }
   return papers
 }
@@ -419,14 +439,17 @@ function PaperPile({
   current,
   home,
   taken,
+  onReadSolution,
 }: {
   current: CurrentCase
   home: boolean
   taken: Box[]
+  /** Set once the case is over: the solution is in the pile. */
+  onReadSolution?: () => void
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const { checkpoints } = useInvestigation()
-  const papers = papersFor(current, bundle, checkpoints)
+  const papers = papersFor(current, bundle, checkpoints, onReadSolution)
   const layer = useRef<HTMLDivElement>(null)
   /**
    * Bottom of the pile first: the small papers (the evidence list and the case card) start on top of the

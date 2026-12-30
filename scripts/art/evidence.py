@@ -754,7 +754,285 @@ def key_card():
     camera((0, -0.012, 0.25), (0, 0, 0), 98)
 
 
+def coat(loc, cloth, dark):
+    """A man's overcoat hung up by the loop in its collar: the front towards the camera (-Y), the hem at 1.12 m."""
+    o = bpy.data.objects.new("coat", None)
+    bpy.context.collection.objects.link(o)
+    rows = []
+    for i in range(61):
+        s = i / 60
+        # Narrow at the collar, out over the empty shoulders, then straight down and a little wider.
+        half = 0.04 + 0.15 * min(1, s / 0.2) ** 0.95 + 0.09 * max(0, s - 0.2) - 0.012 * math.exp(-(((s - 0.45) / 0.12) ** 2))
+        deep = 0.045 + 0.05 * min(1, s / 0.2) + 0.035 * s
+        fold = 0.034 * max(0, s - 0.1) ** 0.7
+        row = []
+        for j in range(120):
+            a = 2 * math.pi * j / 120
+            r = fold * (math.sin(5 * a + 1.3 * s) + 0.55 * math.sin(11 * a + 2.1 + 2 * s)) * (0.5 + 0.5 * abs(math.sin(a)))
+            x, y = (half + r) * math.cos(a), -(deep + r) * math.sin(a)
+            # One front lies over the other: a step just left of the middle.
+            if math.sin(a) > 0 and s > 0.1:
+                y -= 0.012 / (1 + math.exp(-(x + 0.035) * 420))
+            row.append((x + 0.012 * math.sin(3 * s), y, -1.12 * s - 0.012 * math.sin(4 * a) * s))
+        rows.append(row)
+    parts = [add(grid(rows, close_v=True), cloth, smooth=True)]
+    for side in (-1, 1):
+        # A sleeve: hung from the shoulder, flattened, bent a little at the elbow.
+        arm = []
+        for i in range(31):
+            s = i / 30
+            # It starts inside the shoulder and comes out over it, so the seam is a slope and not a step.
+            top = min(1, s / 0.22)
+            cx = side * (0.112 + 0.104 * math.sin(top * math.pi / 2) - 0.02 * s)
+            cy, w = -0.03 - 0.035 * s * s, 0.02 + 0.038 * math.sin(top * math.pi / 2) - 0.008 * s
+            crease = 0.007 * math.sin(19 * s + side) * (0.3 + 0.7 * math.exp(-(((s - 0.5) / 0.2) ** 2)))
+            arm.append([(cx + (w + crease) * math.cos(a), cy + (0.018 + 0.026 * top) * math.sin(a), -0.128 - 0.69 * s + side * 0.012 * math.cos(a)) for a in (2 * math.pi * k / 28 for k in range(28))])
+        sleeve = add(grid(arm, close_v=True), cloth, smooth=True)
+        parts += [sleeve, cyl((side * 0.196, -0.065, -0.813), 0.034, 0.004, dark)]
+        # Lapel and collar, folded back from the opening.
+        flap = [[(side * (0.01 + u * (0.012 + 0.088 * math.sin(math.pi * min(1, t * 0.8 + 0.3)) ** 1.2 * (1 - t) ** 0.35)) - 0.02 * t, -0.1 - 0.016 * math.sin(math.pi * min(1, u + 0.2)) - 0.03 * t + 0.045 * (1 - t) ** 2, -0.035 - 0.42 * t - 0.03 * u * (1 - t)) for u in (k / 8 for k in range(9))] for t in (k / 14 for k in range(15))]
+        lapel = add(grid(flap), cloth, smooth=True)
+        lapel.modifiers.new("s", "SOLIDIFY").thickness = 0.005
+        parts.append(lapel)
+        parts.append(box((side * 0.115, -0.128, -0.7), (0.12, 0.01, 0.045), cloth, (0, side * 5, side * 26), 0.004))
+    collar = [[(0.05 * math.sin(a) * (1 + 0.55 * t), 0.0 + 0.036 * math.cos(a) * (1 + 0.4 * t) - 0.012 * t, 0.012 - 0.07 * t - 0.022 * (1 - math.cos(a)) * 0.5) for a in (math.radians(-150 + 300 * k / 30) for k in range(31))] for t in (0, 0.3, 0.6, 1)]
+    neck = add(grid(collar), cloth, smooth=True)
+    neck.modifiers.new("s", "SOLIDIFY").thickness = 0.006
+    parts.append(neck)
+    for k in range(3):
+        parts.append(cyl((0.012, -0.148 - 0.007 * k, -0.52 - k * 0.14), 0.0125, 0.006, dark, (90, 0, 0)))
+    for p in parts:
+        p.parent = o
+    o.location = loc
+    return o
+
+
+def cloakroom():
+    """A dance hall's cloakroom on the morning after: rows of bare hooks and a single coat."""
+    world(0.01)
+    plaster = worn(mat(rough=0.85), 0.20, 0.30, scale=1.6, bump=0.12)
+    wood = worn(mat(rough=0.4), 0.05, 0.13, scale=5, bump=0.08, stretch=(0.4, 5, 5))
+    floor = worn(mat(rough=0.35), 0.05, 0.12, scale=4, bump=0.06, rough=(0.18, 0.45), stretch=(5, 0.5, 1))
+    quad((-4, 0, 0), (8, 0, 0), (0, 0, 3.2), plaster)
+    quad((-4, -5, 0), (8, 0, 0), (0, 5, 0), floor)
+    quad((-2.5, -5, 0), (0, 5, 0), (0, 0, 3.2), plaster)
+    # Boarding up to the lower rail.
+    for i in range(48):
+        box((-2.42 + i * 0.13, -0.012, 0.5), (0.122, 0.024, 1.0), wood, bev=0.004)
+    box((0.5, -0.025, 1.02), (6, 0.05, 0.05), wood, bev=0.008)
+    iron, brass = mat(0.04, 0.35, 0.8), mat((0.6, 0.42, 0.18), 0.3, 1.0)
+    for row, z in enumerate((1.36, 1.84, 2.32)):
+        box((0.5, -0.02, z), (6, 0.035, 0.12), wood, bev=0.008)
+        for i in range(28):
+            x = -2.2 + i * 0.2
+            cyl((x, -0.04, z + 0.028), 0.017, 0.004, brass, (90, 0, 0))
+            tube([(x, -0.036, z - 0.012), (x, -0.07, z - 0.022), (x, -0.105, z - 0.012), (x, -0.112, z + 0.022)], 0.0055, iron)
+            ball((x, -0.112, z + 0.026), 0.0095, iron)
+            tube([(x, -0.036, z - 0.03), (x, -0.055, z - 0.052), (x, -0.075, z - 0.044)], 0.0045, iron)
+    grey = worn(mat(rough=0.95), 0.05, 0.085, scale=60, bump=0.2)
+    coat((0.6, -0.12, 1.815), grey, mat(0.008, 0.3))
+    # The floor swept, the broom left; the counter's end in front.
+    straw = worn(mat(rough=0.9), 0.2, 0.42, scale=60, stretch=(8, 8, 0.5))
+    cyl((-1.32, -0.22, 0.92), 0.014, 1.45, wood, (-7, 5, 0))
+    box((-1.39, -0.31, 0.12), (0.34, 0.07, 0.2), straw, (-7, 5, 0), 0.02)
+    for k in range(7):
+        t = random.uniform(0, 6)
+        box((0.1 + 0.22 * math.cos(t) + k * 0.06, -1.05 + 0.13 * math.sin(t), 0.004), (0.05, 0.024, 0.002), mat(0.7, 0.8), (0, 0, random.uniform(0, 180)))
+    light("SPOT", (0.95, -1.9, 2.95), (0.55, -0.05, 1.2), 85, 0.1, 58, 0.9)
+    light("AREA", (-2.2, -3.6, 2.4), (0, 0, 1.4), 18, 1.0)
+    haze((0.4, -2, 1.6), (6, 4, 3.2), 0.012)
+    camera((-0.25, -3.2, 1.45), (0.22, 0, 1.08), 29, (0.6, -0.2, 1.3), 5.6, roll=0.8)
+
+
+def pawn_street():
+    """A pavement by lamplight after rain: a man's hat upside the kerb, a letter in the gutter, a closed gate."""
+    world(0.006)
+    road = worn(mat(rough=0.3), 0.015, 0.05, scale=5, bump=0.18, rough=(0.03, 0.4))
+    stone = worn(mat(rough=0.6), 0.08, 0.17, scale=7, bump=0.15, rough=(0.12, 0.6))
+    kerb = worn(mat(rough=0.5), 0.13, 0.24, scale=9, bump=0.2, rough=(0.15, 0.55))
+    quad((-6, -5, 0), (12, 0, 0), (0, 5.02, 0), road)
+    for i in range(14):
+        box((-5.6 + i * 0.86, 0.08, 0.06), (0.852, 0.16, 0.13), kerb, bev=0.012)
+        for j in range(3):
+            shift = 0.4 * (j % 2)
+            box((-5.6 + i * 0.86 + shift, 0.45 + j * 0.56, 0.055), (0.85, 0.55, 0.13), stone, (random.uniform(-0.4, 0.4), random.uniform(-0.4, 0.4), 0), 0.008)
+    # The house front, and the driveway gate the car stood across.
+    y = 1.8
+    wall, gate = brick(0.07, 0.18, 0.15), worn(mat(rough=0.55), 0.03, 0.08, scale=5, bump=0.12, stretch=(6, 6, 0.5))
+    quad((-6, y, 0), (4.7, 0, 0), (0, 0, 4), wall)
+    quad((1.2, y, 0), (5, 0, 0), (0, 0, 4), wall)
+    quad((-1.3, y, 2.5), (2.5, 0, 0), (0, 0, 1.5), wall)
+    for x in (-1.36, 1.26):
+        box((x, y - 0.02, 1.3), (0.24, 0.16, 2.6), kerb, bev=0.02)
+    for i in range(17):
+        box((-1.17 + i * 0.147, y + 0.08, 1.24), (0.14, 0.04, 2.42), gate, bev=0.005)
+    for z in (0.4, 2.0):
+        box((0.0, y + 0.05, z), (2.4, 0.04, 0.13), gate, bev=0.006)
+    iron = mat(0.03, 0.4, 0.7)
+    tube([(0.09, y, 1.2), (0.09, y - 0.05, 1.17), (0.09, y - 0.05, 1.05), (0.09, y, 1.02)], 0.009, iron)
+    # The hat: felt, its crown pinched, lying as it fell.
+    felt, band = worn(mat(rough=0.95), 0.10, 0.16, scale=60, bump=0.12), mat(0.012, 0.35)
+    hat = bpy.data.objects.new("hat", None)
+    bpy.context.collection.objects.link(hat)
+    rows = []
+    n = 72
+    for r, z in ((0.004, 0.108), (0.03, 0.109), (0.055, 0.112), (0.07, 0.108), (0.078, 0.095), (0.082, 0.07), (0.087, 0.035), (0.09, 0.008), (0.094, 0.001), (0.11, 0.0), (0.13, 0.002), (0.146, 0.006), (0.15, 0.009)):
+        row = []
+        for k in range(n):
+            a = 2 * math.pi * k / n
+            c, s = math.cos(a), math.sin(a)
+            high = z
+            if z > 0.06:
+                high -= 0.026 * math.exp(-((r * s / 0.02) ** 2)) * min(1, (0.085 - r) / 0.03 if r < 0.085 else 0)
+                high += 0.008 * c
+            elif r > 0.1:
+                high += (0.02 * abs(s) ** 2 - 0.012 * max(0, c) ** 2) * (r - 0.1) / 0.05
+            pinch = 1 - 0.16 * math.exp(-(((a if a < math.pi else a - 2 * math.pi) ** 2 - 0.35) / 0.25) ** 2) * (1 if z > 0.06 else 0)
+            row.append((r * 1.16 * c, r * 0.96 * s * pinch, high))
+        rows.append(row)
+    shape = add(grid(rows, close_v=True), felt, smooth=True)
+    shape.modifiers.new("s", "SOLIDIFY").thickness = 0.0035
+    strip = [[(1.16 * r * math.cos(a), 0.96 * r * math.sin(a), z) for a in (2 * math.pi * k / n for k in range(n))] for r, z in ((0.0925, 0.006), (0.0895, 0.034))]
+    ribbon = add(grid(strip, close_v=True), band, smooth=True)
+    ribbon.modifiers.new("s", "SOLIDIFY").thickness = 0.002
+    for p in (shape, ribbon):
+        p.parent = hat
+    hat.location, hat.scale = (0.3, 0.44, 0.128), (1.25,) * 3
+    hat.rotation_euler = [math.radians(a) for a in (3, -5, 205)]
+    box((-0.34, -0.12, 0.012), (0.17, 0.11, 0.003), mat(0.8, 0.6), (3, 4, 24), 0.0006)
+    # A street lamp out of the picture, and one far down the road.
+    light("SPOT", (1.5, -0.5, 3.9), (0.15, 0.5, 0), 260, 0.1, 62, 0.8)
+    light("SPOT", (-3.6, 0.2, 3.6), (-2.6, 1.6, 0), 130, 0.1, 85, 0.9)
+    light("AREA", (-0.5, -3, 1.8), (0.2, 0.6, 0.1), 5, 1.0)
+    haze((0, -0.2, 1.8), (11, 3.8, 3.7), 0.02)
+    camera((-0.42, -1.95, 0.88), (0.05, 0.85, 0.36), 34, (0.3, 0.42, 0.2), 5.0, roll=-1)
+
+
+def left_luggage():
+    """A wall of station lockers at night, one door hanging open, and a violin case on the bench before it."""
+    world(0.008)
+    steel = worn(mat(rough=0.4, metal=0.5), 0.16, 0.25, scale=3, bump=0.03, rough=(0.3, 0.5))
+    frame, black, chrome = mat(0.06, 0.5, 0.5), mat(0.008, 0.6), mat(0.55, 0.22, 1.0)
+    tiles = worn(mat(rough=0.25), 0.10, 0.2, scale=1.5, bump=0.02, rough=(0.08, 0.3))
+    grout = mat(0.04, 0.8)
+    quad((-5, -6, -0.006), (10, 0, 0), (0, 7, 0), grout)
+    for i in range(20):
+        for j in range(12):
+            tone = tiles if (i + j) % 2 else frame
+            box((-3.8 + i * 0.4, -4.4 + j * 0.4, -0.01), (0.394, 0.394, 0.02), tone, bev=0.002)
+    w, h, base = 0.42, 0.44, 0.12
+    box((0, 0.36, 1.25), (9, 0.05, 2.6), black)
+    box((0, 0.02, base / 2), (9, 0.6, base), black, bev=0.004)
+    opened = (6, 2)
+    for i in range(12):
+        x = -2.52 + i * w
+        for z in range(6):
+            box((x - w / 2, 0.03, base + (z + 0.5) * h), (0.018, 0.62, h), frame)
+        for j in range(5):
+            z = base + (j + 0.5) * h
+            box((x, 0.03, base + j * h), (w, 0.62, 0.018), frame)
+            if (i, j) == opened:
+                continue
+            box((x, -0.285, z), (w - 0.026, 0.02, h - 0.026), steel, bev=0.005)
+            for k in range(3):
+                box((x, -0.2965, z + 0.13 - k * 0.022), (0.16, 0.003, 0.007), black)
+            cyl((x + 0.13, -0.3, z - 0.02), 0.017, 0.014, chrome, (90, 0, 0))
+            box((x + 0.13, -0.308, z - 0.02), (0.003, 0.003, 0.016), black)
+            box((x - 0.12, -0.297, z + 0.15), (0.062, 0.003, 0.03), mat(0.5, 0.4), bev=0.001)
+    box((0, 0.03, base + 5 * h + 0.03), (9, 0.64, 0.06), frame, bev=0.006)
+    quad((-5, 0.3, base + 5 * h), (10, 0, 0), (0, 0, 1.5), worn(mat(rough=0.8), 0.12, 0.2, scale=2))
+    # The open one: its door swung out to the left, and nothing inside.
+    x, z = -2.52 + opened[0] * w, base + (opened[1] + 0.5) * h
+    door = bpy.data.objects.new("door", None)
+    bpy.context.collection.objects.link(door)
+    leaf = [box((w / 2 - 0.013, 0, 0), (w - 0.026, 0.02, h - 0.026), steel, bev=0.005), cyl((w - 0.08, -0.015, -0.02), 0.017, 0.014, chrome, (90, 0, 0)), box((w - 0.08, 0.016, -0.02), (0.05, 0.014, 0.06), chrome, bev=0.003)]
+    for p in leaf:
+        p.parent = door
+    door.location, door.rotation_euler = (x - w / 2 + 0.013, -0.29, z), (0, 0, math.radians(-112))
+    # The bench, and what lay on it.
+    wood = worn(mat(rough=0.4), 0.07, 0.17, scale=5, bump=0.08, stretch=(0.4, 6, 6))
+    for k in range(4):
+        box((-0.15, -1.33 + k * 0.105, 0.45), (2.3, 0.095, 0.035), wood, bev=0.008)
+    for bx in (-1.1, 0.8):
+        for by in (-1.31, -1.04):
+            cyl((bx, by, 0.215), 0.018, 0.43, frame)
+        box((bx, -1.175, 0.42), (0.04, 0.38, 0.025), frame, bev=0.003)
+    # The case: a violin's outline, wide at one end, narrow at the neck, pulled up in two halves.
+    outline = [(-0.39, 0.0), (-0.385, 0.075), (-0.33, 0.118), (-0.24, 0.125), (-0.15, 0.108), (-0.06, 0.1), (0.03, 0.094), (0.12, 0.07), (0.22, 0.053), (0.33, 0.05), (0.385, 0.044), (0.4, 0.0)]
+    pts = outline + [(px, -py) for px, py in outline[-2:0:-1]]
+    skin = worn(mat(rough=0.42), 0.018, 0.04, scale=90, bump=0.12)
+    case = bpy.data.objects.new("case", None)
+    bpy.context.collection.objects.link(case)
+    halves = []
+    for z0, z1 in ((0.0, 0.062), (0.066, 0.118)):
+        bm = bmesh.new()
+        face = bm.faces.new([bm.verts.new((px, py, z0)) for px, py in pts])
+        up = bmesh.ops.extrude_face_region(bm, geom=[face])
+        bmesh.ops.translate(bm, verts=[v for v in up["geom"] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, z1 - z0))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        o = add(from_bmesh(bm), skin)
+        b = o.modifiers.new("b", "BEVEL")
+        b.width, b.segments, b.limit_method, b.angle_limit = 0.013, 5, "ANGLE", math.radians(50)
+        for p in o.data.polygons:
+            p.use_smooth = True
+        o.modifiers.new("n", "WEIGHTED_NORMAL")
+        halves.append(o)
+    halves.append(box((0, 0, 0.064), (0.7, 0.1, 0.005), black))
+    for cx, cy in ((-0.24, -0.128), (0.2, -0.06)):
+        halves.append(box((cx, cy, 0.066), (0.034, 0.012, 0.036), chrome, bev=0.003))
+    halves.append(tube([(-0.09, -0.103, 0.05), (-0.085, -0.135, 0.048), (-0.03, -0.147, 0.048), (0.03, -0.135, 0.048), (0.035, -0.095, 0.05)], 0.0075, black))
+    for p in halves:
+        p.parent = case
+    case.location, case.rotation_euler = (-0.17, -1.17, 0.469), (0, 0, math.radians(7))
+    # One lamp left on over the bench, the rest of the hall switched off.
+    light("SPOT", (0.35, -1.7, 3.1), (-0.05, -0.8, 0.5), 150, 0.12, 62, 0.9)
+    light("AREA", (-3.4, -3.2, 2.7), (-0.5, 0, 1.0), 22, 0.8)
+    light("AREA", (1.9, -3.4, 1.4), (0, -0.6, 0.8), 6, 0.8)
+    haze((0, -1.8, 1.5), (8, 2.9, 3), 0.014)
+    camera((-0.95, -3.35, 1.4), (0.02, -0.5, 0.9), 34, (-0.1, -1.1, 0.6), 7.0, roll=0.7)
+
+
+def latchkeys():
+    """Two old latchkeys on a steel ring, cut out on nothing."""
+    world(0.25)
+    brass, steel = worn(mat(rough=0.35, metal=1.0), 0.3, 0.6, scale=90, bump=0.03), mat(0.55, 0.28, 1.0)
+    ramp = next(n for n in brass.node_tree.nodes if n.type == "VALTORGB").color_ramp
+    ramp.elements[0].color, ramp.elements[1].color = (0.36, 0.22, 0.08, 1), (0.66, 0.46, 0.2, 1)
+    iron = worn(mat(rough=0.45, metal=1.0), 0.16, 0.34, scale=110, bump=0.05)
+    loop = lambda c, rx, ry, z, r, m, n=48: tube([(c[0] + rx * math.cos(2 * math.pi * k / n), c[1] + ry * math.sin(2 * math.pi * k / n), z) for k in range(n + 1)], r, m)
+    loop((-0.03, 0.0), 0.0125, 0.0125, 0.0032, 0.0008, steel)
+    for turn, long, metal, teeth, lift in ((-27, 0.05, brass, (0.007, 0.0045, 0.0075), 0.0022), (17, 0.043, iron, (0.005, 0.008), 0.0036)):
+        key = bpy.data.objects.new("key", None)
+        bpy.context.collection.objects.link(key)
+        parts = [
+            loop((0.0085, 0), 0.0085, 0.0105, 0, 0.0017, metal),
+            cyl((0.017 + long / 2, 0, 0), 0.0021, long, metal, (0, 90, 0)),
+            cyl((0.0195, 0, 0), 0.0033, 0.0022, metal, (0, 90, 0), 0.0006),
+            cyl((0.0235, 0, 0), 0.0028, 0.0014, metal, (0, 90, 0), 0.0004),
+            box((0.017 + long - 0.0065, -0.0042, 0), (0.0095, 0.0055, 0.0016), metal, bev=0.0003),
+        ]
+        step = 0.0095 / len(teeth)
+        for k, tall in enumerate(teeth):
+            parts.append(box((0.017 + long - 0.0112 + step * (k + 0.5), -0.0055 - tall / 2, 0), (step * 0.7, tall, 0.0016), metal, bev=0.0002))
+        for p in parts:
+            p.parent = key
+        a = math.radians(turn)
+        key.location = (-0.03 + 0.0095 * math.cos(a), 0.0095 * math.sin(a), lift)
+        key.rotation_euler = (0, 0, a)
+    # Two bright cards out of the picture, for the metal to reflect.
+    quad((-0.3, 0.05, 0.27), (0.42, 0, 0), (0, 0.16, -0.08), mat(1.0, glow=3.2))
+    quad((0.16, -0.3, 0.2), (0.12, 0, -0.06), (0, 0.4, 0), mat(1.0, glow=1.6))
+    light("AREA", (-0.1, 0.12, 0.16), (0, 0, 0), 1.5, 0.05)
+    light("AREA", (0.05, 0.2, 0.05), (0, 0, 0), 0.9, 0.08)
+    light("AREA", (0.2, -0.1, 0.1), (0, 0, 0), 0.5, 0.06)
+    camera((-0.003, -0.0065, 0.25), (-0.003, -0.0065, 0), 72)
+
+
 SCENES = {
+    "cloakroom": (cloakroom, "2026-12-14-coat-on-hook-118/evidence/01-hook-118", "photo"),
+    "latchkeys": (latchkeys, "2026-12-14-coat-on-hook-118/evidence/02-bag-latchkeys", "cutout"),
+    "pawn-street": (pawn_street, "2026-12-21-ticket-on-pawn-street/evidence/01-pawn-street", "photo"),
+    "left-luggage": (left_luggage, "2026-12-28-quiet-violin/evidence/01-left-luggage", "photo"),
     "cctv-still": (cctv_still, "2027-01-04-canal-street-job/evidence/01-cctv-still", "cctv"),
     "coal-store": (coal_store, "2027-01-11-coal-money/evidence/01-coal-store", "photo"),
     "dressing-room": (dressing_room, "2027-01-18-empty-dressing-room/evidence/01-dressing-room", "photo"),
@@ -763,7 +1041,16 @@ SCENES = {
     "key-card": (key_card, "2027-02-01-last-metro/evidence/02-bag-key-card", "cutout"),
 }
 # How bright each print is on the whole (its typical grey, before the film's curve).
-KEY = {"cctv-still": 0.055, "coal-store": 0.14, "dressing-room": 0.075, "back-room": 0.055, "room-508": 0.12}
+KEY = {
+    "cloakroom": 0.10,
+    "pawn-street": 0.065,
+    "left-luggage": 0.085,
+    "cctv-still": 0.055,
+    "coal-store": 0.14,
+    "dressing-room": 0.075,
+    "back-room": 0.055,
+    "room-508": 0.12,
+}
 
 # --- Taking and developing the pictures ---------------------------------------------------------------
 

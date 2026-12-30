@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react'
 import { caseLabel } from '../case/load'
 import type { CaseBundle } from '../case/types'
 import { useInvestigation } from '../investigation/investigation'
+import { ReadSolution } from './Solution'
 import { formatDuration, openAndClose } from './closing'
 import { Fields, Label, Letterhead } from './forms'
 import { SCENE, SHEET_HELD, type Box } from './layout'
@@ -16,24 +17,30 @@ const MEMO_BOX: Box = { x: 222, y: 96, ...SHEET_HELD }
 const CHIEF_INK = '#26221d'
 
 /**
- * The result of a solved case: a memo from the Bureau Chief that slides onto the desk once the folder is
- * shut and stamped CLOSED. It says the case is closed and records how the investigation went: when the
- * file was opened and closed, the time on the case and the queries run.
+ * The result of a case: a memo from the Bureau Chief that slides onto the desk once the folder is shut and
+ * stamped. It says the case is closed, or that it went down as unsolved, and records how the investigation went:
+ * when the file was opened and closed, the time on the case and the queries run. From it the player goes on to
+ * the solution.
  */
 export function CaseClosed({
   bundle,
   openedAt,
   closedAt,
   playedMs,
+  unsolved = false,
+  onReadSolution,
   seen,
 }: {
   bundle: CaseBundle
   /** When the player opened the case file, in ms since the epoch. */
   openedAt: number | undefined
-  /** When the chief accepted the report. */
+  /** When the chief accepted the report, or the player gave up. */
   closedAt: number | undefined
   /** Time spent on the case with the game in view: breaks don't count. */
   playedMs: number | undefined
+  /** The player gave up on it. */
+  unsolved?: boolean
+  onReadSolution: () => void
   /** The part of the scene the window shows, in scene units: the memo slides in from past its corner. */
   seen: { width: number; height: number }
 }) {
@@ -86,24 +93,40 @@ export function CaseClosed({
         <Letterhead />
         <div className="mt-4 flex items-end justify-between">
           <div>
-            <Label>Memorandum · Case closed</Label>
+            <Label>Memorandum · {unsolved ? 'Case unsolved' : 'Case closed'}</Label>
             <h2 id="case-closed-title" className="mt-0.5 text-[19px] leading-tight font-semibold">
-              Case closed
+              {unsolved ? 'Case unsolved' : 'Case closed'}
             </h2>
           </div>
           <p className="text-[11.5px] text-ink/70">{caseLabel(bundle.number)}</p>
         </div>
         <div className="mt-5 space-y-3 font-typed text-[14px] leading-[1.55]">
           <p>Agent,</p>
-          <p>
-            Your report holds up and I’ve signed it off. The file on {bundle.title} is closed and
-            goes down to the archive.
-          </p>
-          <p>
-            There will be another file on your desk on Monday. Until then, there are more in the
-            archive box.
-          </p>
+          {unsolved ? (
+            <>
+              <p>
+                Some of them get away. I’ve put {bundle.title} down as unsolved and it goes to the
+                archive.
+              </p>
+              <p>
+                Read how it was done while it’s fresh. If you want another go at it, open the file
+                and start over.
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                Your report holds up and I’ve signed it off. The file on {bundle.title} is closed
+                and goes down to the archive.
+              </p>
+              <p>
+                There will be another file on your desk on Monday. Until then, there are more in the
+                archive box.
+              </p>
+            </>
+          )}
         </div>
+        <ReadSolution className="mt-5 self-start" onClick={onReadSolution} />
 
         <Label className="mt-6 block">Record of the investigation</Label>
         <Fields
@@ -127,7 +150,7 @@ export function CaseClosed({
           </p>
           <span aria-hidden className="absolute right-1 -bottom-3">
             <RoundStamp rotate={-9} size={104}>
-              Closed
+              {unsolved ? 'Unsolved' : 'Closed'}
             </RoundStamp>
           </span>
         </div>

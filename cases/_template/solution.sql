@@ -1,4 +1,4 @@
--- Reference queries, never shipped. One per objective, each after a line "-- objective: <id>".
+-- Reference queries: the player reads them in the solution once the case is over. One per objective, each after a line "-- objective: <id>".
 -- Each must return exactly one row and one column: the answer.
 
 -- objective: phone

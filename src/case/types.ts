@@ -111,6 +111,40 @@ export interface CaseBundle {
   hints: string[]
 }
 
+/** A note on one part of a reference query: `at` is that part, as it stands in the query, on one line. */
+export interface SolutionNote {
+  at: string
+  note: string
+}
+
+/** How one of the case's questions is answered. */
+export interface SolutionStep {
+  /** The objective's id. */
+  objective: string
+  /** The answer, as a person writes it. */
+  answer: string
+  /** What the case file says that leads there. */
+  clues: string[]
+  /** The reference query. */
+  query: string
+  /** In the order they come in the query. */
+  notes: SolutionNote[]
+  /** The near-misses in the records, and what rules each one out. */
+  ruledOut: string[]
+}
+
+/**
+ * public/cases/<id>/solution.txt, encoded (src/lib/solution.ts). Loaded only when the player opens it: once the
+ * case is solved, or given up on.
+ */
+export interface CaseSolution {
+  id: string
+  /** One per objective, in the order of the case's objectives. */
+  steps: SolutionStep[]
+  /** Markdown: the whole story, told. */
+  writeUp: string
+}
+
 export interface ScheduleEntry {
   id: string
   number: number

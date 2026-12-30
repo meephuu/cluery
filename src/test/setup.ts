@@ -12,3 +12,13 @@ afterEach(() => {
   // Tests share case ids: one must not pick up where another left off.
   useProgressStore.setState({ cases: {} })
 })
+
+// jsdom has no modal dialogs: Alert only needs to be open or shut.
+if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+}

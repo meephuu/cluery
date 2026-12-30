@@ -15,6 +15,11 @@ export type ReportStatus =
   | 'unreadable'
   /** Right: the case is solved. */
   | 'accepted'
+  /** The player gave up: the case is closed unsolved, and nothing more can be filed. */
+  | 'unsolved'
+
+/** The case is over, solved or given up on: the solution can be read. */
+export const isOver = (status: ReportStatus) => status === 'accepted' || status === 'unsolved'
 
 /** How long the report sits with the chief before it comes back, in ms. */
 export const REPORT_FILING_MS = 700
@@ -37,6 +42,8 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
   const [wrong, setWrong] = useState(saved?.wrong ?? 0)
   /** When the chief accepted it (ms since the epoch): the case was solved then. */
   const [acceptedAt, setAcceptedAt] = useState<number | undefined>(saved?.acceptedAt)
+  /** When the player gave up on it. */
+  const [gaveUpAt, setGaveUpAt] = useState<number | undefined>(saved?.gaveUpAt)
   const timer = useRef<number | undefined>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -50,8 +57,9 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
       status: filing ? ('draft' as const) : status,
       wrong,
       acceptedAt,
+      gaveUpAt,
     }),
-    [answer, signed, filing, status, wrong, acceptedAt],
+    [answer, signed, filing, status, wrong, acceptedAt, gaveUpAt],
   )
   useSaveProgress(bundle?.id, 'report', progress)
 
@@ -67,12 +75,12 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
 
   /**
    * Sign the report, which files it with the chief: signing is the last thing done to a paper form.
-   * Needs an answer; does nothing while it's with the chief or once it's accepted.
+   * Needs an answer; does nothing while it's with the chief or once it's over.
    */
   const signAndFile = useCallback(() => {
     const objective = mainObjective(bundle)
     if (!bundle || !objective || !answer.trim()) return
-    if (status === 'filing' || status === 'accepted') return
+    if (status === 'filing' || isOver(status)) return
     setSigned(true)
     setStatus('filing')
     const started = performance.now()
@@ -91,7 +99,14 @@ export function useCaseReport(bundle: CaseBundle | undefined, filingMs = REPORT_
     })
   }, [bundle, answer, status, filingMs])
 
-  return { answer, setAnswer, signed, status, wrong, acceptedAt, signAndFile }
+  /** Close the case unsolved. Not while the chief has the report, nor once it's over. */
+  const giveUp = useCallback(() => {
+    if (!bundle || status === 'filing' || isOver(status)) return
+    setGaveUpAt(Date.now())
+    setStatus('unsolved')
+  }, [bundle, status])
+
+  return { answer, setAnswer, signed, status, wrong, acceptedAt, gaveUpAt, signAndFile, giveUp }
 }
 
 export type CaseReportState = ReturnType<typeof useCaseReport>

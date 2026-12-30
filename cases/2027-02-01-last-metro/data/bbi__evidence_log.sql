@@ -8,6 +8,6 @@ CREATE TABLE evidence_log (
 );
 
 INSERT INTO evidence_log (item_no, description, found_at, found_on, logged_by) VALUES
-  ('005-01', 'Two brandy glasses, one untouched', 'Room 508, The Halcyon', '2027-01-31 09:50:00', 'Marguerite Oyelaran'),
-  ('005-02', 'Key card, no room number', 'Ashtray by the fifth-floor lift, The Halcyon', '2027-01-31 10:25:00', 'Desmond Achebe'),
-  ('005-03', 'Vail''s client book, one page cut out', 'Desk, 40 Bellfounders Walk', '2027-01-31 14:10:00', 'Ambrose Lindgren');
+  ('008-01', 'Two brandy glasses, one untouched', 'Room 508, The Halcyon', '2027-01-31 09:50:00', 'Marguerite Oyelaran'),
+  ('008-02', 'Key card, no room number', 'Ashtray by the fifth-floor lift, The Halcyon', '2027-01-31 10:25:00', 'Desmond Achebe'),
+  ('008-03', 'Vail''s client book, one page cut out', 'Desk, 40 Bellfounders Walk', '2027-01-31 14:10:00', 'Ambrose Lindgren');

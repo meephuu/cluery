@@ -37,6 +37,7 @@ export interface CaseProgress {
     checkpoints: Partial<Record<string, Checkpoint>>
     queriesRun: number
     found?: boolean
+    foundBy?: Partial<Record<string, string>>
     hintsRead?: number
   }
   report?: {
@@ -45,6 +46,7 @@ export interface CaseProgress {
     status: ReportStatus
     wrong: number
     acceptedAt?: number
+    gaveUpAt?: number
   }
   desktop?: {
     windows: AppWindow[]

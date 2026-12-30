@@ -8,8 +8,8 @@ You sit at a detective's desk at the Bellmont Bureau of Investigation. Read the 
 request database tables from the city's organisations, and query them until the data gives up the answer. Then
 pick up the pen and sign your report.
 
-- **Case of the Week:** a new case every Monday. The first five go from easy to hard: a burglary, a fraud, a
-  kidnapping, an illegal betting site and a murder.
+- **Case of the Week:** a new case every Monday. The first eight go from very easy to hard: from one coat on one
+  hook, found with a single `WHERE`, to a murder in a grand hotel.
 - **Real SQL:** every query runs on a real SQLite database, with autocomplete, history and a schema viewer.
 - **Warrants:** some records stay locked until you prove a smaller point first.
 - **The desk is the interface:** no menus. The coffee mug fills as you get closer to the answer, hints are in the
@@ -32,7 +32,8 @@ throwaway database.
   compiles them into JSON for the game.
 - **Every case is proven solvable.** The validator runs each case's solution with only the tables a player
   could have by that point, and checks that it leads to exactly one answer.
-- **Answers don't ship.** The site holds only SHA-256 hashes of them.
+- **No answers in the case files.** A case holds only SHA-256 hashes of them. The solution is a file of its own,
+  loaded once the player has solved the case or given up on it.
 - **The props are 3D renders** made by Python scripts in Blender ([`scripts/art`](scripts/art)): the mug at sixteen
   heights of coffee, the cut-glass ashtray, the archive box and the evidence photos.
 
@@ -48,7 +49,7 @@ pnpm install
 pnpm dev
 ```
 
-Open <http://localhost:5173/?date=2027-01-04> for the first case. `?date=` sets the day while developing.
+Open <http://localhost:5173/?date=2026-12-14> for the first case. `?date=` sets the day while developing.
 
 | Command               | What it does                                                                |
 | --------------------- | --------------------------------------------------------------------------- |

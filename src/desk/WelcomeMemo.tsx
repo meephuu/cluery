@@ -85,7 +85,7 @@ function HowToPlay({ titleId }: { titleId?: string }) {
         Welcome, agent. A new case lands on this desk every Monday, and there are more in the
         archive box. Find the answer and close it.
       </p>
-      <ol className="mt-4 flex list-none flex-col gap-[13px] p-0">
+      <ol className="mt-3 flex list-none flex-col gap-[9px] p-0">
         <Step title="Read the case file" art={<FolderSketch />}>
           The briefing says what happened and ends with the question to answer. Look at the evidence
           too.
@@ -100,7 +100,8 @@ function HowToPlay({ titleId }: { titleId?: string }) {
           you can try again.
         </Step>
         <Step title="Stuck? Read a hint" art={<NotebookSketch />}>
-          They’re in the notebook, one to a page.
+          They’re in the notebook, one to a page. If a case beats you, give up on the report and
+          read how it was solved.
         </Step>
         <Step title="Watch the coffee" art={<MugSketch />}>
           The fuller the mug, the closer you are to the answer. Point at it to see how far you’ve

@@ -1,6 +1,7 @@
 // Compile and validate handwritten cases: cases/<folder>/ -> CaseBundle + schedule.
 // Every check in docs/CASE_FORMAT.md "What the validator checks" lives here, so a case that builds is a
-// case that validates. Plain answers are read from solution.md, hashed, and never put in a bundle.
+// case that validates. Plain answers are read from solution.md and hashed: a bundle never holds them. They go
+// into the case's solution file only, which the game opens once the case is over.
 import { existsSync } from 'node:fs'
 import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -10,12 +11,15 @@ import {
   CASE_FORMAT_VERSION,
   type CaseBundle,
   type CaseObjective,
+  type CaseSolution,
   type CaseSource,
   type CaseTable,
   type EvidenceItem,
   type Schedule,
+  type SolutionStep,
 } from '../../src/case/types.ts'
 import { hashAnswer, normaliseAnswer } from '../../src/lib/answers.ts'
+import { encodeSolution } from '../../src/lib/solution.ts'
 import {
   BUREAU,
   REGULAR_ORGANISATIONS,
@@ -48,6 +52,7 @@ export interface Asset {
 export interface CompiledCase {
   folder: string
   bundle: CaseBundle
+  solution: CaseSolution
   assets: Asset[]
 }
 
@@ -255,8 +260,8 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
 
   const { evidence, assets } = await readEvidence(dir, meta.id, error, warn)
   const { tables, bureauFiles } = await readTables(dir, meta, error)
-  const answers = await readAnswers(dir, meta, error)
   const queries = await readSolutionQueries(dir, meta, error)
+  const { answers, solution } = await readSolution(dir, meta, queries, error)
 
   if (issues.some((i) => i.level === 'error')) return done()
 
@@ -300,7 +305,7 @@ export async function compileCase(dir: string): Promise<CaseCompile> {
     keyTables: keyTables(meta, queries),
     hints: meta.hints,
   }
-  return { compiled: { folder, bundle, assets }, issues }
+  return { compiled: { folder, bundle, solution, assets }, issues }
 }
 
 type Report = (message: string) => void
@@ -525,25 +530,38 @@ async function readTables(dir: string, meta: CaseYaml, error: Report) {
   return { tables, bureauFiles }
 }
 
-/** Normalised plain answers by objective id, from solution.md's front matter. */
-async function readAnswers(dir: string, meta: CaseYaml, error: Report) {
+/**
+ * solution.md: the normalised plain answers by objective id, and the solution as the player reads it, its notes
+ * matched to the reference queries.
+ */
+async function readSolution(
+  dir: string,
+  meta: CaseYaml,
+  queries: Map<string, string>,
+  error: Report,
+) {
   const answers = new Map<string, string[]>()
+  const solution: CaseSolution = { id: meta.id, steps: [], writeUp: '' }
+  const read = { answers, solution }
   const file = path.join(dir, 'solution.md')
   if (!existsSync(file)) {
     error('missing solution.md')
-    return answers
+    return read
   }
   let data: unknown
   try {
-    data = splitFrontMatter(await readText(file)).data
+    const { data: front, body } = splitFrontMatter(await readText(file))
+    data = front
+    solution.writeUp = body.trim()
   } catch (e) {
     error(`solution.md front matter is not valid YAML: ${(e as Error).message}`)
-    return answers
+    return read
   }
+  if (!solution.writeUp) error('solution.md has no write-up')
   const parsed = solutionFrontMatterSchema.safeParse(data ?? {})
   if (!parsed.success) {
     for (const message of zodMessages(parsed.error)) error(`solution.md front matter: ${message}`)
-    return answers
+    return read
   }
 
   const objectives = new Map(meta.objectives.map((o) => [o.id, o]))
@@ -565,7 +583,58 @@ async function readAnswers(dir: string, meta: CaseYaml, error: Report) {
   for (const id of objectives.keys()) {
     if (!answers.has(id)) error(`solution.md: no answer for objective "${id}"`)
   }
-  return answers
+
+  const { walkthrough } = parsed.data
+  for (const id of Object.keys(walkthrough)) {
+    if (!objectives.has(id)) error(`solution.md: walkthrough for unknown objective "${id}"`)
+  }
+  for (const id of objectives.keys()) {
+    const written = walkthrough[id]
+    if (!written) {
+      error(`solution.md: no walkthrough for objective "${id}"`)
+      continue
+    }
+    const plain = parsed.data.answers[id]
+    const query = withoutOpeningComments(queries.get(id) ?? '')
+    if (plain === undefined || !query) continue // said already
+    solution.steps.push({
+      objective: id,
+      answer: Array.isArray(plain) ? plain[0]! : plain,
+      clues: written.clues,
+      query,
+      notes: placeNotes(id, query, written.notes, error),
+      ruledOut: written.ruled_out,
+    })
+  }
+  return read
+}
+
+/** A reference query without the comment lines over it: those are for whoever writes the case. */
+const withoutOpeningComments = (sql: string) => sql.replace(/^(?:\s*--.*\n)+/, '').trim()
+
+/** Checks that each note points at one part of the query, and puts them in the order of the query. */
+function placeNotes(
+  id: string,
+  query: string,
+  notes: SolutionStep['notes'],
+  error: Report,
+): SolutionStep['notes'] {
+  const placed: { from: number; to: number; note: SolutionStep['notes'][number] }[] = []
+  for (const note of notes) {
+    const from = query.indexOf(note.at)
+    const where = `solution.md: walkthrough "${id}": "${note.at}"`
+    if (note.at.includes('\n')) error(`${where} must be on one line`)
+    else if (from < 0) error(`${where} isn't in the query in solution.sql`)
+    else if (query.includes(note.at, from + 1)) error(`${where} is in the query more than once`)
+    else placed.push({ from, to: from + note.at.length, note })
+  }
+  placed.sort((a, b) => a.from - b.from)
+  placed.forEach((p, i) => {
+    const next = placed[i + 1]
+    if (next && next.from < p.to)
+      error(`solution.md: walkthrough "${id}": "${p.note.at}" and "${next.note.at}" overlap`)
+  })
+  return placed.map((p) => p.note)
 }
 
 /** solution.sql split at `-- objective: <id>` lines. */
@@ -946,12 +1015,14 @@ function checkResult(
   }
 }
 
-/** Replace `outDir` with the compiled bundles, schedule.json and evidence images. */
+/** Replace `outDir` with the compiled bundles, their solutions, schedule.json and evidence images. */
 export async function writeCases(result: CompileResult, outDir: string): Promise<void> {
   await rm(outDir, { recursive: true, force: true })
   await mkdir(outDir, { recursive: true })
-  for (const { bundle, assets } of result.cases) {
+  for (const { bundle, solution, assets } of result.cases) {
     await writeFile(path.join(outDir, `${bundle.id}.json`), JSON.stringify(bundle))
+    await mkdir(path.join(outDir, bundle.id), { recursive: true })
+    await writeFile(path.join(outDir, bundle.id, 'solution.txt'), encodeSolution(solution))
     for (const asset of assets) {
       const to = path.join(outDir, asset.to)
       await mkdir(path.dirname(to), { recursive: true })

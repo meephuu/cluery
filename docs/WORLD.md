@@ -72,9 +72,9 @@ the game are in `src/world/organisations.ts`: keep it in step with this file.
 
 ## The thread
 
-One small detail runs through the first five cases, never needed to solve any of them: **Vail Registrations**,
+One small detail runs through cases 5 to 8, never needed to solve any of them: **Vail Registrations**,
 40 Bellfounders Walk, Old Town, phone 555-0940. Conrad Vail sells company names, false names and a letterbox.
-He turns up in the records of cases 2, 3 and 4 as someone the crooks paid or rang, and case 5 is about him
+He turns up in the records of cases 5, 6 and 7 as someone the crooks paid or rang, and case 8 is about him
 (30 January 2027). Later cases can mention him only in the past.
 
 ## Tables

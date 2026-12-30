@@ -8,6 +8,6 @@ CREATE TABLE evidence_log (
 );
 
 INSERT INTO evidence_log (item_no, description, found_at, found_on, logged_by) VALUES
-  ('004-01', 'Server from the Golden Magpie, still running', 'Back room, 88 Encore Street', '2027-01-22 21:35:00', 'Rupert Haverford'),
-  ('004-02', 'Six telephones, one taped to each account number', 'Back room, 88 Encore Street', '2027-01-22 21:50:00', 'Marguerite Oyelaran'),
-  ('004-03', 'Copy of the site''s deposits and payouts', 'Bureau office, Ashbury', '2027-01-23 10:15:00', 'Philippa Grantham');
+  ('007-01', 'Server from the Golden Magpie, still running', 'Back room, 88 Encore Street', '2027-01-22 21:35:00', 'Rupert Haverford'),
+  ('007-02', 'Six telephones, one taped to each account number', 'Back room, 88 Encore Street', '2027-01-22 21:50:00', 'Marguerite Oyelaran'),
+  ('007-03', 'Copy of the site''s deposits and payouts', 'Bureau office, Ashbury', '2027-01-23 10:15:00', 'Philippa Grantham');

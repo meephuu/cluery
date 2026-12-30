@@ -13,7 +13,7 @@ import {
 import { usePlayerStore } from '../state/player'
 import { ArchiveBox, ArchiveBoxOpen } from './ArchiveBox'
 import { CaseClosed } from './CaseClosed'
-import { ACCEPTED_BEAT_MS, MEMO_AFTER_MS, REDUCED, STAMP_AT_S } from './closing'
+import { ACCEPTED_BEAT_MS, GAVE_UP_BEAT_MS, MEMO_AFTER_MS, REDUCED, STAMP_AT_S } from './closing'
 import { CaseReport } from './CaseReport'
 import { Computer } from './Computer'
 import { DeskObject } from './DeskObject'
@@ -41,7 +41,8 @@ import { Ashtray, CoffeeRings, Mug, Newspaper, Pen } from './props'
 import { PutDownHandle } from './PutDownHandle'
 import { ReportPen } from './ReportPen'
 import { SIGN_MS } from './penMotion'
-import { REPORT_FILING_MS, useCaseReport } from './reportState'
+import { isOver, REPORT_FILING_MS, useCaseReport } from './reportState'
+import { SolutionHeld } from './Solution'
 import { useFit } from './fit'
 import { Stage } from './Stage'
 import { WelcomeMemo, WelcomeMemoHeld } from './WelcomeMemo'
@@ -49,9 +50,18 @@ import { WelcomeMemo, WelcomeMemoHeld } from './WelcomeMemo'
 /**
  * What the player is looking at: the desk, the computer screen up close, the whole open case file up
  * close, the case report, the hint pad or the chief's welcome memo (how to play) held up, the archive box up close, or
- * the chief's memo on a closed case.
+ * the chief's memo on a case that is over, or its solution.
  */
-type View = 'desk' | 'computer' | 'folder' | 'report' | 'hints' | 'welcome' | 'archive' | 'result'
+type View =
+  | 'desk'
+  | 'computer'
+  | 'folder'
+  | 'report'
+  | 'hints'
+  | 'welcome'
+  | 'archive'
+  | 'result'
+  | 'solution'
 
 /** What the player picked while the case was still loading: it opens when the case arrives. */
 type Wanted = 'folder' | 'computer' | 'hints' | 'welcome' | 'archive'
@@ -166,10 +176,13 @@ function CaseDesk({
    */
   const [openedAt, setOpenedAt] = useState(saved?.openedAt)
   const caseOpen = openedAt !== undefined
-  /** The case was solved on an earlier visit: it is closed already, with nothing to play out. */
-  const [solvedBefore] = useState(report.status === 'accepted')
-  /** The case is solved and its folder stamped CLOSED. */
-  const [caseClosed, setCaseClosed] = useState(solvedBefore)
+  /** The case is over: solved, or the player gave up on it (`unsolved`). */
+  const over = isOver(report.status)
+  const unsolved = report.status === 'unsolved'
+  /** It was over on an earlier visit: it is closed already, with nothing to play out. */
+  const [overBefore] = useState(over)
+  /** The case is over and its folder stamped CLOSED or UNSOLVED. */
+  const [caseClosed, setCaseClosed] = useState(overBefore)
   /** The open case file lies shut on the desk: the player can shut it, it shuts on solving, and it opens again. */
   const [folderShut, setFolderShut] = useState(saved?.folderShut ?? false)
   /**
@@ -220,7 +233,7 @@ function CaseDesk({
     [openedAt, folderFrom, folderShut, computerOn, notebookAt],
   )
   useSaveProgress(bundle?.id, 'desk', progress)
-  usePlayClock(bundle?.id, caseOpen && report.status !== 'accepted')
+  usePlayClock(bundle?.id, caseOpen && !over)
   const goToComputer = () => {
     if (poweringUp) return
     returnFocus.current = document.activeElement as HTMLElement | null
@@ -264,6 +277,11 @@ function CaseDesk({
     returnFocus.current = document.activeElement as HTMLElement | null
     setPadAway(true)
     setView('hints')
+  }
+  /** From the chief's memo, the way back stays the pen; from the file, the slip's button. */
+  const readSolution = () => {
+    if (view !== 'result') returnFocus.current = document.activeElement as HTMLElement | null
+    setView('solution')
   }
   const readWelcome = () => {
     returnFocus.current = document.activeElement as HTMLElement | null
@@ -321,17 +339,17 @@ function CaseDesk({
   }, [view])
 
   // Accepted: the report stays up a moment, then goes down; the folder shuts, CLOSED slams onto it, and
-  // the chief's memo comes in. Started once per case; only leaving the desk cancels it.
-  const closing = useRef(solvedBefore ? bundle?.id : undefined)
+  // the chief's memo comes in. The same for a case given up on, with UNSOLVED and no wait. Started once per case; only leaving the desk cancels it.
+  const closing = useRef(overBefore ? bundle?.id : undefined)
   const closingTimers = useRef<number[]>([])
   useEffect(() => () => closingTimers.current.forEach((t) => window.clearTimeout(t)), [])
   useEffect(() => {
-    if (report.status !== 'accepted' || !bundle || closing.current === bundle.id) return
+    if (!over || !bundle || closing.current === bundle.id) return
     closing.current = bundle.id
     // Left before this has played out, the player comes back to a shut folder.
     const { desk } = readProgress(bundle.id)
     if (desk) saveProgress(bundle.id, { desk: { ...desk, folderShut: true } })
-    const beat = reduce ? REDUCED.acceptedBeatMs : ACCEPTED_BEAT_MS
+    const beat = unsolved ? GAVE_UP_BEAT_MS : reduce ? REDUCED.acceptedBeatMs : ACCEPTED_BEAT_MS
     const memo = reduce ? REDUCED.memoAfterMs : MEMO_AFTER_MS
     closingTimers.current.push(
       window.setTimeout(() => {
@@ -345,7 +363,7 @@ function CaseDesk({
         setView('result')
       }, beat + memo),
     )
-  }, [report.status, bundle, reduce])
+  }, [over, unsolved, bundle, reduce])
 
   return (
     <InvestigationProvider
@@ -353,6 +371,7 @@ function CaseDesk({
       // Left switched on, the computer still shows the player's tables from the desk.
       active={view === 'computer' || (saved?.computerOn ?? false)}
       solved={report.status === 'accepted'}
+      gaveUp={unsolved}
       filingMs={reduce ? 0 : FILING_MS}
     >
       <main className="h-full">
@@ -378,12 +397,7 @@ function CaseDesk({
               </AnimatePresence>
               <AnimatePresence onExitComplete={() => setPadAway(false)}>
                 {view === 'hints' && (
-                  <HintPad
-                    key="hints"
-                    from={notebookAt}
-                    ready={caseOpen}
-                    solved={report.status === 'accepted'}
-                  />
+                  <HintPad key="hints" from={notebookAt} ready={caseOpen} solved={over} />
                 )}
               </AnimatePresence>
               <AnimatePresence>
@@ -395,10 +409,15 @@ function CaseDesk({
                     key="result"
                     bundle={bundle}
                     openedAt={openedAt}
-                    closedAt={report.acceptedAt}
+                    closedAt={report.acceptedAt ?? report.gaveUpAt}
+                    unsolved={unsolved}
+                    onReadSolution={readSolution}
                     playedMs={readProgress(bundle.id).playedMs}
                     seen={seen}
                   />
+                )}
+                {view === 'solution' && bundle && (
+                  <SolutionHeld key="solution" bundle={bundle} seen={seen} />
                 )}
               </AnimatePresence>
               {/* The uncapped pen, over the report; once it has flown back, its cap goes on again. */}
@@ -464,7 +483,7 @@ function CaseDesk({
                   ref={penRef}
                   box={LAYOUT.pen}
                   label={caseClosed ? 'Read the chief’s memo' : 'Write the case report'}
-                  tag={caseClosed ? 'Case closed' : 'Case report'}
+                  tag={!caseClosed ? 'Case report' : unsolved ? 'Case unsolved' : 'Case closed'}
                   tagAt={{ x: -150, y: 40 }}
                   height={0.6}
                   onActivate={pickUpReport}
@@ -519,7 +538,11 @@ function CaseDesk({
                 settled={saved?.openedAt !== undefined}
                 closed={
                   caseClosed
-                    ? { delay: reduce ? REDUCED.stampAtS : STAMP_AT_S, settled: solvedBefore }
+                    ? {
+                        delay: reduce ? REDUCED.stampAtS : STAMP_AT_S,
+                        settled: overBefore,
+                        unsolved,
+                      }
                     : undefined
                 }
                 onShut={() => {
@@ -531,6 +554,7 @@ function CaseDesk({
                 expanded={view === 'folder'}
                 onExpand={readFolder}
                 onStartOver={bundle && onStartOver}
+                onReadSolution={readSolution}
               />
             )}
             {/* The lamp light belongs to the desk, so it moves with the camera. Up close the screen is all
@@ -567,7 +591,7 @@ function CaseDesk({
 
         {/* Held up, the report dims the desk behind it; clicking the desk puts it down. */}
         <AnimatePresence initial={false}>
-          {['report', 'hints', 'welcome', 'archive', 'result'].includes(view) && (
+          {['report', 'hints', 'welcome', 'archive', 'result', 'solution'].includes(view) && (
             <motion.div
               key="dim"
               aria-hidden
@@ -593,7 +617,7 @@ function CaseDesk({
                     ? 'Put it back'
                     : undefined
               }
-              focus={view !== 'archive'}
+              focus={view !== 'archive' && view !== 'solution'}
             />
           )}
         </AnimatePresence>

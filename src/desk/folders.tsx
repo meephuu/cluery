@@ -32,6 +32,13 @@ function ScaledArt({
   )
 }
 
+/** How the stamp of a case that is over comes onto its cover. */
+export interface ClosedCover {
+  delay: number
+  settled?: boolean
+  unsolved?: boolean
+}
+
 /** The front of the weekly case folder. Used on the desk and as the cover of the open folder. */
 export function FolderCover({
   current,
@@ -42,10 +49,10 @@ export function FolderCover({
   /** Lying open. Safari would still show the tab then, back to front. */
   faceDown?: boolean
   /**
-   * The case is solved: CLOSED slams onto the cover, `delay` seconds after this first shows. `settled`: it
-   * was stamped on an earlier visit and simply lies there.
+   * The case is over: CLOSED slams onto the cover (UNSOLVED if the player gave up), `delay` seconds after this
+   * first shows. `settled`: it was stamped on an earlier visit and simply lies there.
    */
-  closed?: { delay: number; settled?: boolean }
+  closed?: ClosedCover
 }) {
   const bundle = current.status === 'ready' ? current.bundle : undefined
   const cold = current.status === 'ready' && current.kind === 'cold'
@@ -119,8 +126,8 @@ export function FolderCover({
   )
 }
 
-/** CLOSED, stamped in the cover's top right corner: it lands big and fast, then sits. */
-function ClosedStamp({ delay, settled }: { delay: number; settled?: boolean }) {
+/** CLOSED or UNSOLVED, stamped in the cover's top right corner: it lands big and fast, then sits. */
+function ClosedStamp({ delay, settled, unsolved }: ClosedCover) {
   const reduce = useReducedMotion()
   return (
     <motion.div
@@ -135,14 +142,14 @@ function ClosedStamp({ delay, settled }: { delay: number; settled?: boolean }) {
       }
     >
       <Stamp rotate={8} size={46}>
-        Closed
+        {unsolved ? 'Unsolved' : 'Closed'}
       </Stamp>
     </motion.div>
   )
 }
 
 /** The clerk's ruled line through STATUS: OPEN, in pen ink, drawn as the case closes. */
-function StruckOut({ delay, settled }: { delay: number; settled?: boolean }) {
+function StruckOut({ delay, settled }: ClosedCover) {
   return (
     <motion.span
       aria-hidden

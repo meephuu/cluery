@@ -1,0 +1,24 @@
+# The first case, and the easiest: one table, one condition, no warrant.
+id: coat-on-hook-118
+number: 1
+date: 2026-12-14
+title: The Coat on Hook 118
+difficulty: 1
+concepts: [select, where]
+tagline: A typist is missing. Her keys turned up in a stranger's coat. Find out whose.
+
+objectives:
+  - id: main
+    prompt: Who left the coat on hook 118?
+    accept: name
+
+sources:
+  - id: starlight-ballroom
+    name: The Starlight Ballroom
+    blurb: Dance hall on Velvet Lane. Its cloakroom book for Saturday 12 December, one line to a hook.
+    tables: [coat_checks]
+
+hints:
+  - Open Records Request on the computer and ask the Starlight Ballroom for its book. Then have a look at it in the Query Terminal with SELECT * FROM coat_checks;
+  - Two hundred coats is a lot of reading. WHERE keeps only the rows you ask for, and you know the number of the hook.
+  - A query goes SELECT, the column you want, FROM, the table, WHERE, the condition. A number needs no quotes.

@@ -1,7 +1,10 @@
-// Closing a solved case: the timing of the CLOSED sequence and how the chief's memo writes times.
+// Closing a case, solved or given up on: the timing of the stamp's sequence and how the chief's memo writes times.
 
 /** How long the ACCEPTED report stays up before it goes down and the folder shuts, in ms. */
 export const ACCEPTED_BEAT_MS = 1700
+
+/** Given up on, the report goes straight down, in ms. */
+export const GAVE_UP_BEAT_MS = 250
 
 /** From the folder starting to shut to the CLOSED stamp landing on its cover, in seconds. */
 export const STAMP_AT_S = 0.8

@@ -1,4 +1,4 @@
--- Reference queries, never shipped. One per objective; each returns one row and one column.
+-- Reference queries: the player reads them in the solution once the case is over. One per objective; each returns one row and one column.
 
 -- objective: card
 -- Opened 508 in the doctor's window, and isn't the card Vail had used since he checked in.

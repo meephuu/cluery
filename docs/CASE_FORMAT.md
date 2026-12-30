@@ -23,8 +23,8 @@ cases/
       lyrebird__calls.sql
       bbi__persons_of_interest.sql             optional: the bureau's own file, not listed in case.yaml
       bbi__evidence_log.sql
-    solution.sql                      reference queries, one per objective (never shipped)
-    solution.md                       plain answers + the write-up (never shipped)
+    solution.sql                      reference queries, one per objective
+    solution.md                       plain answers, the walkthrough of each query + the write-up
 ```
 
 - Folder name: `YYYY-MM-DD-<id>`. The date is the **Monday** the case comes out; it
@@ -124,14 +124,36 @@ Don't list `bbi` under `sources:`, and don't give a one-off table a bureau table
 ---
 answers: # plain answers by objective id; the build hashes them
   main: Vera Lisle
-  car: [ASH-4471, ASH 4471] # a list accepts any of them
+  car: [ASH-4471, ASH 4471] # a list accepts any of them; the first is the one shown
+walkthrough: # how each question is answered, by objective id
+  car:
+    clues: # what the case file says that leads there
+      - Penn paid for parking at 21:40. The receipt is in the file.
+    notes: # on parts of this objective's query in solution.sql
+      - at: merchant = 'Lantern Garage' # copied from the query
+        note: Only the garage on the receipt.
+    ruled_out: # optional: the near-misses, and what rules each one out
+      - ASH-4417 parked there too, but in the morning.
+  main:
+    # the same
 ---
 
 The write-up: how the case is solved, step by step.
 ```
 
-Neither the answers nor the write-up ship. The write-up is for the newspaper's "last week's solution"
-(roadmap #t31), which still has to decide how to ship it only once the week is over.
+This is what the player reads once the case is over, solved or given up on (`src/desk/Solution.tsx`). Every
+objective needs a walkthrough:
+
+- `at` is a part of the query exactly as it stands in `solution.sql`: on one line, in the query only once, and not
+  overlapping another note's. The game marks it and numbers the notes in the order of the query.
+- Keep a note to a sentence or two. Say why the part is there, not what the SQL keyword means
+  in general. Four to six notes to a query.
+- Comment lines at the top of a query are for case writers and are left out of the game.
+- A `: ` or a leading `>` or `*` in YAML text needs quotes around it.
+
+The write-up tells the whole story from the first lead to the ending, in 100 to 200 words. The solution ships in a file
+of its own (see "Compiled output"), never in the case bundle. The newspaper's "last week's solution" (roadmap #t31)
+can use the same file.
 
 ## Normalising answers
 
@@ -156,6 +178,9 @@ The shipped hash is `sha256:<hex>` of `cluery\n<case id>\n<objective id>\n<norma
 - `<id>.json`: a `CaseBundle` (`src/case/types.ts`): metadata, briefing, evidence, objectives with answer
   hashes, sources with each table's SQL (the bureau first, `onFile: true`), hints.
 - `<id>/evidence/*`: evidence images.
+- `<id>/solution.txt`: a `CaseSolution`, the answers, reference queries and write-up, as base64 (`src/lib/solution.ts`).
+  The game fetches it only when the player opens the solution. It is not secret: giving up has to work without the
+  answer, so whoever decodes the file can read it. Base64 only keeps it from being read by accident.
 - `schedule.json`: every scheduled case by date (id, number, title, difficulty, tagline). The dev server also
   lists drafts, with `date: null`, after them.
 
@@ -190,7 +215,8 @@ logged and the broken case is left out. `pnpm build` leaves drafts out and fails
    evidence bag has its tag (`found`, `found_at`, `bagged_by`) and a note. Every listed table has a data file and every
    data file is listed. Each data file loads into an empty database and creates exactly its table.
    `bbi__` files name a bureau table the case may supply; rows for a bureau-wide table are INSERTs only.
-4. `solution.md` has a readable answer for every objective, `solution.sql` a query for every objective.
+4. `solution.md` has a readable answer and a walkthrough for every objective, and a write-up; `solution.sql` has a query
+   for every objective. Every note's `at` is in its query exactly once, and no two overlap.
 5. The case is solved the way a player can: starting with the bureau's files and the open sources, each objective's query runs
    with only the tables available so far, and a solved checkpoint adds the sources it unlocks. Every
    objective must be reached, return **exactly one row and one column**, and match its answer.

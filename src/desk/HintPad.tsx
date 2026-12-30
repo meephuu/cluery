@@ -20,7 +20,7 @@ const BUTTON =
 
 /**
  * The hint pad held up: one handwritten hint to a page. Picking it up reads the first hint, or goes back to
- * the last one read; turning the page reads the next. Once the case is solved (`solved`) the rest can be read
+ * the last one read; turning the page reads the next. Once the case is over (`solved`) the rest can be read
  * without counting.
  */
 export function HintPad({

@@ -1,0 +1,33 @@
+# The first warrant: sort a log to find a locker, and the locker opens the rental book.
+id: quiet-violin
+number: 3
+date: 2026-12-28
+title: The Quiet Violin
+difficulty: 1
+concepts: [select, where, order-by, limit]
+tagline: A violinist vanished on Christmas Eve. Her violin came back without her. Find who left it there.
+
+objectives:
+  - id: locker
+    prompt: What is the number of the last locker opened on Saturday night?
+    accept: number
+    unlocks: [safehold]
+  - id: main
+    prompt: Who was renting the last locker opened that night?
+    accept: name
+
+sources:
+  - id: ashbury-central
+    name: Ashbury Central Station
+    blurb: The left-luggage hall's own log for Saturday 26 December. Every locker opened, and when.
+    tables: [locker_log]
+  - id: safehold
+    name: Safehold Lockers
+    blurb: Rents out the lockers at Ashbury Central by the month. Customers' names, so it takes a warrant.
+    tables: [locker_rentals]
+    requires_warrant: true
+
+hints:
+  - The station's log is in order of locker number. ORDER BY puts it in order of time instead, and DESC puts the latest first.
+  - LIMIT 1 keeps only the top row. Once you have the locker number, apply for the warrant in Records Request, on Safehold's page.
+  - Lockers are rented by the month, so the same locker can have two renters in the book. You want the one who had it in December.

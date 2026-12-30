@@ -25,14 +25,14 @@ test('any launch case can be taken out of the archive, and each keeps its progre
 
   await open(page)
   const status = box(page).getByRole('status')
-  await expect(status).toHaveText('Case #001: The Canal Street Job. Open. 1 of 5.')
+  await expect(status).toHaveText('Case #004: The Canal Street Job. Open. 1 of 8.')
   await expect(box(page).getByText('On your desk now')).toBeVisible()
   await page.keyboard.press('ArrowDown')
-  await expect(status).toHaveText('Case #002: The Coal Money. Not opened. 2 of 5.')
+  await expect(status).toHaveText('Case #001: The Coat on Hook 118. Not opened. 2 of 8.')
   // A click on a folder further back pulls that one up.
   await expect(async () => {
-    await pull(page, 'Case #005')
-    await expect(status).toContainText('5 of 5', { timeout: 500 })
+    await pull(page, 'Case #008')
+    await expect(status).toContainText('8 of 8', { timeout: 500 })
   }).toPass()
   await box(page).getByRole('button', { name: 'Put it on the desk' }).click()
 
@@ -49,7 +49,7 @@ test('any launch case can be taken out of the archive, and each keeps its progre
   // Back to this week's case, as it was left.
   await open(page)
   await page.keyboard.press('Home')
-  await expect(status).toHaveText('Case #001: The Canal Street Job. Open. 1 of 5.')
+  await expect(status).toHaveText('Case #004: The Canal Street Job. Open. 1 of 8.')
   await page.keyboard.press('Enter')
   await expect(box(page)).toBeHidden()
   await expect(page.getByRole('region', { name: /case file/i })).toContainText(
@@ -64,14 +64,14 @@ test('the wheel goes through the archive, and Escape puts the box back', async (
   await box(page).getByRole('heading', { name: 'The Canal Street Job' }).hover()
   await page.mouse.wheel(0, 100)
   const status = box(page).getByRole('status')
-  await expect(status).toContainText('2 of 5')
+  await expect(status).toContainText('2 of 8')
   await page.keyboard.press('Escape')
   await expect(box(page)).toBeHidden()
   await expect(page.getByRole('button', { name: 'Look through the case archive' })).toBeFocused()
 })
 
 test.describe('before the first week', () => {
-  test.use({ today: new Date(2026, 11, 29, 9, 0) })
+  test.use({ today: new Date(2026, 11, 10, 9, 0) })
 
   test('the launch cases can already be played', async ({ page }) => {
     await page.goto('/')
@@ -79,7 +79,7 @@ test.describe('before the first week', () => {
     await open(page)
     await box(page).getByRole('button', { name: 'Put it on the desk' }).click()
     await expect(
-      page.getByRole('button', { name: 'Open the archive case folder: The Canal Street Job' }),
+      page.getByRole('button', { name: 'Open the archive case folder: The Coat on Hook 118' }),
     ).toBeVisible()
   })
 })

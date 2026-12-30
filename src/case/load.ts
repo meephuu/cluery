@@ -4,8 +4,9 @@
 // back to the first draft (production builds leave drafts out). The dev server also takes ?date= and ?case= overrides, and
 // remembers the case chosen in its case picker (src/dev/DevCasePicker.tsx).
 import { useEffect, useState } from 'react'
+import { decodeSolution } from '../lib/solution'
 import { usePlayerStore } from '../state/player'
-import type { CaseBundle, Schedule, ScheduleEntry } from './types'
+import type { CaseBundle, CaseSolution, Schedule, ScheduleEntry } from './types'
 
 const base = import.meta.env.BASE_URL
 
@@ -16,7 +17,7 @@ const base = import.meta.env.BASE_URL
 export type CaseKind = 'weekly' | 'cold' | 'archive' | 'draft'
 
 /** The cases the game came out with: they are in the archive from the first day, whatever their week. */
-export const LAUNCH_CASES = 5
+export const LAUNCH_CASES = 8
 
 export interface PickedCase {
   entry: ScheduleEntry
@@ -225,6 +226,14 @@ export function useDeskCases(): DeskCases {
     thisWeek: box && pickCase(box.schedule, box.today)?.entry.id,
     choose,
   }
+}
+
+/** How a case is solved. Only asked for once the case is over: see CaseSolution. */
+export async function loadSolution(caseId: string): Promise<CaseSolution> {
+  const path = `cases/${caseId}/solution.txt`
+  const response = await fetch(`${base}${path}`)
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`)
+  return decodeSolution(await response.text())
 }
 
 const getCase = async ({ entry, kind }: PickedCase): Promise<CurrentCase> => ({

@@ -2,7 +2,8 @@ import { act, render, waitFor } from '@testing-library/react'
 import { useEffect } from 'react'
 import { describe, expect, it } from 'vitest'
 import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
-import type { SqlClient } from '../sql'
+import { hashAnswer } from '../lib/answers'
+import type { QueryResult, SqlClient } from '../sql'
 import { readProgress, saveProgress } from '../state/progress'
 import { WARRANT_JUDGE } from '../world/organisations'
 import { useInvestigation, type Investigation } from './investigation'
@@ -249,5 +250,69 @@ describe('InvestigationProvider: queries run', () => {
     view.rerender(ui(true))
     act(() => seen.current!.countQuery())
     expect(seen.current!.queriesRun).toBe(2)
+  })
+
+  it('keeps the first query that turned up each answer, until the case is over', async () => {
+    const bundle: CaseBundle = {
+      ...BUNDLE,
+      id: 'found-by',
+      objectives: [
+        {
+          id: 'main',
+          prompt: '',
+          accept: 'name',
+          answerHashes: [await hashAnswer('found-by', 'main', 'nora quill')],
+          unlocks: [],
+        },
+      ],
+    }
+    const seen: { current?: Investigation } = {}
+    function Probe() {
+      const investigation = useInvestigation()
+      useEffect(() => {
+        seen.current = investigation
+      })
+      return null
+    }
+    const ui = (gaveUp: boolean) => (
+      <InvestigationProvider
+        bundle={bundle}
+        gaveUp={gaveUp}
+        filingMs={0}
+        createClient={() => fakeDatabase().client}
+      >
+        <Probe />
+      </InvestigationProvider>
+    )
+    const names = (...rows: string[]): QueryResult => ({
+      results: [
+        {
+          sql: '',
+          columns: ['name'],
+          rows: rows.map((r) => [r]),
+          rowCount: rows.length,
+          truncated: false,
+          rowsModified: 0,
+        },
+      ],
+      durationMs: 0,
+    })
+    const run = (result: QueryResult, query: string) =>
+      act(async () => {
+        seen.current!.checkResult(result, query)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+
+    const view = render(ui(true))
+    await run(names('Nora Quill'), 'after giving up')
+    expect(seen.current!.foundBy).toEqual({})
+    expect(seen.current!.closeness).toBe(0)
+
+    view.rerender(ui(false))
+    await run(names('Nora Quill', 'Someone Else'), 'a list')
+    expect(seen.current!.foundBy).toEqual({})
+    await run(names('Nora Quill'), ' the one ')
+    await run(names('Nora Quill'), 'another')
+    expect(seen.current!.foundBy).toEqual({ main: 'the one' })
   })
 })

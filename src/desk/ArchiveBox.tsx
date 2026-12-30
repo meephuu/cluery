@@ -359,6 +359,7 @@ const STATUS: Record<CaseRecord['status'], string> = {
   new: 'Not opened',
   open: 'Open',
   closed: 'Closed',
+  unsolved: 'Unsolved',
 }
 
 /** A case's folder: number on the tab; pulled up, what the case is and how the player did on it. */
@@ -383,6 +384,7 @@ function Folder({
   failed: boolean
   onChoose: () => void
 }) {
+  const over = record.status === 'closed' || record.status === 'unsolved'
   return (
     <>
       <div
@@ -429,7 +431,7 @@ function Folder({
                 {STATUS[record.status]}
               </Stamp>
             </div>
-            {record.status === 'closed' && (
+            {over && (
               <Fields
                 className="mt-5 w-full grid-cols-[120px_1fr]! whitespace-nowrap font-typed text-[15px] [&_dt_span]:text-[11.5px] [&_dt_span]:tracking-[0.08em]"
                 gap="gap-y-0.5"
@@ -440,7 +442,7 @@ function Folder({
                 ]}
               />
             )}
-            <div className={record.status === 'closed' ? 'mt-4 w-full' : 'mt-12 w-full'}>
+            <div className={over ? 'mt-4 w-full' : 'mt-12 w-full'}>
               {onDesk ? (
                 <p className="m-0 text-center font-typewriter text-[17px] text-ink/65">
                   On your desk now

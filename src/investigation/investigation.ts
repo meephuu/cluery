@@ -63,8 +63,10 @@ export interface Investigation {
   queriesRun: number
   /** The Query Terminal ran a query. Not counted once the case is solved. */
   countQuery(): void
-  /** The Query Terminal got a result: notices when it turns up the answer. */
-  checkResult(result: QueryResult): void
+  /** The Query Terminal got a result for a query: notices when it turns up an answer. */
+  checkResult(result: QueryResult, query: string): void
+  /** The player's first query that turned up each answer, by objective id: the solution shows it by the bureau's. */
+  foundBy: Partial<Record<string, string>>
   /** How close the player is to answering, from 0 to 1 (see closeness.ts). The coffee mug shows it. */
   closeness: number
   /** Hints read on this case until it was solved: they are read in order. */

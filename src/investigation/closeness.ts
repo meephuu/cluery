@@ -1,6 +1,6 @@
 // How close the player is to answering the case: the coffee in the mug shows it. Evidence fills most of the
 // mug; a query that turns up the answer fills it to the top.
-import type { CaseBundle } from '../case/types'
+import type { CaseBundle, CaseObjective } from '../case/types'
 import { checkAnswer, normaliseAnswer } from '../lib/answers'
 import type { QueryResult } from '../sql'
 import type { Checkpoint } from './investigation'
@@ -43,15 +43,24 @@ export async function findsAnswer(
   const main = bundle.objectives.find((o) => o.id === 'main')
   if (!main) return false
   if (checkpointsOf(bundle).some((o) => checkpoints[o.id]?.status !== 'granted')) return false
+  return pinpoints(bundle, main, result)
+}
+
+/** Whether some column of a result holds the answer to one of the case's questions and nothing else. */
+export async function pinpoints(
+  bundle: CaseBundle,
+  objective: CaseObjective,
+  result: QueryResult,
+): Promise<boolean> {
   for (const { columns, rows } of result.results) {
     if (rows.length === 0) continue
     for (let c = 0; c < columns.length; c++) {
       const value = String(rows[0]![c] ?? '')
-      const answer = normaliseAnswer(value, main.accept)
+      const answer = normaliseAnswer(value, objective.accept)
       if (answer === null) continue
-      if (rows.some((row) => normaliseAnswer(String(row[c] ?? ''), main.accept) !== answer))
+      if (rows.some((row) => normaliseAnswer(String(row[c] ?? ''), objective.accept) !== answer))
         continue
-      if ((await checkAnswer(bundle.id, main, value)) === 'correct') return true
+      if ((await checkAnswer(bundle.id, objective, value)) === 'correct') return true
     }
   }
   return false

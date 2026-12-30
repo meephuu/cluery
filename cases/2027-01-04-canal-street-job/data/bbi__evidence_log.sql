@@ -8,7 +8,7 @@ CREATE TABLE evidence_log (
 );
 
 INSERT INTO evidence_log (item_no, description, found_at, found_on, logged_by) VALUES
-  ('001-01', 'Rear door lock, forced with a bar', '27 Canal Street, rear door', '2027-01-04 00:35:00', 'Marguerite Oyelaran'),
-  ('001-02', 'Photographs of tyre marks by the bins, too washed out to cast', 'Lantern Alley, behind 27 Canal Street', '2027-01-04 00:50:00', 'Marguerite Oyelaran'),
-  ('001-03', 'Three empty display trays', '27 Canal Street, shop floor', '2027-01-04 01:10:00', 'Marguerite Oyelaran'),
-  ('001-04', 'Alarm log from the monitoring company: alarm at 23:52', 'Mercer''s Jewellers, alarm panel', '2027-01-04 08:30:00', 'Imelda Szymanski');
+  ('004-01', 'Rear door lock, forced with a bar', '27 Canal Street, rear door', '2027-01-04 00:35:00', 'Marguerite Oyelaran'),
+  ('004-02', 'Photographs of tyre marks by the bins, too washed out to cast', 'Lantern Alley, behind 27 Canal Street', '2027-01-04 00:50:00', 'Marguerite Oyelaran'),
+  ('004-03', 'Three empty display trays', '27 Canal Street, shop floor', '2027-01-04 01:10:00', 'Marguerite Oyelaran'),
+  ('004-04', 'Alarm log from the monitoring company: alarm at 23:52', 'Mercer''s Jewellers, alarm panel', '2027-01-04 08:30:00', 'Imelda Szymanski');

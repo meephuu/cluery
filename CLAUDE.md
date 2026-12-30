@@ -22,9 +22,10 @@ tutorial).
 
 - Static SPA: Vite + React + TypeScript (strict), pnpm. No backend to play.
 - SQL runs in the browser: SQLite via `sql.js` inside a Web Worker. SQLite dialect everywhere.
-- A new case comes out **every Monday** and runs all week (weekly first, not daily). Launch with 5 cases.
+- A new case comes out **every Monday** and runs all week (weekly first, not daily). Launch with 8 cases.
 - Cases are **fully handwritten**, one folder per case in `cases/`, compiled to `public/cases/`.
-  Never edit `public/cases/` by hand. Plain answers never ship: only hashes.
+  Never edit `public/cases/` by hand. A case bundle holds only answer hashes; plain answers ship only in the case's
+  encoded `solution.txt`, which the game loads once the case is solved or given up on.
 - Progress, streaks and stats in `localStorage` (Zustand `persist`). Accounts (Supabase) come later.
 - English only.
 - Hosting: Cloudflare Pages (static deploy from GitHub, auto-deploy on push).

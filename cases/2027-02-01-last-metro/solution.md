@@ -2,6 +2,46 @@
 answers:
   card: [KC-7046, KC7046, KC 7046, '7046']
   main: Ottoline Drake
+walkthrough:
+  card:
+    clues:
+      - Whoever went up used a key card, and the hotel can cut a second one for any room.
+      - The doctor says between 22:45 and 23:30 on Saturday night.
+    notes:
+      - at: room = 508
+        note: Cards made for Vail's room...
+      - at: door = 'room'
+        note: ...used on its own door, not the lift or the pool.
+      - at: BETWEEN '2027-01-30 22:45:00' AND '2027-01-30 23:30:00'
+        note: The doctor's window.
+      - at: card_id <> (
+        note: Any card but the one in the brackets, which is Vail's own.
+      - at: k.used_at >= g.check_in
+        note: His is the card that first opened 508 after he checked in.
+    ruled_out:
+      - KC-3391 opened the door at 22:49. It had been Vail's since Friday.
+  main:
+    clues:
+      - The second card, KC-7046, opened the door at 23:07.
+      - A phone that's on checks in with a tower at least every twenty minutes.
+      - It goes quiet in the metro tunnels, or switched off in somebody's pocket.
+    notes:
+      - at: LAG(pinged_at) OVER (PARTITION BY phone ORDER BY pinged_at)
+        note: Puts each ping beside the one before it from the same phone.
+      - at: p.role = 'suspect'
+        note: The nine guests.
+      - at: q.previous < '2027-01-30 23:07:26'
+        note: The last ping came before the door opened...
+      - at: q.pinged_at > '2027-01-30 23:07:26'
+        note: ...and the next one after.
+      - at: '> 20.0 / (24 * 60)'
+        note: Longer than twenty minutes. Julian days count in days, so twenty minutes is 20 / 1440.
+      - at: NOT EXISTS (
+        note: Nobody whose own Sparrow Card was tapped that night. They were in the tunnels.
+    ruled_out:
+      - Isolde Farraday and Lionel Ashcombe went quiet too, but they tapped in at Exchange Square and out again. They were on the metro.
+      - Crispin Holloway lied about the metro, but his phone was awake in Lanternside all night.
+      - Jerome Tennant's phone was off at nine o'clock, during the soup. Silas Merriweather was above ground by 23:01.
 ---
 
 Two cards worked the door of 508 that weekend. Vail's own, KC-3391, had been his since he checked in on Friday, and

@@ -1,7 +1,7 @@
-# The first case: two organisations and one checkpoint that unlocks a warrant. The robbery is on Sunday
+# Two organisations and one checkpoint that unlocks a warrant. The robbery is on Sunday
 # night, 3 January, and the file reaches the desk the next morning, the day the case comes out.
 id: canal-street-job
-number: 1
+number: 4
 date: 2027-01-04
 title: The Canal Street Job
 difficulty: 1

@@ -61,6 +61,7 @@ export function RoundStamp({
   bottom?: string
   style?: CSSProperties
 }) {
+  const fit = Math.min(1, 6 / children.length)
   // Two arcs for the ring text: over the top left to right, and under the bottom left to right.
   const id = `stamp-${top.length}-${bottom.length}-${children}`.replace(/\W/g, '')
   return (
@@ -125,12 +126,13 @@ export function RoundStamp({
         <rect x="5" y="79" width="190" height="42" strokeWidth="5" />
         <text
           x="100"
-          y="112"
-          fontSize="34"
+          // A word longer than CLOSED is set smaller, to stay inside the band.
+          y={100 + 12 * fit}
+          fontSize={34 * fit}
           textAnchor="middle"
           fill="currentColor"
           stroke="none"
-          letterSpacing="3"
+          letterSpacing={3 * fit}
         >
           {children}
         </text>

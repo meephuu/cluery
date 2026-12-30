@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { CASE_FORMAT_VERSION, type CaseBundle } from '../case/types'
@@ -144,5 +144,38 @@ describe('CaseReport', () => {
     expect(seen.state?.acceptedAt).toBeTypeOf('number')
     expect(answerBox()).toHaveAttribute('readonly')
     expect(screen.queryByRole('button', { name: /sign here/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('CaseReport: giving up', () => {
+  const giveUp = () => screen.getByRole('button', { name: 'I can’t solve this one' })
+
+  it('asks first, and keeps the report if the player thinks again', async () => {
+    const { user, seen } = setup()
+    await user.type(answerBox(), 'Nora')
+    await user.click(giveUp())
+    const alert = screen.getByRole('alertdialog', { name: 'Give up on this case?' })
+    expect(alert).toHaveTextContent('The Test goes down as unsolved')
+    await user.click(screen.getByRole('button', { name: 'Keep at it' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(giveUp()).toHaveFocus()
+    expect(seen.state?.status).toBe('draft')
+    expect(answerBox()).toHaveValue('Nora')
+  })
+
+  it('closes the case unsolved, for good', async () => {
+    const { user, seen, unmount } = setup()
+    await user.type(answerBox(), 'Nora Quill')
+    await user.click(giveUp())
+    await user.click(screen.getByRole('button', { name: 'Give up' }))
+    expect(seen.state).toMatchObject({ status: 'unsolved', wrong: 0, acceptedAt: undefined })
+    expect(seen.state?.gaveUpAt).toBeTypeOf('number')
+    expect(signButton()).toBeDisabled()
+
+    // Not even the right answer closes it now.
+    act(() => seen.state!.signAndFile())
+    expect(seen.state?.status).toBe('unsolved')
+    unmount()
+    expect(setup().seen.state?.status).toBe('unsolved')
   })
 })

@@ -4,7 +4,7 @@ import { parse } from 'yaml'
 import { expect, test } from './fixtures'
 import { openApp, runQuery } from './play'
 
-// Plays every scheduled case but the first (canal-street-job.spec.ts plays that one) in its own week, from the folder to the CLOSED stamp, with the reference
+// Plays every scheduled case but one (canal-street-job.spec.ts plays that one) in its own week, from the folder to the CLOSED stamp, with the reference
 // queries in solution.sql and the answers in solution.md. A new case is covered as soon as it has a date.
 
 interface CaseYaml {

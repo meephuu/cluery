@@ -8,5 +8,5 @@ CREATE TABLE evidence_log (
 );
 
 INSERT INTO evidence_log (item_no, description, found_at, found_on, logged_by) VALUES
-  ('002-01', 'Padlock from the coal store door, unforced', 'Coal store, 11 Harbour Parade', '2027-01-09 10:20:00', 'Marguerite Oyelaran'),
-  ('002-02', 'Office computer holding the payments book', '11 Harbour Parade, first floor', '2027-01-09 11:45:00', 'Philippa Grantham');
+  ('005-01', 'Padlock from the coal store door, unforced', 'Coal store, 11 Harbour Parade', '2027-01-09 10:20:00', 'Marguerite Oyelaran'),
+  ('005-02', 'Office computer holding the payments book', '11 Harbour Parade, first floor', '2027-01-09 11:45:00', 'Philippa Grantham');

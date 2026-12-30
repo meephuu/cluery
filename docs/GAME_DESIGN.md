@@ -19,11 +19,12 @@
 
 - One new **handwritten** case every Monday. It stays on the desk until Sunday, and everyone gets the same one.
 - Case numbers count up from launch (Case #001, #002…).
-- **Launch has five cases, easy to hard**: from a single table and `WHERE` to joins across 3 to 4 tables,
-  `GROUP BY`, subqueries and date logic. Later weeks mix the levels.
+- **Launch has eight cases, easy to hard**: the first three teach the game with one new thing each (a single
+  `WHERE`; `AND` and a second table; `ORDER BY`, `LIMIT` and the first warrant), and the last ones need joins across
+  3 to 4 tables, `GROUP BY`, subqueries and date logic. Later weeks mix the levels.
 - In a week with no new case, a past one comes back as a **Cold Case**, oldest first.
 - It may go daily later, once there are enough cases.
-- Past cases go into the **archive** (a box of files on the desk) so new players can catch up. The five launch
+- Past cases go into the **archive** (a box of files on the desk) so new players can catch up. The eight launch
   cases are in it from the first day; later ones go in when their week begins. A case taken out of it stays on the
   desk until the player chooses another or a new week begins, and each case keeps its own progress.
 
@@ -47,8 +48,8 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
   Bellmont Motor Registry, The Halcyon). Each gives one or more SQL tables. The regulars are in
   [WORLD.md](WORLD.md).
 - **Objective(s)**: one final answer, optionally with checkpoint questions on the way.
-- **Solution**: the answer plus a reference SQL path (hidden from the player, used for validation and the
-  next-week write-up).
+- **Solution**: the answer, a reference SQL path with notes on it, and the write-up. Used for validation, and read by
+  the player once the case is over (below).
 
 **Answering**
 
@@ -56,6 +57,16 @@ Read case file  ->  Pick a lead  ->  Request tables from an organisation  ->  Wr
 - Answers are normalised (trim, case-insensitive) and compared against a stored hash, so the answer is not
   readable in the shipped files.
 - Wrong answers cost nothing but are counted in the final stats.
+
+**Giving up and the solution**
+
+- "I can't solve this one", under the signature on the report, gives up on the case at any time, after asking. The case
+  closes as **UNSOLVED** (on its folder and in the archive), and no report can be filed on it any more. The computer
+  still works, and "start over" brings the case back as new.
+- Once a case is over, solved or not, the chief's memo and a slip in the case file lead to **how it was solved**. Each
+  question gets a spread: what we knew, the answer and the red herrings on the left; the reference query on the
+  right, its parts marked, numbered and explained. Under it is the player's own query, the first that turned up the
+  answer. The last page tells the whole story.
 
 **Scoring / stats** (no leaderboard at first, saved in the browser)
 

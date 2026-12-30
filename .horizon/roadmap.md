@@ -142,12 +142,19 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [x] Go weekly: a new case every Monday, on the desk until Sunday {#t54 priority:high tags:cases}
   Weekly first, not daily. A week with no new case brings back a Cold Case, oldest first (pickCase in src/case/load.ts).
 - [x] Write the first 5 cases {#t55 priority:high tags:cases}
-  Easy to hard, one crime each, one a week from Monday 4 January 2027. The e2e tests play them all.
-  - [x] Case 1: The Canal Street Job (4 January): theft; WHERE and LIKE
-  - [x] Case 2: The Coal Money (11 January): fraud; sorting, BETWEEN and a first JOIN
-  - [x] Case 3: The Empty Dressing Room (18 January): kidnapping; JOINs across organisations
-  - [x] Case 4: The House Always Wins (25 January): illegal betting site; GROUP BY and HAVING
-  - [x] Case 5: The Last Metro (1 February): murder; subqueries, a CTE and a window function
+  Easy to hard, one crime each, one a week from Monday 4 January 2027. The e2e tests play them all. Now cases 4 to 8:
+  three easier ones come before them (below).
+  - [x] Case 4: The Canal Street Job (4 January): theft; WHERE and LIKE
+  - [x] Case 5: The Coal Money (11 January): fraud; sorting, BETWEEN and a first JOIN
+  - [x] Case 6: The Empty Dressing Room (18 January): kidnapping; JOINs across organisations
+  - [x] Case 7: The House Always Wins (25 January): illegal betting site; GROUP BY and HAVING
+  - [x] Case 8: The Last Metro (1 February): murder; subqueries, a CTE and a window function
+- [x] Three easier cases before those five, from very easy to easy {priority:high tags:cases}
+  For players new to SQL. One new thing each, and the older cases keep their weeks.
+  - [x] Case 1: The Coat on Hook 118 (14 December): a missing typist; one WHERE
+  - [x] Case 2: The Ticket on Pawn Street (21 December): a witness taken; AND, and a second query
+  - [x] Case 3: The Quiet Violin (28 December): a missing violinist; ORDER BY, LIMIT and the first warrant
+  - [x] Evidence pictures
 - [x] Put the code on GitHub {#t56 priority:high tags:setup}
 - [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
 - [ ] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
@@ -162,9 +169,15 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   finds the answer.
 - [x] Onboarding for first-time players (short how-to-play) {#t39 priority:high tags:ui}
   - [x] Say what the coffee shows, and that the notebook holds the hints
+- [x] How it was solved: the solution to read once a case is over, and giving up {priority:high tags:ui,cases}
+  src/desk/Solution.tsx, from the walkthrough in each case's solution.md. "I can't solve this one" on the report closes
+  the case as UNSOLVED. The solution ships in its own encoded file, loaded only when it is opened.
+  - [x] Walkthrough in the case format, checked against the reference queries
+  - [x] Walkthroughs for every launch case
+  - [x] The player's own query beside the reference one
 - [x] Small-screen message: best on a bigger screen {#t14 tags:ui}
 - [x] Real art for evidence: bagged items and photos (placeholder SVGs and a drawn stand-in for now) {#t57 tags:art}
-  Only what the five launch cases need.
+  Only what the launch cases need.
 - [/] README for visitors: GIF, live link, how it's built {#t58 tags:docs}
   Written, with screenshots and a spoiler warning. The live link and a GIF come once the site is up.
 - [ ] Link preview: description and picture when the link is shared {tags:ui}
@@ -172,7 +185,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 
 ## Later {#m4 status:planned}
 - [x] Archive of past cases (filing cabinet) {#t30 priority:high tags:ui}
-- [ ] Keep the weekly cases coming after the first five {#t36 tags:cases}
+- [ ] Keep the weekly cases coming after the first eight {#t36 tags:cases}
 - [ ] Stats: time, queries run, hints used, wrong answers {#t26 tags:state}
 - [ ] Streak tracking {#t27 tags:state}
 - [ ] Spoiler-free share card {#t29 tags:ui}
@@ -180,7 +193,7 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
 - [ ] Newspaper: this week's teaser, last week's solution {#t31 tags:ui,cases}
   - [ ] Headline and teaser fields in the case format
   - [ ] Show last week's solution write-up inside
-  - [ ] Ship each solution.md write-up only once its week is over (it holds the answer)
+  - [x] Ship each solution.md write-up (cases/<id>/solution.txt, see CASE_FORMAT.md)
 - [ ] Magnifying glass on photo evidence {#t32 tags:ui}
   Drag over a photo to reveal small hidden details (plate, time, name) used as query inputs.
   - [ ] Hidden detail regions in the case format

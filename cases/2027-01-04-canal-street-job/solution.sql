@@ -1,4 +1,4 @@
--- Reference queries, never shipped. One per objective; each returns one row and one column.
+-- Reference queries: the player reads them in the solution once the case is over. One per objective; each returns one row and one column.
 
 -- objective: plate
 -- The porter's four facts: green, a van, ASH-7..2, a Quickline sticker (the hire firm owns it).

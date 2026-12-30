@@ -1,4 +1,4 @@
--- Reference queries, never shipped. One per objective; each returns one row and one column.
+-- Reference queries: the player reads them in the solution once the case is over. One per objective; each returns one row and one column.
 
 -- objective: account
 -- The biggest total, not the most deposits or the biggest one.
