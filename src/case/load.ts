@@ -1,8 +1,7 @@
 // Loads compiled cases from public/cases/. A new case comes out each week, Monday to Sunday, by the
 // player's local date. In a week with none, a Cold Case comes back out of the archive (a past case, the
 // same one all week), so there is never a blank week. With no past cases either, the dev server falls
-// back to the first draft (production builds leave drafts out). The dev server also takes ?date= and ?case= overrides, and
-// remembers the case chosen in its case picker (src/dev/DevCasePicker.tsx).
+// back to the first draft (production builds leave drafts out). The dev server also takes ?date= and ?case= overrides.
 import { useEffect, useState } from 'react'
 import { decodeSolution } from '../lib/solution'
 import { usePlayerStore } from '../state/player'
@@ -113,33 +112,6 @@ export function readOverrides(search: string): Overrides {
   }
 }
 
-/** The dev server's case picker keeps its choice here; ?case= in the address still wins over it. */
-export const DEV_CASE_KEY = 'cluery:dev-case'
-
-/** The case chosen in the dev case picker, if any. */
-export function devCaseChoice(): string | undefined {
-  try {
-    return window.localStorage.getItem(DEV_CASE_KEY) ?? undefined
-  } catch {
-    return undefined
-  }
-}
-
-/** Dev only: play `caseId` from now on (undefined: back to picking by date). Its saved progress comes with it. */
-export function chooseDevCase(caseId: string | undefined): void {
-  usePlayerStore.setState({ chosen: undefined })
-  try {
-    if (caseId === undefined) window.localStorage.removeItem(DEV_CASE_KEY)
-    else window.localStorage.setItem(DEV_CASE_KEY, caseId)
-  } catch {
-    // No storage (private mode): ?case= below still carries the choice.
-  }
-  const url = new URL(window.location.href)
-  if (caseId === undefined) url.searchParams.delete('case')
-  else url.searchParams.set('case', caseId)
-  window.location.assign(url)
-}
-
 export function localDate(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
@@ -191,11 +163,7 @@ export function useDeskCases(): DeskCases {
         const { chosen } = usePlayerStore.getState()
         const picked =
           (chosen?.week === weekNumber(today) && fromArchive(schedule, today, chosen.caseId)) ||
-          pickCase(
-            schedule,
-            today,
-            import.meta.env.DEV ? (overrides.caseId ?? devCaseChoice()) : undefined,
-          )
+          pickCase(schedule, today, overrides.caseId)
         if (picked) next = await getCase(picked)
       } catch {
         // No case, then.

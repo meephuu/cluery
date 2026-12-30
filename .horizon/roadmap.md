@@ -157,9 +157,9 @@ New milestones and tasks can leave out the {#id}; Horizon adds one.
   - [x] Evidence pictures
 - [x] Put the code on GitHub {#t56 priority:high tags:setup}
 - [ ] CI: typecheck, lint, test, e2e, validate cases {#t37 priority:high tags:setup}
-- [ ] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
+- [/] Deploy to Cloudflare Pages {#t38 priority:high tags:setup}
   Workers & Pages, Create, Pages, Connect to Git, meephuu/cluery. Branch main, build command `pnpm build`, output
-  `dist`. Node comes from .nvmrc. Checked: a fresh copy of the repo installs and builds.
+  `dist`. Node comes from .nvmrc. Checked: a fresh copy of the repo installs and builds. Steps: docs/DEPLOY.md.
   - [ ] Play one case on a real iPad on the live site
 - [x] Save progress per case in localStorage {#t25 priority:high tags:state}
   A reload brings the desk back as it was: report, warrants, tables, windows and papers. "Start over" on the
