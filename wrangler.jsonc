@@ -1,0 +1,7 @@
+// Cloudflare Workers, static files only: serves dist/ as it is. See docs/DEPLOY.md.
+{
+  // Must be the same as the project name on Cloudflare, or the build fails.
+  "name": "cluery",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+}

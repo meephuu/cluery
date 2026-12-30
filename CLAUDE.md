@@ -28,7 +28,7 @@ tutorial).
   encoded `solution.txt`, which the game loads once the case is solved or given up on.
 - Progress, streaks and stats in `localStorage` (Zustand `persist`). Accounts (Supabase) come later.
 - English only.
-- Hosting: Cloudflare Pages (static deploy from GitHub, auto-deploy on push).
+- Hosting: Cloudflare Workers static assets (`wrangler.jsonc`, auto-deploy from GitHub on push). See `docs/DEPLOY.md`.
 - Look: noir desk props + a modern high-tech terminal (see `docs/references/mood/06-*`).
 
 ## Commands

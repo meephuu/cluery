@@ -22,14 +22,15 @@ WebAssembly, and cases shipped as files. No server is needed to play. Accounts c
 | Unit tests      | **Vitest**                                                                         | Same config as Vite.                                                                                                                                                                                        |
 | E2E tests       | **Playwright**                                                                     | Play a whole sample case in a real browser.                                                                                                                                                                 |
 | Lint / format   | **oxlint** + **Prettier**                                                          | oxlint ships with the Vite template and is much faster than ESLint.                                                                                                                                         |
-| Hosting         | **Cloudflare Pages** (decided, see Hosting options)                                | Free static hosting with a global CDN.                                                                                                                                                                      |
+| Hosting         | **Cloudflare Workers** static assets (see Hosting options)                         | Free static hosting with a global CDN.                                                                                                                                                                      |
 | CI              | **GitHub Actions**                                                                 | Typecheck, lint, test, and **validate every case** on each push.                                                                                                                                            |
 | Later: accounts | **Supabase** (Auth + Postgres)                                                     | Cloud saves, leaderboard, and stats per case, without running our own server.                                                                                                                               |
 
 ## Hosting options
 
 Cluery builds to plain static files (HTML, JS, WASM, JSON, images), so any static host works.
-**Decided: Cloudflare Pages.** Setup: connect the GitHub repo, Vite preset, build `pnpm build`, output `dist`.
+**Decided: Cloudflare Workers, static assets only** (first planned as Pages; new projects now go to Workers). `wrangler.jsonc`
+serves `dist/`. Setup steps: [DEPLOY.md](DEPLOY.md).
 The table below is kept for reference.
 
 | Host                                    | Free tier                              | Good                                                                                                                             | Watch out                                                                                                       |
